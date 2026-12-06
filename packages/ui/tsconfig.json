@@ -1,0 +1,1 @@
+{ "extends": "@masafa/tsconfig/base.json", "include": ["src"] }

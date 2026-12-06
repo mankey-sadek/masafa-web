@@ -1,0 +1,91 @@
+/*
+ * ربط متغيرات التصميم بـ Tailwind v4.
+ * يُستورد في globals.css لكل تطبيق بعد "tailwindcss".
+ * أمثلة: bg-primary, bg-brand text-brand-fg, text-muted, text-link, border-border, rounded-md, h-input
+ */
+@import "./tokens.css";
+
+@theme inline {
+  --color-primary: var(--ms-primary);
+  --color-primary-hover: var(--ms-primary-hover);
+  --color-primary-fg: var(--ms-primary-fg);
+  --color-brand: var(--ms-brand);
+  --color-brand-hover: var(--ms-brand-hover);
+  --color-brand-fg: var(--ms-brand-fg);
+  --color-brand-soft: var(--ms-brand-soft);
+  --color-disabled-bg: var(--ms-disabled-bg);
+  --color-bg: var(--ms-bg);
+  --color-surface: var(--ms-surface);
+  --color-surface-muted: var(--ms-surface-muted);
+  --color-border: var(--ms-border);
+  --color-border-strong: var(--ms-border-strong);
+  --color-focus: var(--ms-focus);
+  --color-text: var(--ms-text);
+  --color-muted: var(--ms-text-muted);
+  --color-tertiary: var(--ms-text-tertiary);
+  --color-disabled: var(--ms-text-disabled);
+  --color-link: var(--ms-link);
+  --color-success: var(--ms-success);
+  --color-success-bg: var(--ms-success-bg);
+  --color-warning: var(--ms-warning);
+  --color-warning-bg: var(--ms-warning-bg);
+  --color-danger: var(--ms-danger);
+  --color-danger-bg: var(--ms-danger-bg);
+  --color-info: var(--ms-info);
+  --color-info-bg: var(--ms-info-bg);
+
+  --font-sans: var(--ms-font-sans);
+
+  --text-display: var(--ms-text-display);
+  --text-display--line-height: var(--ms-leading-display);
+  --text-h1: var(--ms-text-h1);
+  --text-h1--line-height: var(--ms-leading-h1);
+  --text-h2: var(--ms-text-h2);
+  --text-h2--line-height: var(--ms-leading-h2);
+  --text-h3: var(--ms-text-h3);
+  --text-h3--line-height: var(--ms-leading-h3);
+  --text-body-lg: var(--ms-text-body-lg);
+  --text-body-lg--line-height: var(--ms-leading-body-lg);
+  --text-body: var(--ms-text-body);
+  --text-body--line-height: var(--ms-leading-body);
+  --text-label: var(--ms-text-label);
+  --text-label--line-height: var(--ms-leading-label);
+  --text-button: var(--ms-text-button);
+  --text-button--line-height: var(--ms-leading-button);
+  --text-caption: var(--ms-text-caption);
+  --text-caption--line-height: var(--ms-leading-caption);
+
+  --radius-xs: var(--ms-radius-xs);
+  --radius-sm: var(--ms-radius-sm);
+  --radius-md: var(--ms-radius-md);
+  --radius-lg: var(--ms-radius-lg);
+
+  --shadow-card: var(--ms-shadow-e1);
+  --shadow-e1: var(--ms-shadow-e1);
+  --shadow-e2: var(--ms-shadow-e2);
+  --shadow-e3: var(--ms-shadow-e3);
+
+  --spacing-touch: var(--ms-touch-target);
+  --spacing-btn-sm: var(--ms-button-sm);
+  --spacing-btn-md: var(--ms-button-md);
+  --spacing-btn-lg: var(--ms-button-lg);
+  --spacing-input: var(--ms-input-height);
+
+  --ease-brand: var(--ms-easing);
+}
+
+@layer base {
+  html {
+    font-family: var(--ms-font-sans);
+    background: var(--ms-bg);
+    color: var(--ms-text);
+    font-size: 100%;
+  }
+  body {
+    font-size: var(--ms-text-body);
+    line-height: var(--ms-leading-body);
+  }
+  a {
+    color: inherit;
+  }
+}

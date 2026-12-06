@@ -1,0 +1,19 @@
+{
+  "name": "masafa-web",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:admin": "turbo run dev --filter=@masafa/admin",
+    "dev:merchant": "turbo run dev --filter=@masafa/merchant",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.13",
+    "typescript": "^5.9.3"
+  },
+  "engines": { "node": ">=22" }
+}

@@ -1,0 +1,5 @@
+@import "tailwindcss";
+@import "@masafa/tokens/theme.css";
+
+/* تجعل Tailwind يقرأ كلاسات المكونات المشتركة */
+@source "../../../../packages/ui/src";

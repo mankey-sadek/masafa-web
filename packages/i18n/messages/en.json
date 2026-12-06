@@ -1,0 +1,82 @@
+{
+  "common": {
+    "appName": "Masafet El Sekka",
+    "search": "Search",
+    "loading": "Loading…",
+    "empty": "No data yet",
+    "error": "Something went wrong, try again",
+    "retry": "Retry",
+    "save": "Save",
+    "cancel": "Cancel",
+    "logout": "Log out",
+    "language": "العربية",
+    "menu": "Menu",
+    "next": "Next",
+    "previous": "Previous",
+    "pageOf": "Page {page} of {pages}",
+    "comingSoon": "This page is under construction"
+  },
+  "auth": {
+    "title": "Sign in",
+    "email": "Email",
+    "phone": "Mobile number",
+    "password": "Password",
+    "submit": "Sign in",
+    "invalidEmail": "Enter a valid email",
+    "invalidPhone": "Enter a valid Egyptian mobile number",
+    "passwordRequired": "Enter your password"
+  },
+  "admin": {
+    "title": "Admin dashboard",
+    "nav": {
+      "dashboard": "Overview",
+      "liveMap": "Live map",
+      "orders": "Orders",
+      "customers": "Customers",
+      "drivers": "Drivers",
+      "merchants": "Merchants",
+      "pricing": "Pricing",
+      "zones": "Zones",
+      "marketing": "Marketing",
+      "finance": "Finance",
+      "support": "Support",
+      "reports": "Reports",
+      "roles": "Roles & permissions",
+      "audit": "Audit log",
+      "settings": "Settings"
+    },
+    "kpi": {
+      "ordersToday": "Orders today",
+      "activeDrivers": "Drivers online",
+      "revenueToday": "Revenue today",
+      "avgDelivery": "Avg. delivery time"
+    },
+    "orderStatus": {
+      "new": "New",
+      "preparing": "Preparing",
+      "delivering": "Delivering",
+      "delivered": "Delivered",
+      "cancelled": "Cancelled"
+    }
+  },
+  "merchant": {
+    "title": "Merchant dashboard",
+    "nav": {
+      "orders": "Orders",
+      "menu": "Menu",
+      "store": "Store",
+      "staff": "Staff",
+      "reports": "Reports",
+      "statement": "Statement"
+    },
+    "orders": {
+      "new": "New",
+      "preparing": "Preparing",
+      "ready": "Ready",
+      "pickedUp": "With driver",
+      "accept": "Accept",
+      "reject": "Reject",
+      "prepTime": "Prep time (min)"
+    }
+  }
+}

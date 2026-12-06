@@ -1,0 +1,100 @@
+/*
+ * نظام تصميم مسافة السكة — اتجاه "الانطلاق" (v0.1)
+ * --------------------------------------------------
+ * مصدر القيم: /mnt/project-files/design/tokens.json من مصمم UI/UX.
+ * عند تحديث tokens.json غيّر القيم هنا فقط واترك الأسماء، فكل مكونات @masafa/ui تقرأها.
+ *
+ * قواعد الهوية:
+ * - الزر الأساسي أسود (action/primary)، والبرتقالي للعلامة والتمييز (action/brand).
+ * - النص فوق البرتقالي #FF5B14 أسود دائمًا (الأبيض لا يحقق التباين).
+ * - الروابط orange.700.
+ */
+:root {
+  /* الألوان الأساسية (color.*) */
+  --ms-orange-50: #fff8f3;
+  --ms-orange-100: #ffe6d8;
+  --ms-orange-500: #ff5b14;
+  --ms-orange-600: #e8490a;
+  --ms-orange-700: #c2410c;
+  --ms-neutral-0: #ffffff;
+  --ms-neutral-100: #f2eeeb;
+  --ms-neutral-200: #e5dfda;
+  --ms-neutral-400: #a39992;
+  --ms-neutral-500: #7a706a;
+  --ms-neutral-600: #5e5550;
+  --ms-neutral-700: #433c38;
+  --ms-neutral-900: #111111;
+
+  /* الإجراءات (semantic action/*) */
+  --ms-primary: var(--ms-neutral-900);          /* action/primary */
+  --ms-primary-hover: var(--ms-neutral-700);    /* action/primary-pressed */
+  --ms-primary-fg: var(--ms-neutral-0);         /* text/on-inverse */
+  --ms-brand: var(--ms-orange-500);             /* action/brand */
+  --ms-brand-hover: var(--ms-orange-600);       /* action/brand-pressed */
+  --ms-brand-fg: var(--ms-neutral-900);         /* text/on-brand */
+  --ms-brand-soft: var(--ms-orange-100);        /* bg/brand-soft */
+  --ms-disabled-bg: var(--ms-neutral-100);      /* action/disabled-bg */
+
+  /* الأسطح والنص */
+  --ms-bg: var(--ms-orange-50);                 /* bg/canvas */
+  --ms-surface: var(--ms-neutral-0);            /* bg/surface */
+  --ms-surface-muted: var(--ms-neutral-100);    /* bg/sunken */
+  --ms-border: var(--ms-neutral-200);           /* border/default */
+  --ms-border-strong: var(--ms-neutral-900);    /* border/strong */
+  --ms-focus: var(--ms-orange-500);             /* border/focus */
+  --ms-text: var(--ms-neutral-900);             /* text/primary */
+  --ms-text-muted: var(--ms-neutral-600);       /* text/secondary */
+  --ms-text-tertiary: var(--ms-neutral-500);    /* text/tertiary */
+  --ms-text-disabled: var(--ms-neutral-400);    /* text/disabled */
+  --ms-link: var(--ms-orange-700);              /* text/link */
+
+  /* الحالات */
+  --ms-success: #15803d;
+  --ms-success-bg: #dcfce7;
+  --ms-warning: #b45309;
+  --ms-warning-bg: #fef3c7;
+  --ms-danger: #b91c1c;
+  --ms-danger-bg: #fee2e2;
+  --ms-info: #1d4ed8;
+  --ms-info-bg: #dbeafe;
+
+  /* الخط: Readex Pro للعربية والإنجليزية. --ms-font-readex يضبطه next/font في كل تطبيق. */
+  --ms-font-sans: var(--ms-font-readex, "Readex Pro"), system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* سلم الخطوط font.scale = [الحجم، ارتفاع السطر، الوزن] */
+  --ms-text-display: 2rem;    --ms-leading-display: 2.5rem;
+  --ms-text-h1: 1.5rem;       --ms-leading-h1: 2rem;
+  --ms-text-h2: 1.25rem;      --ms-leading-h2: 1.75rem;
+  --ms-text-h3: 1.0625rem;    --ms-leading-h3: 1.5rem;
+  --ms-text-body-lg: 1rem;    --ms-leading-body-lg: 1.625rem;
+  --ms-text-body: 0.875rem;   --ms-leading-body: 1.375rem;
+  --ms-text-label: 0.8125rem; --ms-leading-label: 1.125rem;
+  --ms-text-button: 0.9375rem; --ms-leading-button: 1.25rem;
+  --ms-text-caption: 0.75rem; --ms-leading-caption: 1.125rem;
+
+  /* الزوايا */
+  --ms-radius-xs: 4px;
+  --ms-radius-sm: 6px;
+  --ms-radius-md: 8px;
+  --ms-radius-lg: 12px;
+
+  /* الأحجام */
+  --ms-touch-target: 44px;
+  --ms-button-sm: 36px;
+  --ms-button-md: 44px;
+  --ms-button-lg: 52px;
+  --ms-input-height: 52px;
+  --ms-icon-size: 22px;
+  --ms-icon-stroke: 1.8;
+
+  /* الظلال */
+  --ms-shadow-e1: 0 1px 2px rgba(17, 17, 17, 0.06), 0 1px 3px rgba(17, 17, 17, 0.08);
+  --ms-shadow-e2: 0 4px 12px rgba(17, 17, 17, 0.1);
+  --ms-shadow-e3: 0 12px 32px rgba(17, 17, 17, 0.16);
+
+  /* الحركة */
+  --ms-motion-fast: 120ms;
+  --ms-motion-base: 200ms;
+  --ms-motion-slow: 320ms;
+  --ms-easing: cubic-bezier(0.2, 0.8, 0.2, 1);
+}

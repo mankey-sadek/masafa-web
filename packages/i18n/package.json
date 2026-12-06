@@ -1,0 +1,12 @@
+{
+  "name": "@masafa/i18n",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./messages/*": "./messages/*"
+  },
+  "scripts": { "typecheck": "tsc --noEmit" },
+  "devDependencies": { "@masafa/tsconfig": "workspace:*", "typescript": "^5.9.3" }
+}

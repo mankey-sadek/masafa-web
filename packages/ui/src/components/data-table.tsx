@@ -1,0 +1,144 @@
+"use client";
+
+import {
+  flexRender,
+  getCoreRowModel,
+  useReactTable,
+  type ColumnDef,
+  type SortingState,
+} from "@tanstack/react-table";
+import { cn } from "../lib/cn";
+import { Button } from "./button";
+import { EmptyState, ErrorState, LoadingState } from "./state";
+
+/**
+ * جدول بيانات يعمل بالترقيم والفرز من الخادم فقط (قاعدة: لا تحميل لكل البيانات).
+ * الصفحة الأب تملك الحالة (page, sorting) وتمررها لاستعلام TanStack Query.
+ */
+export interface DataTableProps<T> {
+  columns: ColumnDef<T, any>[];
+  data: T[];
+  /** إجمالي عدد الصفوف في الخادم */
+  total: number;
+  /** رقم الصفحة يبدأ من 1 */
+  page: number;
+  pageSize: number;
+  onPageChange: (page: number) => void;
+  sorting?: SortingState;
+  onSortingChange?: (sorting: SortingState) => void;
+  isLoading?: boolean;
+  error?: boolean;
+  onRetry?: () => void;
+  labels: {
+    loading: string;
+    empty: string;
+    error: string;
+    retry: string;
+    next: string;
+    previous: string;
+    pageOf: (page: number, pages: number) => string;
+  };
+  getRowId?: (row: T) => string;
+}
+
+export function DataTable<T>({
+  columns,
+  data,
+  total,
+  page,
+  pageSize,
+  onPageChange,
+  sorting = [],
+  onSortingChange,
+  isLoading,
+  error,
+  onRetry,
+  labels,
+  getRowId,
+}: DataTableProps<T>) {
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  const table = useReactTable({
+    data,
+    columns,
+    getRowId,
+    state: { sorting, pagination: { pageIndex: page - 1, pageSize } },
+    manualPagination: true,
+    manualSorting: true,
+    manualFiltering: true,
+    pageCount: pages,
+    onSortingChange: (updater) => {
+      if (!onSortingChange) return;
+      onSortingChange(typeof updater === "function" ? updater(sorting) : updater);
+    },
+    getCoreRowModel: getCoreRowModel(),
+  });
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+        <table className="w-full text-body">
+          <thead className="bg-surface-muted text-muted">
+            {table.getHeaderGroups().map((hg) => (
+              <tr key={hg.id}>
+                {hg.headers.map((header) => {
+                  const sortable = header.column.getCanSort() && !!onSortingChange;
+                  const dir = header.column.getIsSorted();
+                  return (
+                    <th
+                      key={header.id}
+                      scope="col"
+                      aria-sort={dir === "asc" ? "ascending" : dir === "desc" ? "descending" : undefined}
+                      className="px-4 py-3 text-start font-medium whitespace-nowrap"
+                    >
+                      {header.isPlaceholder ? null : sortable ? (
+                        <button
+                          type="button"
+                          className="inline-flex items-center gap-1 hover:text-text"
+                          onClick={header.column.getToggleSortingHandler()}
+                        >
+                          {flexRender(header.column.columnDef.header, header.getContext())}
+                          <span aria-hidden>{dir === "asc" ? "▲" : dir === "desc" ? "▼" : ""}</span>
+                        </button>
+                      ) : (
+                        flexRender(header.column.columnDef.header, header.getContext())
+                      )}
+                    </th>
+                  );
+                })}
+              </tr>
+            ))}
+          </thead>
+          <tbody>
+            {table.getRowModel().rows.map((row) => (
+              <tr key={row.id} className="border-t border-border hover:bg-surface-muted/50">
+                {row.getVisibleCells().map((cell) => (
+                  <td key={cell.id} className="px-4 py-3 whitespace-nowrap">
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {isLoading ? (
+          <LoadingState label={labels.loading} />
+        ) : error ? (
+          <ErrorState title={labels.error} retryLabel={labels.retry} onRetry={onRetry} />
+        ) : data.length === 0 ? (
+          <EmptyState title={labels.empty} />
+        ) : null}
+      </div>
+      <nav className={cn("flex items-center justify-between gap-2 text-body text-muted")} aria-label="pagination">
+        <span>{labels.pageOf(page, pages)}</span>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" disabled={page <= 1 || isLoading} onClick={() => onPageChange(page - 1)}>
+            {labels.previous}
+          </Button>
+          <Button variant="outline" size="sm" disabled={page >= pages || isLoading} onClick={() => onPageChange(page + 1)}>
+            {labels.next}
+          </Button>
+        </div>
+      </nav>
+    </div>
+  );
+}

@@ -1,0 +1,82 @@
+{
+  "common": {
+    "appName": "مسافة السكة",
+    "search": "بحث",
+    "loading": "جارٍ التحميل…",
+    "empty": "لا توجد بيانات بعد",
+    "error": "حدث خطأ، حاول مرة أخرى",
+    "retry": "إعادة المحاولة",
+    "save": "حفظ",
+    "cancel": "إلغاء",
+    "logout": "تسجيل الخروج",
+    "language": "English",
+    "menu": "القائمة",
+    "next": "التالي",
+    "previous": "السابق",
+    "pageOf": "صفحة {page} من {pages}",
+    "comingSoon": "هذه الصفحة قيد البناء"
+  },
+  "auth": {
+    "title": "تسجيل الدخول",
+    "email": "البريد الإلكتروني",
+    "phone": "رقم الجوال",
+    "password": "كلمة المرور",
+    "submit": "دخول",
+    "invalidEmail": "أدخل بريدًا إلكترونيًا صحيحًا",
+    "invalidPhone": "أدخل رقم جوال مصريًا صحيحًا",
+    "passwordRequired": "أدخل كلمة المرور"
+  },
+  "admin": {
+    "title": "لوحة الإدارة",
+    "nav": {
+      "dashboard": "المؤشرات",
+      "liveMap": "الخريطة الحية",
+      "orders": "الطلبات",
+      "customers": "العملاء",
+      "drivers": "المناديب",
+      "merchants": "التجار",
+      "pricing": "التسعير",
+      "zones": "المناطق",
+      "marketing": "التسويق",
+      "finance": "المالية",
+      "support": "الدعم",
+      "reports": "التقارير",
+      "roles": "الصلاحيات",
+      "audit": "سجل العمليات",
+      "settings": "الإعدادات"
+    },
+    "kpi": {
+      "ordersToday": "طلبات اليوم",
+      "activeDrivers": "مناديب متصلون",
+      "revenueToday": "إيرادات اليوم",
+      "avgDelivery": "متوسط زمن التوصيل"
+    },
+    "orderStatus": {
+      "new": "جديد",
+      "preparing": "قيد التحضير",
+      "delivering": "قيد التوصيل",
+      "delivered": "تم التوصيل",
+      "cancelled": "ملغي"
+    }
+  },
+  "merchant": {
+    "title": "لوحة التاجر",
+    "nav": {
+      "orders": "الطلبات",
+      "menu": "القائمة",
+      "store": "المتجر",
+      "staff": "الموظفون",
+      "reports": "التقارير",
+      "statement": "كشف الحساب"
+    },
+    "orders": {
+      "new": "جديد",
+      "preparing": "قيد التحضير",
+      "ready": "جاهز",
+      "pickedUp": "مع المندوب",
+      "accept": "قبول",
+      "reject": "رفض",
+      "prepTime": "وقت التحضير (دقيقة)"
+    }
+  }
+}

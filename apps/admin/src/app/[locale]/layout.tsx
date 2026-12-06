@@ -1,0 +1,40 @@
+import { dirOf } from "@masafa/i18n";
+import type { Metadata } from "next";
+import { Readex_Pro } from "next/font/google";
+import { hasLocale, NextIntlClientProvider } from "next-intl";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
+import { routing } from "@/i18n/routing";
+import { QueryProvider } from "@/lib/query-provider";
+import "../globals.css";
+
+// خط الهوية "الانطلاق": Readex Pro للعربية والإنجليزية
+const readex = Readex_Pro({ subsets: ["arabic", "latin"], weight: ["400", "500", "600", "700"], variable: "--ms-font-readex", display: "swap" });
+
+export function generateStaticParams() {
+  return routing.locales.map((locale) => ({ locale }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "admin" });
+  const c = await getTranslations({ locale, namespace: "common" });
+  return { title: { default: `${t("title")} · ${c("appName")}`, template: `%s · ${c("appName")}` } };
+}
+
+export default async function LocaleLayout({ children, params }: { children: ReactNode; params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  if (!hasLocale(routing.locales, locale)) notFound();
+  setRequestLocale(locale);
+
+  return (
+    <html lang={locale} dir={dirOf(locale)} className={readex.variable}>
+      <body className="antialiased">
+        <NextIntlClientProvider>
+          <QueryProvider>{children}</QueryProvider>
+        </NextIntlClientProvider>
+      </body>
+    </html>
+  );
+}
