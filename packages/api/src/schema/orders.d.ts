@@ -389,7 +389,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** (تاجر) طلبات المتجر */
+        /** (تاجر) طلبات المتجر (بدون AWAITING_PAYMENT) */
         get: {
             parameters: {
                 query: {
@@ -409,7 +409,9 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["OrderPage"];
+                    };
                 };
             };
         };
@@ -697,9 +699,13 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
+                    /** @description رقم الطلب */
                     q?: string;
                     status?: components["schemas"]["OrderStatus"];
+                    storeId?: string;
+                    customerId?: string;
                     from?: string;
+                    /** @description شامل اليوم كله */
                     to?: string;
                     cursor?: components["parameters"]["Cursor"];
                     limit?: components["parameters"]["Limit"];
@@ -715,7 +721,9 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["OrderPage"];
+                    };
                 };
             };
         };
@@ -761,6 +769,7 @@ export interface components {
             discount?: components["schemas"]["Money"];
             total?: components["schemas"]["Money"];
         };
+        /** @description شكل الطلب في كل الردود (عميل، تاجر، مندوب، إدارة). */
         Order: {
             /** Format: uuid */
             id?: string;
@@ -769,31 +778,71 @@ export interface components {
             /** Format: uuid */
             storeId?: string;
             /** Format: uuid */
+            customerId?: string;
+            /** Format: uuid */
             driverId?: string | null;
+            /** Format: uuid */
+            checkoutId?: string;
             totals?: components["schemas"]["Totals"];
             paymentMethod?: components["schemas"]["PaymentMethod"];
-            /** @description عند الدفع بالبطاقة، رابط صفحة البوابة */
-            paymentAction?: {
-                redirectUrl?: string;
-            } | null;
+            walletAmount?: components["schemas"]["Money"];
+            paidAmount?: components["schemas"]["Money"];
+            refundedAmount?: components["schemas"]["Money"];
+            commissionBps?: number;
+            dropoff?: {
+                lat?: number;
+                lng?: number;
+                address?: Record<string, never>;
+            };
+            pickup?: {
+                lat?: number;
+                lng?: number;
+            };
+            note?: string | null;
             items?: {
+                /** Format: uuid */
+                id?: string;
+                /** Format: uuid */
                 productId?: string;
                 name?: string;
+                nameEn?: string;
                 quantity?: number;
                 unitPrice?: components["schemas"]["Money"];
                 lineTotal?: components["schemas"]["Money"];
+                options?: Record<string, never>[];
+                note?: string | null;
+                unavailable?: boolean;
+                removed?: boolean;
             }[];
+            unavailableItemIds?: string[];
+            /** Format: date-time */
+            decisionDeadline?: string | null;
+            /** Format: date-time */
+            estimatedReadyAt?: string | null;
+            cancelReason?: string | null;
+            cancelledBy?: string | null;
+            /** @description في التفاصيل فقط */
             history?: {
                 status?: components["schemas"]["OrderStatus"];
                 /** Format: date-time */
                 at?: string;
+                by?: string;
+                reason?: string | null;
             }[];
             /** @description قناة WebSocket للتتبع، مثل order:{id} */
             trackingChannel?: string;
-            refundedAmount?: components["schemas"]["Money"];
-            unavailableItemIds?: string[];
             /** Format: date-time */
             createdAt?: string;
+            /** Format: date-time */
+            deliveredAt?: string | null;
+        };
+        OrderPage: {
+            items?: components["schemas"]["Order"][];
+            /**
+             * Format: uuid
+             * @description يُمرَّر كـ cursor للصفحة التالية
+             */
+            nextCursor?: string | null;
         };
         /** @enum {string} */
         PaymentMethod: "CASH" | "CARD" | "WALLET";

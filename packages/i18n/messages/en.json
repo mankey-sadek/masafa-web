@@ -124,6 +124,9 @@
     "filterStatus": "Filter by status",
     "items": "Items",
     "note": "Customer note",
-    "readyBy": "Ready at {time}"
+    "readyBy": "Ready at {time}",
+    "searchNumber": "Search by order number",
+    "from": "From",
+    "to": "To"
   }
 }

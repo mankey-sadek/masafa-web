@@ -25,8 +25,8 @@ export interface CursorPage<T> {
 }
 
 /**
- * شكل الطلب كما ترجعه خدمة orders (دالة view في orders.service.ts).
- * العقد لا يصف استجابة القوائم بعد، فهذا النوع مكتوب يدويًا ويطابق التنفيذ.
+ * الحقول التي تستخدمها اللوحتان من مخطط Order في orders.yaml (OrderPage.items).
+ * المخطط المولّد يجعل كل الحقول اختيارية، فهذا النوع يثبت ما يضمنه الخادم.
  */
 export interface OrderView {
   id: string;

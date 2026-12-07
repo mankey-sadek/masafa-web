@@ -24,10 +24,26 @@ const all: OrderView[] = Array.from({ length: 87 }, (_, i) => {
   };
 });
 
-/** يحاكي GET /v1/admin/orders (ترقيم بالمؤشر، الأحدث أولًا). يُستخدم مع NEXT_PUBLIC_USE_MOCKS=1. */
-export async function fetchMockOrders(q: { status?: OrderStatus; cursor?: string; limit: number }): Promise<CursorPage<OrderView>> {
+/** يحاكي GET /v1/admin/orders (q = رقم الطلب، from/to تاريخ شامل، ترقيم بالمؤشر، الأحدث أولًا). يُستخدم مع NEXT_PUBLIC_USE_MOCKS=1. */
+export interface OrdersQuery {
+  status?: OrderStatus;
+  q?: string;
+  from?: string;
+  to?: string;
+  cursor?: string;
+  limit: number;
+}
+
+export async function fetchMockOrders(q: OrdersQuery): Promise<CursorPage<OrderView>> {
   await new Promise((r) => setTimeout(r, 150));
-  const filtered = q.status ? all.filter((o) => o.status === q.status) : all;
+  const day = (iso: string) => iso.slice(0, 10);
+  const filtered = all.filter(
+    (o) =>
+      (!q.status || o.status === q.status) &&
+      (!q.q || String(o.number) === q.q) &&
+      (!q.from || day(o.createdAt) >= q.from) &&
+      (!q.to || day(o.createdAt) <= q.to),
+  );
   const start = q.cursor ? filtered.findIndex((o) => o.id === q.cursor) + 1 : 0;
   const items = filtered.slice(start, start + q.limit);
   return { items, nextCursor: start + q.limit < filtered.length ? items[items.length - 1]!.id : null };

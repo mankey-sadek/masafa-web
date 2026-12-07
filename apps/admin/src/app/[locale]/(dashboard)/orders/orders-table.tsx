@@ -8,7 +8,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import { fetchMockOrders } from "./mock-orders";
+import { fetchMockOrders, type OrdersQuery } from "./mock-orders";
 
 export const statusTone: Record<OrderStatus, NonNullable<BadgeProps["tone"]>> = {
   AWAITING_PAYMENT: "neutral",
@@ -30,15 +30,19 @@ export function OrdersTable() {
   const locale = useLocale() as "ar" | "en";
   const { api, mock } = useApi();
   const [status, setStatus] = useState<OrderStatus | "">("");
+  const [search, setSearch] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const number = search.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/\D/g, "");
   // مكدس المؤشرات: cursors[i] هو مؤشر بداية الصفحة i (الأولى بدون مؤشر)
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
   const page = cursors.length;
   const cursor = cursors[cursors.length - 1];
 
   const query = useQuery({
-    queryKey: ["admin", "orders", { status, cursor, mock }],
+    queryKey: ["admin", "orders", { status, number, from, to, cursor, mock }],
     queryFn: async (): Promise<CursorPage<OrderView>> => {
-      const q = { status: status || undefined, cursor, limit: PAGE_SIZE };
+      const q: OrdersQuery = { status: status || undefined, q: number || undefined, from: from || undefined, to: to || undefined, cursor, limit: PAGE_SIZE };
       if (mock) return fetchMockOrders(q);
       return unwrap(await api.GET("/admin/orders", { params: { query: q } })) as unknown as CursorPage<OrderView>;
     },
@@ -56,24 +60,66 @@ export function OrdersTable() {
 
   return (
     <div className="flex flex-col gap-4">
-      <label className="flex max-w-xs flex-col gap-1.5 text-label font-semibold">
-        {t("orders.filterStatus")}
-        <select
-          className="min-h-touch rounded-md border border-border bg-surface px-3 text-body font-normal"
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value as OrderStatus | "");
-            setCursors([undefined]);
-          }}
-        >
-          <option value="">{t("common.all")}</option>
-          {ORDER_STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {t(`orders.status.${s}`)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <label className="flex flex-col gap-1.5 text-label font-semibold">
+          {t("orders.searchNumber")}
+          <input
+            type="search"
+            inputMode="numeric"
+            dir="ltr"
+            className="min-h-touch rounded-md border border-border bg-surface px-3 text-body font-normal"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setCursors([undefined]);
+            }}
+          />
+        </label>
+        <label className="flex flex-col gap-1.5 text-label font-semibold">
+          {t("orders.filterStatus")}
+          <select
+            className="min-h-touch rounded-md border border-border bg-surface px-3 text-body font-normal"
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value as OrderStatus | "");
+              setCursors([undefined]);
+            }}
+          >
+            <option value="">{t("common.all")}</option>
+            {ORDER_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {t(`orders.status.${s}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1.5 text-label font-semibold">
+          {t("orders.from")}
+          <input
+            type="date"
+            className="min-h-touch rounded-md border border-border bg-surface px-3 text-body font-normal"
+            value={from}
+            max={to || undefined}
+            onChange={(e) => {
+              setFrom(e.target.value);
+              setCursors([undefined]);
+            }}
+          />
+        </label>
+        <label className="flex flex-col gap-1.5 text-label font-semibold">
+          {t("orders.to")}
+          <input
+            type="date"
+            className="min-h-touch rounded-md border border-border bg-surface px-3 text-body font-normal"
+            value={to}
+            min={from || undefined}
+            onChange={(e) => {
+              setTo(e.target.value);
+              setCursors([undefined]);
+            }}
+          />
+        </label>
+      </div>
       <DataTable
         columns={columns}
         data={query.data?.items ?? []}

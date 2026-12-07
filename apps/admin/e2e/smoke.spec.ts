@@ -12,3 +12,10 @@ test("english version is LTR", async ({ page }) => {
   await page.goto("/en");
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
 });
+
+test("admin searches orders by number", async ({ page }) => {
+  await page.goto("/orders");
+  await page.getByLabel("بحث برقم الطلب").fill("10005");
+  await expect(page.getByText("#10005")).toBeVisible();
+  await expect(page.getByText("#10000")).toHaveCount(0);
+});

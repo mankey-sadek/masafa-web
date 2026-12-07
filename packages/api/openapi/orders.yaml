@@ -115,9 +115,9 @@ paths:
       responses: { '201': { description: Created }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
   /merchant/orders:
     get:
-      summary: (تاجر) طلبات المتجر
+      summary: (تاجر) طلبات المتجر (بدون AWAITING_PAYMENT)
       parameters: [{ name: storeId, in: query, required: true, schema: { type: string, format: uuid } }, { name: status, in: query, schema: { $ref: '#/components/schemas/OrderStatus' } }, { $ref: './_common.yaml#/components/parameters/Cursor' }, { $ref: './_common.yaml#/components/parameters/Limit' }]
-      responses: { '200': { description: OK } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/OrderPage' } } } } }
   /merchant/orders/{orderId}/accept:
     parameters: [{ $ref: '#/components/parameters/OrderId' }]
     post:
@@ -156,8 +156,8 @@ paths:
   /admin/orders:
     get:
       summary: (إدارة) بحث وتصفية كل الطلبات
-      parameters: [{ name: q, in: query, schema: { type: string } }, { name: status, in: query, schema: { $ref: '#/components/schemas/OrderStatus' } }, { name: from, in: query, schema: { type: string, format: date } }, { name: to, in: query, schema: { type: string, format: date } }, { $ref: './_common.yaml#/components/parameters/Cursor' }, { $ref: './_common.yaml#/components/parameters/Limit' }]
-      responses: { '200': { description: OK } }
+      parameters: [{ name: q, in: query, description: رقم الطلب, schema: { type: string, pattern: '^[0-9]{1,12}$' } }, { name: status, in: query, schema: { $ref: '#/components/schemas/OrderStatus' } }, { name: storeId, in: query, schema: { type: string, format: uuid } }, { name: customerId, in: query, schema: { type: string, format: uuid } }, { name: from, in: query, schema: { type: string, format: date } }, { name: to, in: query, description: شامل اليوم كله, schema: { type: string, format: date } }, { $ref: './_common.yaml#/components/parameters/Cursor' }, { $ref: './_common.yaml#/components/parameters/Limit' }]
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/OrderPage' } } } } }
 components:
   securitySchemes:
     bearer: { type: http, scheme: bearer, bearerFormat: JWT }
@@ -196,22 +196,51 @@ components:
         total: { $ref: './_common.yaml#/components/schemas/Money' }
     Order:
       type: object
+      description: شكل الطلب في كل الردود (عميل، تاجر، مندوب، إدارة).
       properties:
         id: { type: string, format: uuid }
         number: { type: integer }
         status: { $ref: '#/components/schemas/OrderStatus' }
         storeId: { type: string, format: uuid }
+        customerId: { type: string, format: uuid }
         driverId: { type: string, format: uuid, nullable: true }
+        checkoutId: { type: string, format: uuid }
         totals: { $ref: '#/components/schemas/Totals' }
         paymentMethod: { $ref: './_common.yaml#/components/schemas/PaymentMethod' }
-        paymentAction:
-          type: object
-          nullable: true
-          description: عند الدفع بالبطاقة، رابط صفحة البوابة
-          properties: { redirectUrl: { type: string } }
-        items: { type: array, items: { type: object, properties: { productId: { type: string }, name: { type: string }, quantity: { type: integer }, unitPrice: { $ref: './_common.yaml#/components/schemas/Money' }, lineTotal: { $ref: './_common.yaml#/components/schemas/Money' } } } }
-        history: { type: array, items: { type: object, properties: { status: { $ref: '#/components/schemas/OrderStatus' }, at: { type: string, format: date-time } } } }
-        trackingChannel: { type: string, description: "قناة WebSocket للتتبع، مثل order:{id}" }
+        walletAmount: { $ref: './_common.yaml#/components/schemas/Money' }
+        paidAmount: { $ref: './_common.yaml#/components/schemas/Money' }
         refundedAmount: { $ref: './_common.yaml#/components/schemas/Money' }
+        commissionBps: { type: integer }
+        dropoff: { type: object, properties: { lat: { type: number }, lng: { type: number }, address: { type: object } } }
+        pickup: { type: object, properties: { lat: { type: number }, lng: { type: number } } }
+        note: { type: string, nullable: true }
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              productId: { type: string, format: uuid }
+              name: { type: string }
+              nameEn: { type: string }
+              quantity: { type: integer }
+              unitPrice: { $ref: './_common.yaml#/components/schemas/Money' }
+              lineTotal: { $ref: './_common.yaml#/components/schemas/Money' }
+              options: { type: array, items: { type: object } }
+              note: { type: string, nullable: true }
+              unavailable: { type: boolean }
+              removed: { type: boolean }
         unavailableItemIds: { type: array, items: { type: string, format: uuid } }
+        decisionDeadline: { type: string, format: date-time, nullable: true }
+        estimatedReadyAt: { type: string, format: date-time, nullable: true }
+        cancelReason: { type: string, nullable: true }
+        cancelledBy: { type: string, nullable: true }
+        history: { type: array, description: في التفاصيل فقط, items: { type: object, properties: { status: { $ref: '#/components/schemas/OrderStatus' }, at: { type: string, format: date-time }, by: { type: string }, reason: { type: string, nullable: true } } } }
+        trackingChannel: { type: string, description: "قناة WebSocket للتتبع، مثل order:{id}" }
         createdAt: { type: string, format: date-time }
+        deliveredAt: { type: string, format: date-time, nullable: true }
+    OrderPage:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Order' } }
+        nextCursor: { type: string, format: uuid, nullable: true, description: يُمرَّر كـ cursor للصفحة التالية }
