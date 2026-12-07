@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef } from "react";
+import { useCallback, useMemo, useRef } from "react";
 
 /**
  * تنبيه صوتي للطلب الجديد. المتصفحات تمنع الصوت قبل أول تفاعل،
@@ -31,5 +31,5 @@ export function useNewOrderAlert() {
     return true;
   }, []);
 
-  return { unlock, play };
+  return useMemo(() => ({ unlock, play }), [unlock, play]);
 }

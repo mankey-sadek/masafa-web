@@ -1,0 +1,74 @@
+# مكونات مشتركة تُستدعى من كل عقود الخدمات عبر $ref
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: مفتاح فريد (UUID) يولّده العميل. تكرار نفس الطلب بنفس المفتاح يعيد نفس النتيجة.
+      schema: { type: string, minLength: 8, maxLength: 128 }
+    AcceptLanguage:
+      name: Accept-Language
+      in: header
+      schema: { type: string, enum: [ar, en], default: ar }
+    Cursor:
+      name: cursor
+      in: query
+      schema: { type: string }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+  schemas:
+    Money:
+      type: integer
+      description: المبلغ بالقروش (1 جنيه = 100). لا أرقام عشرية للمال.
+      example: 12550
+    GeoPoint:
+      type: object
+      required: [lat, lng]
+      properties:
+        lat: { type: number, minimum: -90, maximum: 90, example: 30.0074 }
+        lng: { type: number, minimum: -180, maximum: 180, example: 31.4913 }
+    VehicleType:
+      type: string
+      enum: [ECONOMY_CAR, PREMIUM_CAR, MOTORCYCLE]
+    PaymentMethod:
+      type: string
+      enum: [CASH, CARD, WALLET]
+    Error:
+      type: object
+      required: [statusCode, code, message]
+      properties:
+        statusCode: { type: integer }
+        code: { type: string, example: ORDER_INVALID_TRANSITION }
+        message: { type: string, description: رسالة بلغة Accept-Language }
+        details: { type: object, additionalProperties: true }
+    PageInfo:
+      type: object
+      properties:
+        nextCursor: { type: string, nullable: true }
+  responses:
+    BadRequest:
+      description: مدخلات غير صالحة
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Unauthorized:
+      description: غير مسجل الدخول أو الرمز منتهي
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Forbidden:
+      description: لا تملك الصلاحية
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    NotFound:
+      description: غير موجود
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Conflict:
+      description: تعارض (انتقال حالة غير مسموح أو Idempotency-Key مستخدم بطلب مختلف)
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    TooManyRequests:
+      description: تجاوز حد الطلبات
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }

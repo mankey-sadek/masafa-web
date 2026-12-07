@@ -1,0 +1,217 @@
+openapi: 3.0.3
+info:
+  title: masafa orders
+  version: 1.0.0
+  description: |
+    دورة حياة طلب التوصيل. الحالات وانتقالاتها المسموحة:
+    PENDING → ACCEPTED | ITEM_UNAVAILABLE | REJECTED | CANCELLED
+    ACCEPTED → READY | ASSIGNED | ITEM_UNAVAILABLE | CANCELLED
+    ITEM_UNAVAILABLE → ACCEPTED (حذف الصنف واسترداد جزئي) | CANCELLED (استرداد كامل)
+    READY → ASSIGNED | CANCELLED
+    ASSIGNED → READY | PICKED_UP | CANCELLED
+    PICKED_UP → DELIVERED
+    قواعد العمل: العميل لا يلغي بعد قبول التاجر. التاجر بعد القبول لا يلغي بل يبلغ بنقص صنف.
+    الإدارة تلغي في أي حالة قبل الاستلام. عمولة التاجر تُحسب على subtotal قبل الخصم.
+    الإسناد: بث لكل المناديب القريبين، وإعادة البث كل 60 ثانية بنطاق أوسع، وبعد 10 دقائق بدون مندوب
+    يُلغى الطلب تلقائيًا (cancelledBy=SYSTEM, reason=NO_DRIVER_FOUND) مع استرداد كامل.
+    كل انتقال يُسجَّل في order_status_history ويُنشر كحدث order.* عبر Outbox.
+servers: [{ url: /v1 }]
+security: [{ bearer: [] }]
+paths:
+  /orders/quote:
+    post:
+      summary: حساب السلة قبل التأكيد (المجموع ورسوم التوصيل والخصم)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CreateOrder' } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Totals' } } } }, '400': { $ref: './_common.yaml#/components/responses/BadRequest' } }
+  /checkouts:
+    post:
+      summary: الدفع لسلة من متجر أو أكثر
+      description: |
+        تُقسَّم السلة لطلب مستقل لكل متجر، بمندوب ورسوم توصيل منفصلة، ودفعة واحدة للمجموع.
+        useWallet=true يخصم من المحفظة أولًا والباقي بـ remainderMethod (CASH أو CARD).
+        تكرار نفس Idempotency-Key يعيد نفس الـ checkout ونفس الطلبات.
+        بالكاش فقط: الطلبات PENDING فورًا. بالمحفظة: تُخصم فورًا والطلبات PENDING. بالبطاقة: AWAITING_PAYMENT حتى يكمل العميل paymentAction.redirectUrl.
+        أخطاء: 400 IDEMPOTENCY_KEY_REQUIRED | DUPLICATE_STORE | OFFERS_NOT_AVAILABLE | OUT_OF_SERVICE_AREA | BELOW_MIN_ORDER، 404 العنوان، 409 STORE_CLOSED | PRODUCTS_UNAVAILABLE | INSUFFICIENT_WALLET.
+      parameters: [{ $ref: './_common.yaml#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [addressId, remainderMethod, stores]
+              properties:
+                addressId: { type: string, format: uuid }
+                useWallet: { type: boolean, default: false }
+                remainderMethod: { type: string, enum: [CASH, CARD] }
+                savedCardId: { type: string, format: uuid }
+                offerCode: { type: string }
+                stores:
+                  type: array
+                  minItems: 1
+                  maxItems: 5
+                  items:
+                    type: object
+                    required: [storeId, items]
+                    properties:
+                      storeId: { type: string, format: uuid }
+                      note: { type: string, maxLength: 500 }
+                      items: { $ref: '#/components/schemas/CreateOrder/properties/items' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  checkoutId: { type: string, format: uuid }
+                  total: { $ref: './_common.yaml#/components/schemas/Money' }
+                  walletAmount: { $ref: './_common.yaml#/components/schemas/Money' }
+                  remainder: { $ref: './_common.yaml#/components/schemas/Money' }
+                  remainderMethod: { type: string, enum: [CASH, CARD] }
+                  paymentAction: { type: object, nullable: true, properties: { redirectUrl: { type: string } } }
+                  orders: { type: array, items: { $ref: '#/components/schemas/Order' } }
+        '400': { $ref: './_common.yaml#/components/responses/BadRequest' }
+        '409': { $ref: './_common.yaml#/components/responses/Conflict' }
+  /orders:
+    post:
+      summary: إنشاء طلب من متجر واحد (اختصار لـ /checkouts بمتجر واحد)
+      description: الأسعار تُحسب على الخادم من catalog ولا تُقبل من التطبيق. الدفع بالبطاقة يعيد paymentAction.
+      parameters: [{ $ref: './_common.yaml#/components/parameters/IdempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CreateOrder' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Order' } } } }
+        '400': { $ref: './_common.yaml#/components/responses/BadRequest' }
+        '409': { $ref: './_common.yaml#/components/responses/Conflict' }
+    get:
+      summary: طلباتي (عميل)
+      parameters: [{ $ref: './_common.yaml#/components/parameters/Cursor' }, { $ref: './_common.yaml#/components/parameters/Limit' }, { name: status, in: query, schema: { type: string, enum: [ACTIVE, PAST] } }]
+      responses: { '200': { description: OK } }
+  /orders/{orderId}:
+    parameters: [{ $ref: '#/components/parameters/OrderId' }]
+    get:
+      summary: تفاصيل الطلب مع سجل الحالات
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Order' } } } }, '404': { $ref: './_common.yaml#/components/responses/NotFound' } }
+  /orders/{orderId}/cancel:
+    parameters: [{ $ref: '#/components/parameters/OrderId' }]
+    post:
+      summary: إلغاء. العميل فقط في PENDING أو ITEM_UNAVAILABLE، والإدارة قبل الاستلام. 409 ORDER_CANCEL_NOT_ALLOWED غير ذلك
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string } } } } } }
+      responses: { '200': { description: OK }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
+  /orders/{orderId}/unavailable-items/resolve:
+    parameters: [{ $ref: '#/components/parameters/OrderId' }]
+    post:
+      summary: (عميل) الرد على نقص صنف
+      description: REMOVE_ITEMS يحذف الأصناف الناقصة ويعيد حساب الإجمالي ويسترد الفرق (للدفع الإلكتروني) ثم يرجع الطلب ACCEPTED. CANCEL يلغي ويسترد كاملًا. بدون رد خلال 5 دقائق يُلغى تلقائيًا باسترداد كامل.
+      parameters: [{ $ref: './_common.yaml#/components/parameters/IdempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [decision], properties: { decision: { type: string, enum: [REMOVE_ITEMS, CANCEL] } } } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Order' } } } }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
+  /orders/{orderId}/rating:
+    parameters: [{ $ref: '#/components/parameters/OrderId' }]
+    post:
+      summary: تقييم المتجر والمندوب بعد التسليم
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { storeRating: { type: integer, minimum: 1, maximum: 5 }, driverRating: { type: integer, minimum: 1, maximum: 5 }, comment: { type: string } } } } } }
+      responses: { '201': { description: Created }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
+  /merchant/orders:
+    get:
+      summary: (تاجر) طلبات المتجر
+      parameters: [{ name: storeId, in: query, required: true, schema: { type: string, format: uuid } }, { name: status, in: query, schema: { $ref: '#/components/schemas/OrderStatus' } }, { $ref: './_common.yaml#/components/parameters/Cursor' }, { $ref: './_common.yaml#/components/parameters/Limit' }]
+      responses: { '200': { description: OK } }
+  /merchant/orders/{orderId}/accept:
+    parameters: [{ $ref: '#/components/parameters/OrderId' }]
+    post:
+      summary: (تاجر) قبول الطلب مع وقت التجهيز
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [prepMinutes], properties: { prepMinutes: { type: integer, minimum: 1, maximum: 120 } } } } } }
+      responses: { '200': { description: OK }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
+  /merchant/orders/{orderId}/reject:
+    parameters: [{ $ref: '#/components/parameters/OrderId' }]
+    post:
+      summary: (تاجر) رفض الطلب
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string, enum: [OUT_OF_STOCK, TOO_BUSY, CLOSED, OTHER] }, note: { type: string } } } } } }
+      responses: { '200': { description: OK }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
+  /merchant/orders/{orderId}/unavailable-items:
+    parameters: [{ $ref: '#/components/parameters/OrderId' }]
+    post:
+      summary: (تاجر) الإبلاغ عن صنف ناقص، والطلب ينتقل إلى ITEM_UNAVAILABLE ويُشعَر العميل
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [itemIds], properties: { itemIds: { type: array, minItems: 1, items: { type: string, format: uuid } }, note: { type: string } } } } } }
+      responses: { '200': { description: OK }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
+  /merchant/orders/{orderId}/ready:
+    parameters: [{ $ref: '#/components/parameters/OrderId' }]
+    post:
+      summary: (تاجر) الطلب جاهز
+      responses: { '200': { description: OK }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
+  /driver/orders/{orderId}/pickup:
+    parameters: [{ $ref: '#/components/parameters/OrderId' }]
+    post:
+      summary: (مندوب) تم الاستلام من المتجر
+      responses: { '200': { description: OK }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
+  /driver/orders/{orderId}/deliver:
+    parameters: [{ $ref: '#/components/parameters/OrderId' }]
+    post:
+      summary: (مندوب) تم التسليم
+      description: للدفع النقدي يرسل المندوب المبلغ المحصَّل، وpayments يضيفه على مديونيته.
+      requestBody: { content: { application/json: { schema: { type: object, properties: { cashCollected: { $ref: './_common.yaml#/components/schemas/Money' }, location: { $ref: './_common.yaml#/components/schemas/GeoPoint' } } } } } }
+      responses: { '200': { description: OK }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
+  /admin/orders:
+    get:
+      summary: (إدارة) بحث وتصفية كل الطلبات
+      parameters: [{ name: q, in: query, schema: { type: string } }, { name: status, in: query, schema: { $ref: '#/components/schemas/OrderStatus' } }, { name: from, in: query, schema: { type: string, format: date } }, { name: to, in: query, schema: { type: string, format: date } }, { $ref: './_common.yaml#/components/parameters/Cursor' }, { $ref: './_common.yaml#/components/parameters/Limit' }]
+      responses: { '200': { description: OK } }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    OrderId: { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+  schemas:
+    OrderStatus: { type: string, description: 'AWAITING_PAYMENT = دفع بالبطاقة لم يكتمل (يُلغى بعد 15 دقيقة، ولا يظهر للتاجر)', enum: [AWAITING_PAYMENT, PENDING, ACCEPTED, ITEM_UNAVAILABLE, REJECTED, READY, ASSIGNED, PICKED_UP, DELIVERED, CANCELLED] }
+    CreateOrder:
+      type: object
+      required: [storeId, addressId, paymentMethod, items]
+      properties:
+        storeId: { type: string, format: uuid }
+        addressId: { type: string, format: uuid }
+        paymentMethod: { $ref: './_common.yaml#/components/schemas/PaymentMethod' }
+        savedCardId: { type: string, format: uuid }
+        offerCode: { type: string }
+        note: { type: string, maxLength: 500 }
+        items:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [productId, quantity]
+            properties:
+              productId: { type: string, format: uuid }
+              quantity: { type: integer, minimum: 1, maximum: 50 }
+              optionIds: { type: array, items: { type: string, format: uuid } }
+              note: { type: string }
+    Totals:
+      type: object
+      properties:
+        subtotal: { $ref: './_common.yaml#/components/schemas/Money' }
+        deliveryFee: { $ref: './_common.yaml#/components/schemas/Money' }
+        serviceFee: { $ref: './_common.yaml#/components/schemas/Money' }
+        discount: { $ref: './_common.yaml#/components/schemas/Money' }
+        total: { $ref: './_common.yaml#/components/schemas/Money' }
+    Order:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: integer }
+        status: { $ref: '#/components/schemas/OrderStatus' }
+        storeId: { type: string, format: uuid }
+        driverId: { type: string, format: uuid, nullable: true }
+        totals: { $ref: '#/components/schemas/Totals' }
+        paymentMethod: { $ref: './_common.yaml#/components/schemas/PaymentMethod' }
+        paymentAction:
+          type: object
+          nullable: true
+          description: عند الدفع بالبطاقة، رابط صفحة البوابة
+          properties: { redirectUrl: { type: string } }
+        items: { type: array, items: { type: object, properties: { productId: { type: string }, name: { type: string }, quantity: { type: integer }, unitPrice: { $ref: './_common.yaml#/components/schemas/Money' }, lineTotal: { $ref: './_common.yaml#/components/schemas/Money' } } } }
+        history: { type: array, items: { type: object, properties: { status: { $ref: '#/components/schemas/OrderStatus' }, at: { type: string, format: date-time } } } }
+        trackingChannel: { type: string, description: "قناة WebSocket للتتبع، مثل order:{id}" }
+        refundedAmount: { $ref: './_common.yaml#/components/schemas/Money' }
+        unavailableItemIds: { type: array, items: { type: string, format: uuid } }
+        createdAt: { type: string, format: date-time }

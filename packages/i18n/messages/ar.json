@@ -14,17 +14,30 @@
     "next": "التالي",
     "previous": "السابق",
     "pageOf": "صفحة {page} من {pages}",
-    "comingSoon": "هذه الصفحة قيد البناء"
+    "comingSoon": "هذه الصفحة قيد البناء",
+    "page": "صفحة {page}",
+    "all": "الكل",
+    "mockMode": "وضع البيانات التجريبية",
+    "refresh": "تحديث"
   },
   "auth": {
     "title": "تسجيل الدخول",
-    "email": "البريد الإلكتروني",
     "phone": "رقم الجوال",
-    "password": "كلمة المرور",
     "submit": "دخول",
-    "invalidEmail": "أدخل بريدًا إلكترونيًا صحيحًا",
     "invalidPhone": "أدخل رقم جوال مصريًا صحيحًا",
-    "passwordRequired": "أدخل كلمة المرور"
+    "phoneHint": "مثال: 01012345678",
+    "sendCode": "إرسال الرمز",
+    "code": "رمز التحقق",
+    "codeHint": "أدخل الرمز المكوّن من 6 أرقام",
+    "verify": "تأكيد الدخول",
+    "changePhone": "تغيير الرقم",
+    "invalidCode": "الرمز 6 أرقام",
+    "wrongCode": "الرمز غير صحيح أو منتهي",
+    "tooMany": "محاولات كثيرة، انتظر قليلًا ثم أعد المحاولة",
+    "notAllowed": "هذا الحساب لا يملك صلاحية دخول هذه اللوحة",
+    "codeSent": "أرسلنا رمز التحقق إلى {phone}",
+    "resendIn": "إعادة الإرسال بعد {s} ثانية",
+    "resend": "إعادة إرسال الرمز"
   },
   "admin": {
     "title": "لوحة الإدارة",
@@ -49,14 +62,8 @@
       "ordersToday": "طلبات اليوم",
       "activeDrivers": "مناديب متصلون",
       "revenueToday": "إيرادات اليوم",
-      "avgDelivery": "متوسط زمن التوصيل"
-    },
-    "orderStatus": {
-      "new": "جديد",
-      "preparing": "قيد التحضير",
-      "delivering": "قيد التوصيل",
-      "delivered": "تم التوصيل",
-      "cancelled": "ملغي"
+      "avgDelivery": "متوسط زمن التوصيل",
+      "sample": "أرقام توضيحية إلى أن تجهز خدمة التقارير"
     }
   },
   "merchant": {
@@ -76,7 +83,47 @@
       "pickedUp": "مع المندوب",
       "accept": "قبول",
       "reject": "رفض",
-      "prepTime": "وقت التحضير (دقيقة)"
+      "prepTime": "وقت التحضير (دقيقة)",
+      "enableAlerts": "تفعيل تنبيه الطلبات",
+      "alertsOn": "التنبيه مفعل",
+      "rejectReason": "سبب الرفض",
+      "noStore": "لا يوجد متجر مرتبط بهذا الحساب",
+      "assigned": "مندوب في الطريق"
     }
+  },
+  "orders": {
+    "status": {
+      "AWAITING_PAYMENT": "بانتظار الدفع",
+      "PENDING": "جديد",
+      "ACCEPTED": "قيد التحضير",
+      "ITEM_UNAVAILABLE": "صنف ناقص",
+      "REJECTED": "مرفوض",
+      "READY": "جاهز",
+      "ASSIGNED": "تم إسناد مندوب",
+      "PICKED_UP": "مع المندوب",
+      "DELIVERED": "تم التوصيل",
+      "CANCELLED": "ملغي"
+    },
+    "payment": {
+      "CASH": "نقدي",
+      "CARD": "بطاقة",
+      "WALLET": "محفظة"
+    },
+    "rejectReason": {
+      "OUT_OF_STOCK": "نفاد الأصناف",
+      "TOO_BUSY": "ضغط عمل",
+      "CLOSED": "المتجر مغلق",
+      "OTHER": "سبب آخر"
+    },
+    "number": "رقم الطلب",
+    "store": "المتجر",
+    "status_": "الحالة",
+    "paymentMethod": "الدفع",
+    "total": "الإجمالي",
+    "time": "الوقت",
+    "filterStatus": "تصفية بالحالة",
+    "items": "الأصناف",
+    "note": "ملاحظة العميل",
+    "readyBy": "جاهز الساعة {time}"
   }
 }

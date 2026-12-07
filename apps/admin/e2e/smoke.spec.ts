@@ -5,7 +5,7 @@ test("admin opens in Arabic RTL and lists orders", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.getByRole("heading", { name: "المؤشرات" })).toBeVisible();
   await page.goto("/orders");
-  await expect(page.getByText("MS-10000")).toBeVisible();
+  await expect(page.getByText("#10000")).toBeVisible();
 });
 
 test("english version is LTR", async ({ page }) => {

@@ -11,7 +11,7 @@ const labels = {
   retry: "retry",
   next: "next",
   previous: "previous",
-  pageOf: (p: number, n: number) => `${p}/${n}`,
+  pageOf: (p: number, n?: number) => (n ? `${p}/${n}` : `${p}`),
 };
 
 describe("DataTable", () => {
@@ -21,22 +21,19 @@ describe("DataTable", () => {
       <DataTable
         columns={[{ accessorKey: "name", header: "Name" }]}
         data={[{ name: "A" }, { name: "B" }]}
-        total={25}
-        page={1}
-        pageSize={10}
-        onPageChange={onPageChange}
+        pagination={{ page: 1, pageCount: 3, canPrev: false, canNext: true, onPrev: () => {}, onNext: onPageChange }}
         labels={labels}
       />,
     );
     expect(screen.getByText("A")).toBeTruthy();
     expect(screen.getByText("1/3")).toBeTruthy();
     fireEvent.click(screen.getByText("next"));
-    expect(onPageChange).toHaveBeenCalledWith(2);
+    expect(onPageChange).toHaveBeenCalledOnce();
   });
 
   it("shows the empty state", () => {
     render(
-      <DataTable columns={[{ accessorKey: "name", header: "Name" }]} data={[]} total={0} page={1} pageSize={10} onPageChange={() => {}} labels={labels} />,
+      <DataTable columns={[{ accessorKey: "name", header: "Name" }]} data={[]} pagination={{ page: 1, canPrev: false, canNext: false, onPrev: () => {}, onNext: () => {} }} labels={labels} />,
     );
     expect(screen.getByText("empty")).toBeTruthy();
   });
