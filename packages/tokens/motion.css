@@ -57,7 +57,7 @@
 }
 [dir="ltr"] .ms-bar-grow { transform-origin: left; }
 
-/* طلب جديد عند التاجر: وميض برتقالي فاتح كل 2400ms ونقطة نابضة حتى القبول أو الرفض */
+/* طلب جديد عند التاجر: وميض نعناعي فاتح كل 2400ms ونقطة نابضة حتى القبول أو الرفض */
 .ms-new-order {
   animation: ms-flash 2400ms var(--ms-ease-standard) infinite;
 }

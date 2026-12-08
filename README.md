@@ -43,7 +43,7 @@ pnpm --filter @masafa/admin e2e   # Playwright (desktop + mobile) بعد build
 
 - **التقنيات:** Next.js 16 (App Router) + React 19 + TypeScript، Tailwind v4، next-intl 4، TanStack Query/Table، React Hook Form + Zod، Vitest + Playwright.
 - **RTL افتراضي:** العربية هي اللغة الافتراضية دائمًا (`localeDetection: false`)، والإنجليزية على `/en`. كل التخطيط بخصائص منطقية (start/end, ps/pe) فيعمل بالاتجاهين.
-- **نظام التصميم:** القيم مأخوذة من `design/tokens.json` (اتجاه الانطلاق v0.3). الزر الأساسي أسود، وزر العلامة برتقالي بنص أسود، والروابط orange.700، والخط IBM Plex Sans Arabic. عند تحديث tokens.json تتغير القيم في `packages/tokens/tokens.css` فقط.
+- **نظام التصميم:** القيم مأخوذة من `design/tokens.json` (v0.5، لوحة Mint Glass بمظهر Liquid Glass). الزر الأساسي أسود، وزر العلامة نعناعي #34D399 بنص أسود، والروابط mint.700، والخط IBM Plex Sans Arabic. عند تحديث tokens.json تتغير القيم في `packages/tokens/tokens.css` فقط.
 - **الجداول:** `DataTable` يعمل بالترقيم والفرز من الخادم فقط (`manualPagination`).
 - **المال:** كل المبالغ بالقروش (أعداد صحيحة)، ونسب العمولة بنقاط الأساس (1250 = 12.5%).
 - **الصلاحيات:** `can(user, "orders:refund")` يدعم `*` و`orders:*`. الواجهة تخفي فقط، والفحص في الخادم.
