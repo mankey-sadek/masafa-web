@@ -53,8 +53,8 @@ export function AppShell({ title, nav, activeHref, Link, menuLabel, headerEnd, c
               onClick={() => setOpen(false)}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex min-h-touch items-center rounded-md px-3 text-body font-medium text-muted hover:bg-surface-muted hover:text-text",
-                active && "bg-brand-soft font-semibold text-text hover:bg-brand-soft",
+                "flex min-h-touch items-center rounded-[12px] px-3 text-body font-medium text-muted transition-colors hover:bg-white/50 hover:text-text",
+                active && "bg-[var(--ms-tint-active)] font-semibold text-link hover:bg-[var(--ms-tint-active)]",
               )}
             >
               {item.label}
@@ -66,8 +66,13 @@ export function AppShell({ title, nav, activeHref, Link, menuLabel, headerEnd, c
   );
 
   return (
-    <div className="min-h-dvh bg-bg">
-      <aside className="fixed inset-y-0 start-0 hidden w-64 overflow-y-auto border-e border-border bg-surface lg:block">
+    <div className="relative min-h-dvh bg-bg">
+      <div className="ms-backdrop" aria-hidden>
+        <span />
+        <span />
+        <span />
+      </div>
+      <aside className="ms-glass fixed inset-y-3 start-3 z-20 hidden w-64 overflow-y-auto rounded-[var(--ms-radius-sidebar)] lg:block">
         <Brand title={title} />
         <nav>{links}</nav>
       </aside>
@@ -75,22 +80,22 @@ export function AppShell({ title, nav, activeHref, Link, menuLabel, headerEnd, c
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <button type="button" aria-label={menuLabel} className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
-          <aside className="absolute inset-y-0 start-0 w-72 max-w-[85vw] overflow-y-auto bg-surface shadow-xl">
+          <aside className="ms-glass absolute inset-y-3 start-3 w-72 max-w-[85vw] overflow-y-auto rounded-[var(--ms-radius-sidebar)]">
             <Brand title={title} />
             <nav>{links}</nav>
           </aside>
         </div>
       )}
 
-      <div className="lg:ps-64">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-surface/90 px-4 backdrop-blur lg:px-8">
+      <div className="relative z-10 lg:ps-[calc(16rem+12px)]">
+        <header className="ms-glass-flat sticky top-3 z-30 mx-3 flex h-14 items-center gap-3 rounded-full px-3 lg:mx-6 lg:px-5">
           <Button variant="ghost" size="icon" className="lg:hidden" aria-label={menuLabel} aria-expanded={open} onClick={() => setOpen(true)}>
             <Menu aria-hidden size={22} strokeWidth={1.8} />
           </Button>
           <span className="lg:hidden"><Brand title={title} compact /></span>
           <div className="ms-auto flex items-center gap-2">{headerEnd}</div>
         </header>
-        <main className="p-4 lg:p-8">{children}</main>
+        <main className="p-4 lg:px-8 lg:py-6">{children}</main>
       </div>
     </div>
   );

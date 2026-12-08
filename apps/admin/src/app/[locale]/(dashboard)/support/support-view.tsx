@@ -2,7 +2,7 @@
 
 import { unwrap } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
-import { Badge, type BadgeProps, Button, Card, EmptyState, ErrorState, LoadingState, NoResultsState, Select, Textarea } from "@masafa/ui";
+import { Badge, type BadgeProps, Button, Card, EmptyState, ErrorState, FilterPill, LoadingState, NoResultsState, Segmented, Select, Textarea } from "@masafa/ui";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState, type FormEvent } from "react";
@@ -161,15 +161,20 @@ export function SupportView({ selfId }: { selfId: string }) {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-h1 font-bold">{t("admin.nav.support")}</h1>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <Segmented
+          label={t("admin.support.statusLabel")}
+          value={f.status}
+          onChange={(v) => set("status", v)}
+          options={[{ value: "" as TicketStatus | "", label: t("common.all") }, ...STATUSES.map((s) => ({ value: s as TicketStatus | "", label: t(`admin.support.status.${s}`) }))]}
+        />
+        <FilterPill selected={f.mine} onClick={() => set("mine", !f.mine)}>{t("admin.support.mine")}</FilterPill>
+      </div>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         <label className="col-span-2 flex flex-col gap-1.5 text-label font-semibold md:col-span-1">
           {t("admin.support.search")}
-          <input type="search" className="min-h-touch rounded-md border border-border bg-surface px-3 text-body font-normal" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input type="search" className="min-h-touch border border-border px-4 text-body font-normal" value={search} onChange={(e) => setSearch(e.target.value)} />
         </label>
-        <Select label={t("admin.support.statusLabel")} value={f.status} onChange={(e) => set("status", e.target.value as TicketStatus | "")}>
-          <option value="">{t("common.all")}</option>
-          {STATUSES.map((s) => <option key={s} value={s}>{t(`admin.support.status.${s}`)}</option>)}
-        </Select>
         <Select label={t("admin.support.categoryLabel")} value={f.category} onChange={(e) => set("category", e.target.value as TicketCategory | "")}>
           <option value="">{t("common.all")}</option>
           {CATEGORIES.map((s) => <option key={s} value={s}>{t(`admin.support.category.${s}`)}</option>)}
@@ -178,10 +183,6 @@ export function SupportView({ selfId }: { selfId: string }) {
           <option value="">{t("common.all")}</option>
           {APPS.map((s) => <option key={s} value={s}>{t(`admin.support.app.${s}`)}</option>)}
         </Select>
-        <label className="flex min-h-touch items-center gap-2 self-end text-label">
-          <input type="checkbox" className="size-5" checked={f.mine} onChange={(e) => set("mine", e.target.checked)} />
-          {t("admin.support.mine")}
-        </label>
       </div>
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[24rem_1fr]">
         <Card className="flex flex-col gap-2 p-2">

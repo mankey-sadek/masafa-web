@@ -2,7 +2,7 @@
 
 import { ApiError, unwrap } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
-import { Badge, type BadgeProps, Button, Card, CardTitle, DataTable, Input, Select } from "@masafa/ui";
+import { Badge, type BadgeProps, Button, Card, CardTitle, DataTable, Input, Select , Segmented } from "@masafa/ui";
 import { formatMoney } from "@masafa/utils";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -115,12 +115,13 @@ export function Payouts() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <CardTitle>{t("admin.finance.payoutsTitle")}</CardTitle>
         <div className="flex flex-wrap gap-3">
-          <div className="w-44">
-            <Select label={t("admin.finance.status")} value={status} onChange={(e) => { setStatus(e.target.value as PayoutStatus | ""); setCursors([undefined]); }}>
-              <option value="">{t("common.all")}</option>
-              {STATUSES.map((s) => <option key={s} value={s}>{t(`admin.finance.payoutStatus.${s}`)}</option>)}
-            </Select>
-          </div>
+          <Segmented
+            className="self-end"
+            label={t("admin.finance.status")}
+            value={status}
+            onChange={(v) => { setStatus(v); setCursors([undefined]); }}
+            options={[{ value: "" as PayoutStatus | "", label: t("common.all") }, ...STATUSES.map((s) => ({ value: s as PayoutStatus | "", label: t(`admin.finance.payoutStatus.${s}`) }))]}
+          />
           <div className="w-44">
             <Select label={t("admin.finance.owner")} value={ownerType} onChange={(e) => { setOwnerType(e.target.value as "" | "DRIVER" | "STORE"); setCursors([undefined]); }}>
               <option value="">{t("common.all")}</option>

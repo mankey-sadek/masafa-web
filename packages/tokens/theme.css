@@ -5,6 +5,7 @@
  */
 @import "./tokens.css";
 @import "./motion.css";
+@import "./glass.css";
 
 @theme inline {
   --color-primary: var(--ms-primary);

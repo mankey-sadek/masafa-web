@@ -63,7 +63,7 @@
 
   /* سلم الخطوط font.scale = [الحجم، ارتفاع السطر، الوزن] */
   --ms-text-display: 2rem;    --ms-leading-display: 2.5rem;
-  --ms-text-h1: 1.5rem;       --ms-leading-h1: 2rem;
+  --ms-text-h1: 1.875rem;     --ms-leading-h1: 2.375rem;
   --ms-text-h2: 1.25rem;      --ms-leading-h2: 1.75rem;
   --ms-text-h3: 1.0625rem;    --ms-leading-h3: 1.5rem;
   --ms-text-body-lg: 1rem;    --ms-leading-body-lg: 1.625rem;
@@ -82,7 +82,7 @@
   --ms-touch-target: 44px;
   --ms-button-sm: 36px;
   --ms-button-md: 44px;
-  --ms-button-lg: 52px;
+  --ms-button-lg: 50px;
   --ms-input-height: 52px;
   --ms-icon-size: 22px;
   --ms-icon-stroke: 1.8;
