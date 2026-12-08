@@ -5,6 +5,7 @@
   "exports": {
     "./motion.css": "./motion.css",
     "./tokens.css": "./tokens.css",
-    "./theme.css": "./theme.css"
+    "./theme.css": "./theme.css",
+    "./glass.css": "./glass.css"
   }
 }

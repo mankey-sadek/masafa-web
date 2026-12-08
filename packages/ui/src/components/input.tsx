@@ -23,7 +23,7 @@ export function Input({ label, error, id, className, ...props }: InputProps) {
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
         className={cn(
-          "min-h-input rounded-md border border-border bg-surface px-3 text-body-lg text-text placeholder:text-tertiary focus:border-focus focus:outline-2 focus:outline-focus/30",
+          "min-h-input rounded-[12px] border border-border bg-white/75 px-3 text-body-lg text-text placeholder:text-tertiary focus:border-focus focus:outline-2 focus:outline-focus/30",
           error && "border-danger",
           className,
         )}

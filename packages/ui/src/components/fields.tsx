@@ -1,7 +1,7 @@
 import { useId, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { cn } from "../lib/cn";
 
-const control = "min-h-touch rounded-md border border-border bg-surface px-3 text-body text-text focus:border-focus focus:outline-2 focus:outline-focus/30";
+const control = "min-h-touch rounded-[12px] border border-border bg-white/75 px-3 text-body text-text focus:border-focus focus:outline-2 focus:outline-focus/30";
 
 export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   label: string;

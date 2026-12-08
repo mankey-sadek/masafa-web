@@ -1,0 +1,103 @@
+/*
+ * مظهر Liquid Glass للوحتين حسب design/hig-guide.md (قسم Web) و tokens.json v0.4.
+ * الزجاج: blur 24 + saturate 1.8 فوق أبيض 62% مع خط أبيض علوي.
+ * خلفية: بقع برتقالية ضبابية بطيئة. مع reduced-motion تختفي اللمعة والبقع والتحول.
+ */
+:root {
+  --ms-glass-bg: rgba(255, 255, 255, 0.62);
+  --ms-glass-blur: blur(24px) saturate(1.8);
+  --ms-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --ms-glass-hairline: 0 0 0 0.5px rgba(17, 17, 17, 0.08);
+  --ms-glass-shadow: 0 10px 30px rgba(17, 17, 17, 0.12);
+  --ms-sheet-bg: rgba(255, 255, 255, 0.8);
+  --ms-tint-active: rgba(255, 91, 20, 0.16);
+  --ms-zebra: rgba(17, 17, 17, 0.025);
+  --ms-radius-glass: 18px;
+  --ms-radius-sidebar: 22px;
+  --ms-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.ms-glass {
+  background: var(--ms-glass-bg);
+  -webkit-backdrop-filter: var(--ms-glass-blur);
+  backdrop-filter: var(--ms-glass-blur);
+  box-shadow: var(--ms-glass-highlight), var(--ms-glass-hairline), var(--ms-glass-shadow);
+}
+.ms-glass-flat {
+  background: var(--ms-glass-bg);
+  -webkit-backdrop-filter: var(--ms-glass-blur);
+  backdrop-filter: var(--ms-glass-blur);
+  box-shadow: var(--ms-glass-highlight), var(--ms-glass-hairline);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .ms-glass, .ms-glass-flat { background: var(--ms-sheet-bg); }
+}
+
+/* البقع البرتقالية خلف المحتوى */
+@keyframes ms-blob-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  33% { transform: translate3d(6vw, 4vh, 0) scale(1.08); }
+  66% { transform: translate3d(-4vw, 6vh, 0) scale(0.94); }
+}
+.ms-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ms-backdrop > span {
+  position: absolute;
+  width: 42vmax;
+  height: 42vmax;
+  border-radius: 9999px;
+  filter: blur(80px);
+  animation: ms-blob-drift 14s ease-in-out infinite;
+}
+.ms-backdrop > span:nth-child(1) { background: rgba(255, 91, 20, 0.3); top: -12vmax; inset-inline-start: -8vmax; }
+.ms-backdrop > span:nth-child(2) { background: rgba(255, 166, 77, 0.33); bottom: -16vmax; inset-inline-end: -10vmax; animation-delay: -5s; }
+.ms-backdrop > span:nth-child(3) { background: rgba(255, 120, 60, 0.22); top: 30vh; inset-inline-start: 40vw; animation-delay: -9s; }
+
+/* لمعة تمر على الأزرار الأساسية */
+@keyframes ms-gloss {
+  0%, 70% { transform: translateX(-120%) skewX(-20deg); }
+  100% { transform: translateX(220%) skewX(-20deg); }
+}
+.ms-gloss { position: relative; overflow: hidden; isolation: isolate; }
+.ms-gloss::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  animation: ms-gloss 4200ms cubic-bezier(0.4, 0, 0.2, 1) 1200ms infinite;
+  pointer-events: none;
+  z-index: -1;
+}
+.ms-gloss:disabled::after { display: none; }
+
+/* الجداول: صفوف مخططة وخط رأس 0.5px */
+.ms-zebra tbody tr:nth-child(even) { background: var(--ms-zebra); }
+.ms-zebra thead th { box-shadow: inset 0 -0.5px 0 rgba(17, 17, 17, 0.16); }
+
+/* حقل البحث كبسولة زجاجية */
+input[type="search"] {
+  border-radius: 9999px;
+  background: var(--ms-glass-bg);
+  -webkit-backdrop-filter: var(--ms-glass-blur);
+  backdrop-filter: var(--ms-glass-blur);
+}
+
+/* الكبسولة المختارة في التحكم المقسم تتحرك بنابض */
+.ms-segment-thumb {
+  transition: inset-inline-start var(--ms-motion-slow, 360ms) var(--ms-ease-spring), width var(--ms-motion-slow, 360ms) var(--ms-ease-spring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-backdrop > span { animation: none; }
+  .ms-gloss::after { display: none; }
+  .ms-segment-thumb { transition: none; }
+}
+
+/* مفاتيح التبديل والاختيار باللون البرتقالي (switch on #FF5B14) */
+input[type="checkbox"], input[type="radio"] { accent-color: var(--ms-brand); }

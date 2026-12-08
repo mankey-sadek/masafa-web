@@ -80,9 +80,9 @@ export function DataTable<T>({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-        <table className="w-full text-body">
-          <thead className="bg-surface-muted text-muted">
+      <div className="ms-glass overflow-x-auto rounded-[var(--ms-radius-glass)]">
+        <table className="ms-zebra w-full text-body">
+          <thead className="text-muted">
             {table.getHeaderGroups().map((hg) => (
               <tr key={hg.id}>
                 {hg.headers.map((header) => {
@@ -115,7 +115,7 @@ export function DataTable<T>({
           </thead>
           <tbody>
             {table.getRowModel().rows.map((row) => (
-              <tr key={row.id} className="border-t border-border hover:bg-surface-muted/50">
+              <tr key={row.id} className="transition-colors hover:bg-white/60">
                 {row.getVisibleCells().map((cell) => (
                   <td key={cell.id} className="px-4 py-3 whitespace-nowrap">
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}

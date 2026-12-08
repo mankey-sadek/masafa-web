@@ -115,7 +115,7 @@ test("finance: approve, reject and pay out requests; settlements", async ({ page
   await row.getByRole("button", { name: "اعتماد" }).click();
   await expect(page.getByRole("row", { name: /فودافون كاش/ })).toHaveCount(0);
 
-  await page.getByLabel("الحالة").selectOption("APPROVED");
+  await page.getByRole("radio", { name: "معتمد بانتظار التحويل" }).click();
   const approved = page.getByRole("row", { name: /تحويل بنكي/ });
   await approved.getByRole("textbox").fill("TRX-1");
   await approved.getByRole("button", { name: "تأكيد التحويل" }).click();
