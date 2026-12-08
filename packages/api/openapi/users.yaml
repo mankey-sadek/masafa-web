@@ -1,0 +1,114 @@
+openapi: 3.0.3
+info: { title: masafa users, version: 1.0.0, description: "ملفات العملاء والمناديب والعناوين والمستندات والاعتماد" }
+servers: [{ url: /v1 }]
+security: [{ bearer: [] }]
+paths:
+  /customers/me:
+    get:
+      summary: ملف العميل
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Customer' } } } } }
+    patch:
+      summary: تعديل الاسم واللغة والصورة
+      requestBody: { content: { application/json: { schema: { type: object, properties: { fullName: { type: string }, email: { type: string, format: email }, locale: { type: string, enum: [ar, en] }, avatarKey: { type: string } } } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Customer' } } } } }
+  /customers/me/addresses:
+    get:
+      summary: عناويني
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Address' } } } } } }
+    post:
+      summary: إضافة عنوان
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AddressInput' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Address' } } } }
+        '400': { $ref: './_common.yaml#/components/responses/BadRequest' }
+  /customers/me/addresses/{id}:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+    put:
+      summary: تعديل عنوان
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AddressInput' } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Address' } } } }, '404': { $ref: './_common.yaml#/components/responses/NotFound' } }
+    delete:
+      summary: حذف عنوان (حذف ناعم)
+      responses: { '204': { description: تم } }
+  /drivers/me:
+    get:
+      summary: ملف المندوب وحالة الاعتماد
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Driver' } } } } }
+    put:
+      summary: تسجيل/تعديل بيانات المندوب
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [fullName, nationalId, serviceTypes], properties: { fullName: { type: string }, nationalId: { type: string, pattern: '^\d{14}$' }, serviceTypes: { type: array, items: { type: string, enum: [ORDERS, RIDES, PARCELS] } } } } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Driver' } } } } }
+  /drivers/me/vehicles:
+    post:
+      summary: إضافة مركبة
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [type, make, model, color, year, plateNumber], properties: { type: { $ref: './_common.yaml#/components/schemas/VehicleType' }, make: { type: string }, model: { type: string }, color: { type: string }, year: { type: integer }, plateNumber: { type: string } } } } } }
+      responses: { '201': { description: Created } }
+  /drivers/me/documents/upload-url:
+    post:
+      summary: رابط رفع موقّع إلى S3 لمستند
+      description: التطبيق يرفع الملف مباشرة إلى S3 ثم يستدعي POST /drivers/me/documents بالمفتاح.
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [type, contentType], properties: { type: { $ref: '#/components/schemas/DocumentType' }, contentType: { type: string, enum: [image/jpeg, image/png, application/pdf] } } } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: object, properties: { uploadUrl: { type: string }, s3Key: { type: string }, expiresInS: { type: integer } } } } } } }
+  /drivers/me/documents:
+    post:
+      summary: تسجيل مستند بعد رفعه
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [type, s3Key], properties: { type: { $ref: '#/components/schemas/DocumentType' }, s3Key: { type: string }, expiresOn: { type: string, format: date } } } } } }
+      responses: { '201': { description: Created } }
+  /internal/customers/{customerId}/addresses/{id}:
+    get:
+      summary: (داخلي، orders فقط) عنوان عميل بالإحداثيات لأخذ لقطة وقت الطلب
+      description: غير مكشوف على الـ ingress. 404 إن كان محذوفًا أو يخص عميلًا آخر.
+      parameters:
+        - { name: customerId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses: { '200': { description: OK }, '404': { description: غير موجود } }
+  /admin/drivers:
+    get:
+      summary: (إدارة) قائمة المناديب حسب الحالة
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/DriverStatus' } }
+        - $ref: './_common.yaml#/components/parameters/Cursor'
+        - $ref: './_common.yaml#/components/parameters/Limit'
+      responses: { '200': { description: OK }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' } }
+  /admin/drivers/{id}/review:
+    post:
+      summary: (إدارة) اعتماد أو رفض أو إيقاف مندوب
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [decision], properties: { decision: { type: string, enum: [APPROVE, REJECT, SUSPEND] }, reason: { type: string }, documentDecisions: { type: array, items: { type: object, properties: { documentId: { type: string, format: uuid }, status: { type: string, enum: [APPROVED, REJECTED] }, note: { type: string } } } } } } } } }
+      responses: { '200': { description: OK }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    Customer:
+      type: object
+      properties: { id: { type: string, format: uuid }, fullName: { type: string }, phone: { type: string }, email: { type: string }, locale: { type: string }, avatarUrl: { type: string }, rating: { type: number } }
+    AddressInput:
+      type: object
+      required: [label, location, area]
+      properties:
+        label: { type: string, example: البيت }
+        location: { $ref: './_common.yaml#/components/schemas/GeoPoint' }
+        area: { type: string, example: التجمع الخامس }
+        street: { type: string }
+        building: { type: string }
+        floor: { type: string }
+        apartment: { type: string }
+        instructions: { type: string }
+        isDefault: { type: boolean }
+    Address:
+      allOf:
+        - { $ref: '#/components/schemas/AddressInput' }
+        - { type: object, properties: { id: { type: string, format: uuid } } }
+    DriverStatus: { type: string, enum: [PENDING_DOCUMENTS, UNDER_REVIEW, APPROVED, REJECTED, SUSPENDED] }
+    DocumentType: { type: string, enum: [NATIONAL_ID_FRONT, NATIONAL_ID_BACK, DRIVING_LICENSE, VEHICLE_LICENSE, CRIMINAL_RECORD, PERSONAL_PHOTO] }
+    Driver:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        fullName: { type: string }
+        phone: { type: string }
+        status: { $ref: '#/components/schemas/DriverStatus' }
+        serviceTypes: { type: array, items: { type: string } }
+        rating: { type: number }
+        missingDocuments: { type: array, items: { $ref: '#/components/schemas/DocumentType' } }

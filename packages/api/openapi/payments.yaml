@@ -1,0 +1,132 @@
+openapi: 3.0.3
+info:
+  title: masafa payments
+  version: 1.0.0
+  description: |
+    الدفع والمحفظة والعمولات والتسويات وسحب الأرباح.
+    - البوابة قابلة للتبديل عبر واجهة PaymentProvider (Paymob / Fawry / ...).
+    - كل حركة مال قيد مزدوج داخل معاملة واحدة، والمبالغ بالقروش.
+    - عمولة التاجر على قيمة الأصناف قبل الخصم. الفواتير والقيود تُحفظ 5 سنوات.
+    - المندوب الذي تتجاوز نقديته غير المورّدة الحد (افتراضيًا 2,000 جنيه) يتوقف عن استقبال الطلبات تلقائيًا (حدث wallet.updated).
+servers: [{ url: /v1 }]
+security: [{ bearer: [] }]
+paths:
+  /payments:
+    post:
+      summary: بدء دفع لطلب/checkout/مشوار/طرد/شحن محفظة
+      description: walletAmount (اختياري) يُخصم من المحفظة في نفس القيد، والباقي بـ method. إذا غطّت المحفظة المبلغ كله تكون الحالة CAPTURED فورًا.
+      parameters: [{ $ref: './_common.yaml#/components/parameters/IdempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [referenceType, referenceId, method], properties: { referenceType: { type: string, enum: [CHECKOUT, ORDER, RIDE, PARCEL, TOPUP] }, referenceId: { type: string, format: uuid }, method: { type: string, enum: [CARD, CASH, WALLET, KIOSK, SAVED_CARD] }, walletAmount: { $ref: './_common.yaml#/components/schemas/Money' }, savedCardId: { type: string, format: uuid }, amount: { $ref: './_common.yaml#/components/schemas/Money' } } } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Payment' } } } }
+        '409': { $ref: './_common.yaml#/components/responses/Conflict' }
+  /payments/{paymentId}:
+    get:
+      summary: حالة الدفع
+      parameters: [{ name: paymentId, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Payment' } } } } }
+  /payments/webhooks/{provider}:
+    post:
+      summary: إشعارات البوابة (يُتحقق من توقيع HMAC، وبدون JWT)
+      security: []
+      parameters: [{ name: provider, in: path, required: true, schema: { type: string, example: paymob } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+      responses: { '200': { description: OK }, '401': { description: توقيع غير صالح } }
+  /payments/{paymentId}/refund:
+    post:
+      summary: (إدارة) استرداد كلي أو جزئي
+      parameters: [{ name: paymentId, in: path, required: true, schema: { type: string, format: uuid } }, { $ref: './_common.yaml#/components/parameters/IdempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [amount, reason], properties: { amount: { $ref: './_common.yaml#/components/schemas/Money' }, reason: { type: string }, toWallet: { type: boolean, description: الاسترداد لمحفظة العميل بدل البطاقة } } } } } }
+      responses: { '200': { description: OK }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
+  /cards:
+    get: { summary: بطاقاتي المحفوظة (آخر 4 أرقام فقط), responses: { '200': { description: OK } } }
+  /cards/{cardId}:
+    delete:
+      summary: حذف بطاقة
+      parameters: [{ name: cardId, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses: { '204': { description: تم } }
+  /wallets/me:
+    get:
+      summary: محفظتي (عميل أو مندوب أو تاجر حسب الدور)
+      description: 'المندوب يرى earnings وcashDebt وnet وexceeded (مديونية صافية فوق 2,000ج توقف مهام الكاش). التاجر يمرر storeId.'
+      parameters:
+        - { name: as, in: query, schema: { type: string, enum: [CUSTOMER, DRIVER, STORE] } }
+        - { name: storeId, in: query, schema: { type: string, format: uuid } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/WalletSummary' } } } } }
+  /wallets/me/transactions:
+    get:
+      summary: كشف الحساب
+      parameters: [{ name: as, in: query, schema: { type: string, enum: [CUSTOMER, DRIVER, STORE] } }, { name: storeId, in: query, schema: { type: string, format: uuid } }, { $ref: './_common.yaml#/components/parameters/Cursor' }, { $ref: './_common.yaml#/components/parameters/Limit' }]
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/WalletEntry' } }, page: { $ref: './_common.yaml#/components/schemas/PageInfo' } } } } } } }
+  /internal/checkouts/charge:
+    post:
+      summary: (داخلي، orders فقط) دفع checkout، المحفظة أولًا والباقي كاش أو بطاقة
+      description: 'غير مكشوف على الـ ingress. نفس checkoutId يعيد نفس النتيجة. status CAPTURED أو REQUIRES_ACTION مع redirectUrl، والنتيجة النهائية بحدث payment.captured أو payment.failed.'
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [checkoutId, customerId, amount, useWallet, remainderMethod], properties: { checkoutId: { type: string, format: uuid }, customerId: { type: string, format: uuid }, amount: { type: integer, minimum: 1 }, useWallet: { type: boolean }, remainderMethod: { type: string, enum: [CASH, CARD] }, savedCardId: { type: string, format: uuid } } } } } }
+      responses: { '200': { description: OK }, '502': { description: PAYMENT_PROVIDER_ERROR } }
+  /payouts:
+    post:
+      summary: (مندوب/تاجر) طلب سحب الأرباح
+      parameters: [{ $ref: './_common.yaml#/components/parameters/IdempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [amount, method, destination], properties: { amount: { $ref: './_common.yaml#/components/schemas/Money' }, method: { type: string, enum: [BANK, INSTAPAY, VODAFONE_CASH] }, destination: { type: object } } } } } }
+      responses: { '201': { description: Created }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
+  /admin/payouts/{payoutId}/decision:
+    post:
+      summary: (إدارة) اعتماد أو رفض أو تأكيد تحويل سحب
+      parameters: [{ name: payoutId, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [decision], properties: { decision: { type: string, enum: [APPROVE, REJECT, MARK_PAID] }, note: { type: string } } } } } }
+      responses: { '200': { description: OK } }
+  /admin/wallets/settings/delivery-commission:
+    get:
+      summary: (إدارة) نسبة المنصة من رسوم التوصيل
+      security: [{ bearer: [] }]
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: object, properties: { deliveryCommissionBps: { type: integer, example: 1000 } } } } } } }
+    put:
+      summary: (إدارة) تغيير نسبة المنصة من رسوم التوصيل
+      description: تسري على الطلبات التي تُسلَّم بعد التغيير فقط، وتُحفظ لقطة منها مع كل تسوية. الحد الأقصى 50%.
+      security: [{ bearer: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [bps], properties: { bps: { type: integer, minimum: 0, maximum: 5000, example: 1000 } } } } } }
+      responses: { '200': { description: OK }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' } }
+  /admin/wallets/drivers/{driverId}/cash-remittance:
+    post:
+      summary: (إدارة) تسجيل توريد نقدية من المندوب (يخفض مديونيته)
+      parameters: [{ name: driverId, in: path, required: true, schema: { type: string, format: uuid } }, { $ref: './_common.yaml#/components/parameters/IdempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [amount], properties: { amount: { $ref: './_common.yaml#/components/schemas/Money' }, reference: { type: string } } } } } }
+      responses: { '201': { description: Created } }
+  /admin/settlements:
+    get:
+      summary: (إدارة) التسويات حسب الفترة
+      parameters: [{ name: ownerType, in: query, schema: { type: string, enum: [STORE, DRIVER] } }, { name: periodStart, in: query, schema: { type: string, format: date } }]
+      responses: { '200': { description: OK } }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    Payment:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [PENDING, REQUIRES_ACTION, CAPTURED, FAILED, REFUNDED, PARTIALLY_REFUNDED] }
+        amount: { $ref: './_common.yaml#/components/schemas/Money' }
+        walletAmount: { $ref: './_common.yaml#/components/schemas/Money' }
+        provider: { type: string }
+        redirectUrl: { type: string, nullable: true }
+        kioskReference: { type: string, nullable: true }
+    WalletSummary:
+      type: object
+      properties:
+        balance: { $ref: './_common.yaml#/components/schemas/Money' }
+        cashDebt: { $ref: './_common.yaml#/components/schemas/Money', description: للمندوب فقط }
+        cashDebtLimit: { $ref: './_common.yaml#/components/schemas/Money' }
+        canReceiveCashJobs: { type: boolean }
+    WalletEntry:
+      type: object
+      properties:
+        id: { type: integer }
+        direction: { type: string, enum: [DEBIT, CREDIT] }
+        amount: { $ref: './_common.yaml#/components/schemas/Money' }
+        balanceAfter: { $ref: './_common.yaml#/components/schemas/Money' }
+        kind: { type: string }
+        referenceType: { type: string }
+        referenceId: { type: string }
+        createdAt: { type: string, format: date-time }

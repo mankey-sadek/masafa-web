@@ -10,6 +10,8 @@ const badgeVariants = cva("inline-flex items-center rounded-xs px-2 py-0.5 text-
       warning: "bg-warning-bg text-warning",
       danger: "bg-danger-bg text-danger",
       info: "bg-info-bg text-info",
+      /** برتقالي ونص أسود (في الطريق) */
+      brand: "bg-brand text-brand-fg",
     },
   },
   defaultVariants: { tone: "neutral" },

@@ -195,6 +195,50 @@
         "OTHER": "أخرى"
       },
       "outsideZones": "موقع المتجر خارج كل المناطق"
+    },
+    "drivers": {
+      "status": {
+        "PENDING_DOCUMENTS": "بانتظار المستندات",
+        "UNDER_REVIEW": "قيد المراجعة",
+        "APPROVED": "معتمد",
+        "REJECTED": "مرفوض",
+        "SUSPENDED": "موقوف"
+      },
+      "docType": {
+        "NATIONAL_ID_FRONT": "البطاقة (وجه)",
+        "NATIONAL_ID_BACK": "البطاقة (ظهر)",
+        "DRIVING_LICENSE": "رخصة القيادة",
+        "VEHICLE_LICENSE": "رخصة المركبة",
+        "CRIMINAL_RECORD": "الفيش الجنائي",
+        "PERSONAL_PHOTO": "صورة شخصية"
+      },
+      "docStatus": {
+        "PENDING": "بانتظار المراجعة",
+        "APPROVED": "مقبول",
+        "REJECTED": "مرفوض"
+      },
+      "filter": "تصفية بالحالة",
+      "name": "الاسم",
+      "phone": "الموبايل",
+      "services": "الخدمات",
+      "rating": "التقييم",
+      "vehicle": "المركبة",
+      "plate": "اللوحة",
+      "documents": "المستندات",
+      "missing": "مستندات ناقصة",
+      "review": "مراجعة",
+      "approve": "اعتماد المندوب",
+      "reject": "رفض المندوب",
+      "suspend": "إيقاف المندوب",
+      "reason": "السبب (مطلوب للرفض والإيقاف)",
+      "reasonRequired": "اكتب سبب القرار",
+      "acceptDoc": "قبول",
+      "rejectDoc": "رفض",
+      "note": "ملاحظة",
+      "noPreview": "عرض صورة المستند يحتاج رابطًا من الخادم (غير متاح بعد)",
+      "view": "عرض",
+      "notReady": "المندوب ليس في مرحلة المراجعة أو مستنداته ناقصة",
+      "rejectionReason": "سبب الرفض السابق"
     }
   },
   "merchant": {
