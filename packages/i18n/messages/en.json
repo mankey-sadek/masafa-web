@@ -276,8 +276,45 @@
       "limit": "Debt limit",
       "exceeded": "Over the limit: no cash jobs",
       "withinLimit": "Within limit",
-      "settlementsTitle": "Settlements and payouts",
-      "settlementsHint": "Settlement lists and payout approvals will appear here once the server supports them."
+      "reference": "Receipt no. (optional)",
+      "payoutsTitle": "Payout requests",
+      "requestedAt": "Requested",
+      "owner": "Owner",
+      "ownerType": {
+        "DRIVER": "Driver",
+        "STORE": "Store"
+      },
+      "method": "Method",
+      "methods": {
+        "BANK": "Bank transfer",
+        "INSTAPAY": "InstaPay",
+        "VODAFONE_CASH": "Vodafone Cash"
+      },
+      "status": "Status",
+      "payoutStatus": {
+        "REQUESTED": "New",
+        "APPROVED": "Approved, awaiting transfer",
+        "PAID": "Paid",
+        "REJECTED": "Rejected"
+      },
+      "decision": "Decision",
+      "note": "Note or rejection reason",
+      "transferRef": "Transfer reference",
+      "approvePayout": "Approve",
+      "markPaid": "Confirm transfer",
+      "rejectPayout": "Reject",
+      "rejectReason": "Write the rejection reason first",
+      "invalidTransition": "The request changed, refresh the page",
+      "settlements": "Settlements",
+      "jobs": "Jobs",
+      "earned": "Earned",
+      "paidOut": "Paid out",
+      "cashCollected": "Cash collected",
+      "cashRemitted": "Cash remitted",
+      "cashDebtNow": "Cash held now",
+      "balanceNow": "Balance now",
+      "onHoldNow": "On hold for payout",
+      "rangeTooLong": "Range can't exceed 92 days"
     },
     "audit": {
       "hint": "Every successful action by an admin account in any service, newest first. Sensitive values are masked.",

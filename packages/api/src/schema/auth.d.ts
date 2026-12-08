@@ -292,7 +292,7 @@ export interface paths {
         post?: never;
         /**
          * حذف الحساب من التطبيق
-         * @description يوقف الحساب وكل جلساته فورًا وينشر account.deletion_requested. البيانات الشخصية تُمسح بعد 30 يومًا، والفواتير والقيود المالية تُحفظ 5 سنوات بدون بيانات شخصية. الدخول مجددًا خلال الـ 30 يومًا يلغي الحذف.
+         * @description يوقف الحساب وكل جلساته فورًا وينشر account.deletion_requested. البيانات الشخصية تُمسح بعد 30 يومًا، والفواتير والقيود المالية تُحفظ 5 سنوات بدون بيانات شخصية. الدخول مجددًا خلال الـ 30 يومًا يلغي الحذف (account.deletion_cancelled)، وبعدها account.purged لكل الخدمات. واجهة واحدة لكل التطبيقات (عميل/مندوب/تاجر).
          */
         delete: {
             parameters: {
@@ -314,13 +314,6 @@ export interface paths {
                             purgeAt?: string;
                         };
                     };
-                };
-                /** @description يوجد طلب أو مشوار أو طرد نشط، أو رصيد/مديونية غير مسوّاة */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -358,6 +351,345 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** (إدارة/دعم) بحث الحسابات بالرقم أو الإيميل، فلترة بالدور والمتجر والحالة */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    role?: "CUSTOMER" | "DRIVER" | "MERCHANT_OWNER" | "MERCHANT_STAFF" | "ADMIN" | "SUPPORT";
+                    storeId?: string;
+                    active?: boolean;
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description { items: [{ id, phone, email, isActive, roles: [{ role, storeId, grantedAt }], createdAt, lastLoginAt, deletionRequestedAt }], nextCursor } */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** (إدارة/دعم) حساب واحد بأدواره وحالته */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/accounts/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * (إدارة) حظر أو فك حظر حساب
+         * @description الحظر يمنع الدخول والتجديد ويُنهي كل الجلسات فورًا (التوكن القائم يعيش حتى ACCESS_TTL_S بحد أقصى). يُنشر account.status_changed.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        active: boolean;
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description CANNOT_BLOCK_SELF */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * (إدارة) إضافة عضو لفريق الإدارة بالموبايل (ADMIN أو SUPPORT)
+         * @description SUPPORT يقرأ ويتابع فقط؛ القرارات (اعتماد مناديب، عمولات، حظر، مالية) للـ ADMIN.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        phone: string;
+                        /** @enum {string} */
+                        role: "ADMIN" | "SUPPORT";
+                    };
+                };
+            };
+            responses: {
+                /** @description الحساب بأدواره */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/staff/{id}/roles/{role}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** (إدارة) سحب دور ADMIN أو SUPPORT */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    role: "ADMIN" | "SUPPORT";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description CANNOT_REVOKE_SELF أو LAST_ADMIN */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merchant/staff/{storeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** (صاحب المتجر) موظفين المتجر */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    storeId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description [{ id, phone, isActive, lastLoginAt, role: MERCHANT_OWNER|MERCHANT_STAFF }] */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /** (صاحب المتجر) إضافة موظف بالموبايل؛ يدخل لوحة التاجر بـ OTP */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    storeId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        phone: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merchant/staff/{storeId}/{accountId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** (صاحب المتجر) إزالة موظف */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    storeId: string;
+                    accountId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
