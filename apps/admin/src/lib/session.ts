@@ -1,9 +1,9 @@
-import type { SessionUser } from "@masafa/utils";
+import { getSession, type DashboardSession } from "@masafa/api/server";
 
-/**
- * مؤقت إلى أن تجهز خدمة auth: يرجع مستخدمًا بكل الصلاحيات.
- * لاحقًا: يقرأ رمز JWT من الكوكيز ويستدعي /auth/me.
- */
-export async function getSessionUser(): Promise<SessionUser | null> {
-  return { id: "dev-admin", role: "super_admin", permissions: ["*"] };
+/** مستخدم وضع البيانات التجريبية (NEXT_PUBLIC_USE_MOCKS=1) */
+const mockAdmin: DashboardSession = { id: "mock-admin", role: "ADMIN", permissions: ["*"], storeIds: [] };
+
+/** جلسة الإدارة من رمز الدخول (أدوار ADMIN و SUPPORT فقط). */
+export function getSessionUser() {
+  return getSession({ app: "ADMIN" }, mockAdmin);
 }

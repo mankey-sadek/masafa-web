@@ -1,0 +1,246 @@
+openapi: 3.0.3
+info: { title: masafa catalog, version: 1.0.0, description: "المتاجر والقوائم والمنتجات والعروض والبحث" }
+servers: [{ url: /v1 }]
+paths:
+  /stores/nearby:
+    get:
+      summary: المتاجر القريبة المفتوحة
+      parameters:
+        - { name: lat, in: query, required: true, schema: { type: number } }
+        - { name: lng, in: query, required: true, schema: { type: number } }
+        - { name: type, in: query, schema: { type: string, example: RESTAURANT } }
+        - { name: radiusM, in: query, schema: { type: integer, default: 5000, maximum: 15000 } }
+        - $ref: './_common.yaml#/components/parameters/Cursor'
+        - $ref: './_common.yaml#/components/parameters/Limit'
+        - $ref: './_common.yaml#/components/parameters/AcceptLanguage'
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/StoreSummary' } }, page: { $ref: './_common.yaml#/components/schemas/PageInfo' } } } } } } }
+  /search:
+    get:
+      summary: البحث في المتاجر والمنتجات
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 2 } }
+        - { name: lat, in: query, required: true, schema: { type: number } }
+        - { name: lng, in: query, required: true, schema: { type: number } }
+        - $ref: './_common.yaml#/components/parameters/Limit'
+      responses: { '200': { description: OK } }
+  /stores/{storeId}:
+    parameters: [{ $ref: '#/components/parameters/StoreId' }]
+    get:
+      summary: تفاصيل المتجر
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Store' } } } }, '404': { $ref: './_common.yaml#/components/responses/NotFound' } }
+  /stores/{storeId}/menu:
+    parameters: [{ $ref: '#/components/parameters/StoreId' }]
+    get:
+      summary: القائمة كاملة (أقسام ومنتجات وخيارات) - مخزنة مؤقتًا في Redis
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/MenuCategory' } } } } } }
+  /merchant/stores/{storeId}:
+    parameters: [{ $ref: '#/components/parameters/StoreId' }]
+    patch:
+      summary: (تاجر) تعديل بيانات المتجر أو الإغلاق المؤقت
+      security: [{ bearer: [] }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { isOpenOverride: { type: boolean, nullable: true }, avgPrepMinutes: { type: integer }, minOrderAmount: { $ref: './_common.yaml#/components/schemas/Money' } } } } } }
+      responses: { '200': { description: OK }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' } }
+  /merchant/stores/{storeId}/hours:
+    parameters: [{ $ref: '#/components/parameters/StoreId' }]
+    put:
+      summary: (تاجر) مواعيد العمل
+      security: [{ bearer: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: array, items: { type: object, required: [dayOfWeek, opensAt, closesAt], properties: { dayOfWeek: { type: integer, minimum: 0, maximum: 6 }, opensAt: { type: string, pattern: '^\d{2}:\d{2}$' }, closesAt: { type: string, pattern: '^\d{2}:\d{2}$' } } } } } } }
+      responses: { '200': { description: OK } }
+  /merchant/stores/{storeId}/categories:
+    parameters: [{ $ref: '#/components/parameters/StoreId' }]
+    post:
+      summary: (تاجر) إضافة قسم
+      security: [{ bearer: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [nameAr, nameEn], properties: { nameAr: { type: string }, nameEn: { type: string }, sortOrder: { type: integer } } } } } }
+      responses: { '201': { description: Created } }
+  /merchant/stores/{storeId}/products:
+    parameters: [{ $ref: '#/components/parameters/StoreId' }]
+    post:
+      summary: (تاجر) إضافة منتج
+      security: [{ bearer: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ProductInput' } } } }
+      responses: { '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Product' } } } }, '400': { $ref: './_common.yaml#/components/responses/BadRequest' } }
+  /merchant/stores/{storeId}/products/{productId}:
+    parameters: [{ $ref: '#/components/parameters/StoreId' }, { name: productId, in: path, required: true, schema: { type: string, format: uuid } }]
+    put:
+      summary: (تاجر) تعديل منتج
+      security: [{ bearer: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ProductInput' } } } }
+      responses: { '200': { description: OK } }
+    patch:
+      summary: (تاجر) تبديل التوفر بسرعة
+      security: [{ bearer: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [isAvailable], properties: { isAvailable: { type: boolean } } } } } }
+      responses: { '200': { description: OK } }
+    delete:
+      summary: (تاجر) حذف منتج (ناعم)
+      security: [{ bearer: [] }]
+      responses: { '204': { description: تم } }
+  /merchant/stores/{storeId}/uploads/image-url:
+    parameters: [{ $ref: '#/components/parameters/StoreId' }]
+    post:
+      summary: (تاجر) رابط موقّع لرفع صورة منتج أو شعار
+      security: [{ bearer: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [contentType], properties: { contentType: { type: string, enum: [image/jpeg, image/png, image/webp] } } } } } }
+      responses: { '200': { description: OK } }
+  /zones/resolve:
+    get:
+      summary: المنطقة التي تقع فيها نقطة (للتسعير وتحديد التغطية)
+      parameters:
+        - { name: lat, in: query, required: true, schema: { type: number } }
+        - { name: lng, in: query, required: true, schema: { type: number } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Zone' } } } }
+        '404': { description: النقطة خارج مناطق الخدمة }
+  /admin/zones:
+    get:
+      summary: (إدارة) كل المناطق مع حدودها GeoJSON
+      security: [{ bearer: [] }]
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Zone' } } } } } }
+    post:
+      summary: (إدارة) رسم منطقة جديدة على الخريطة
+      security: [{ bearer: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ZoneInput' } } } }
+      responses: { '201': { description: Created }, '400': { description: الحدود غير صالحة أو متداخلة مع منطقة أخرى } }
+  /admin/zones/{zoneId}:
+    put:
+      summary: (إدارة) تعديل حدود أو رسوم منطقة
+      security: [{ bearer: [] }]
+      parameters: [{ name: zoneId, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ZoneInput' } } } }
+      responses: { '200': { description: OK } }
+  /admin/stores:
+    post:
+      summary: (إدارة) إنشاء متجر وربطه بحساب التاجر
+      description: يُربط برقم ownerPhone. يتحدد zoneId من موقع المتجر (400 إن كان خارج كل المناطق). يُنشر store.created.
+      security: [{ bearer: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/StoreInput' } } } }
+      responses: { '201': { description: Created } }
+  /admin/stores/{storeId}/commission:
+    parameters: [{ $ref: '#/components/parameters/StoreId' }]
+    put:
+      summary: (إدارة) ضبط نسبة عمولة التاجر
+      description: تؤثر على الطلبات الجديدة فقط. كل تغيير يُسجَّل في سجل التدقيق.
+      security: [{ bearer: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [commissionBps], properties: { commissionBps: { type: integer, minimum: 0, maximum: 10000, example: 1500 } } } } } }
+      responses: { '200': { description: OK }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' } }
+  /internal/price-cart:
+    post:
+      summary: (داخلي، orders فقط) تسعير سلة متجر واحد
+      description: غير مكشوف على الـ ingress. يتحقق أن المتجر نشط ومفتوح والأصناف متاحة والحد الأدنى للطلب، ويحسب رسوم التوصيل = الأعلى بين منطقة المتجر ومنطقة العنوان. يعيد لقطة المتجر (منها commissionBps) والأسطر والإجمالي.
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [storeId, dropoff, lines], properties: { storeId: { type: string, format: uuid }, dropoff: { $ref: './_common.yaml#/components/schemas/GeoPoint' }, lines: { type: array, minItems: 1, items: { type: object, required: [productId, quantity], properties: { productId: { type: string, format: uuid }, quantity: { type: integer, minimum: 1 }, optionIds: { type: array, items: { type: string, format: uuid } } } } } } } } } }
+      responses:
+        '200': { description: OK }
+        '400': { description: 'OUT_OF_SERVICE_AREA | PRODUCT_NOT_FOUND | INVALID_OPTIONS | BELOW_MIN_ORDER' }
+        '409': { description: 'STORE_UNAVAILABLE | STORE_CLOSED | PRODUCTS_UNAVAILABLE' }
+  /offers:
+    post:
+      summary: (تاجر أو إدارة) إنشاء عرض أو كوبون
+      security: [{ bearer: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Offer' } } } }
+      responses: { '201': { description: Created } }
+  /offers/validate:
+    post:
+      summary: التحقق من كوبون وحساب الخصم (يستدعيها orders أيضًا داخليًا)
+      security: [{ bearer: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [code, storeId, subtotal], properties: { code: { type: string }, storeId: { type: string, format: uuid }, subtotal: { $ref: './_common.yaml#/components/schemas/Money' } } } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: object, properties: { valid: { type: boolean }, discount: { $ref: './_common.yaml#/components/schemas/Money' }, freeDelivery: { type: boolean }, reason: { type: string } } } } } } }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    StoreId: { name: storeId, in: path, required: true, schema: { type: string, format: uuid } }
+  schemas:
+    ZoneInput:
+      type: object
+      required: [nameAr, nameEn, boundary, deliveryBaseFee, deliveryPerKm]
+      properties:
+        nameAr: { type: string, example: التجمع الخامس }
+        nameEn: { type: string, example: Fifth Settlement }
+        boundary: { type: object, description: "GeoJSON Polygon أو MultiPolygon (WGS84)" }
+        deliveryBaseFee: { $ref: './_common.yaml#/components/schemas/Money' }
+        deliveryPerKm: { $ref: './_common.yaml#/components/schemas/Money' }
+        isActive: { type: boolean }
+    Zone:
+      allOf:
+        - { $ref: '#/components/schemas/ZoneInput' }
+        - { type: object, properties: { id: { type: string, format: uuid } } }
+    StoreSummary:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, description: حسب Accept-Language }
+        logoUrl: { type: string }
+        rating: { type: number }
+        isOpen: { type: boolean }
+        distanceM: { type: integer }
+        etaMinutes: { type: integer }
+        deliveryFee: { $ref: './_common.yaml#/components/schemas/Money' }
+    StoreInput:
+      type: object
+      required: [ownerPhone, nameAr, nameEn, type, phone, location, addressText, commissionBps]
+      properties:
+        ownerPhone: { type: string, pattern: '^\+20(10|11|12|15)[0-9]{8}$', description: 'موبايل صاحب المتجر. auth يمنحه MERCHANT_OWNER عبر الحدث store.created، ويدخل لوحة التاجر بـ OTP' }
+        nameAr: { type: string }
+        nameEn: { type: string }
+        type: { type: string }
+        phone: { type: string }
+        location: { $ref: './_common.yaml#/components/schemas/GeoPoint' }
+        addressText: { type: string }
+        commissionBps: { type: integer, minimum: 0, maximum: 10000 }
+    Store:
+      allOf:
+        - { $ref: '#/components/schemas/StoreSummary' }
+        - type: object
+          properties:
+            coverUrl: { type: string }
+            minOrderAmount: { $ref: './_common.yaml#/components/schemas/Money' }
+            hours: { type: array, items: { type: object, properties: { dayOfWeek: { type: integer }, opensAt: { type: string }, closesAt: { type: string } } } }
+    ProductInput:
+      type: object
+      required: [nameAr, nameEn, price]
+      properties:
+        categoryId: { type: string, format: uuid }
+        nameAr: { type: string }
+        nameEn: { type: string }
+        descriptionAr: { type: string }
+        descriptionEn: { type: string }
+        imageKey: { type: string }
+        price: { $ref: './_common.yaml#/components/schemas/Money' }
+        isAvailable: { type: boolean }
+        optionGroups:
+          type: array
+          items:
+            type: object
+            required: [nameAr, nameEn, minSelect, maxSelect, options]
+            properties:
+              nameAr: { type: string }
+              nameEn: { type: string }
+              minSelect: { type: integer }
+              maxSelect: { type: integer }
+              options: { type: array, items: { type: object, required: [nameAr, nameEn], properties: { nameAr: { type: string }, nameEn: { type: string }, priceDelta: { $ref: './_common.yaml#/components/schemas/Money' } } } }
+    Product:
+      allOf:
+        - { $ref: '#/components/schemas/ProductInput' }
+        - { type: object, properties: { id: { type: string, format: uuid }, imageUrl: { type: string } } }
+    MenuCategory:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        products: { type: array, items: { $ref: '#/components/schemas/Product' } }
+    Offer:
+      type: object
+      required: [type, value, startsAt, endsAt]
+      properties:
+        storeId: { type: string, format: uuid, nullable: true }
+        code: { type: string }
+        type: { type: string, enum: [PERCENT, FIXED, FREE_DELIVERY] }
+        value: { type: integer, description: "bps للنسبة أو قروش للمبلغ" }
+        maxDiscount: { $ref: './_common.yaml#/components/schemas/Money' }
+        minOrderAmount: { $ref: './_common.yaml#/components/schemas/Money' }
+        usageLimit: { type: integer }
+        perUserLimit: { type: integer }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }

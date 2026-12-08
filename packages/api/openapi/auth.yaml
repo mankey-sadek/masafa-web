@@ -1,0 +1,115 @@
+openapi: 3.0.3
+info: { title: masafa auth, version: 1.0.0, description: "OTP وتسجيل الدخول الاجتماعي ورموز JWT والأدوار" }
+servers: [{ url: /v1 }]
+paths:
+  /auth/otp/send:
+    post:
+      summary: إرسال رمز تحقق SMS
+      description: حد أقصى 3 رموز لكل رقم كل 10 دقائق. الرمز 6 أرقام ويصلح 5 دقائق.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, app]
+              properties:
+                phone: { type: string, pattern: '^\+20(10|11|12|15)\d{8}$', example: '+201012345678' }
+                app: { type: string, enum: [CUSTOMER, DRIVER, MERCHANT, ADMIN], description: "تطبيقا التاجر والإدارة لا يرسلان لرقم غير مسجّل بدور مناسب (والرد نفسه 202)" }
+      responses:
+        '202':
+          description: تم الإرسال
+          content: { application/json: { schema: { type: object, properties: { expiresInS: { type: integer, example: 300 }, resendAfterS: { type: integer, example: 60 } } } } }
+        '400': { $ref: './_common.yaml#/components/responses/BadRequest' }
+        '429': { $ref: './_common.yaml#/components/responses/TooManyRequests' }
+  /auth/otp/verify:
+    post:
+      summary: التحقق من الرمز وإصدار الرموز
+      description: أول دخول ينشئ الحساب بدور حسب التطبيق. 5 محاولات خاطئة تُبطل الرمز.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, app, code]
+              properties:
+                phone: { type: string }
+                app: { type: string, enum: [CUSTOMER, DRIVER, MERCHANT, ADMIN] }
+                code: { type: string, pattern: '^\d{6}$' }
+                deviceId: { type: string }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TokenPair' } } } }
+        '400': { $ref: './_common.yaml#/components/responses/BadRequest' }
+        '401': { $ref: './_common.yaml#/components/responses/Unauthorized' }
+        '429': { $ref: './_common.yaml#/components/responses/TooManyRequests' }
+  /auth/social:
+    post:
+      summary: الدخول بـ Google أو Apple
+      description: يتحقق من id_token مع المزود. إن لم يكن للحساب رقم هاتف يُطلب ربطه بـ OTP.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [provider, idToken]
+              properties:
+                provider: { type: string, enum: [GOOGLE, APPLE] }
+                idToken: { type: string }
+                deviceId: { type: string }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TokenPair' } } } }
+        '401': { $ref: './_common.yaml#/components/responses/Unauthorized' }
+  /auth/refresh:
+    post:
+      summary: تجديد رمز الدخول (Refresh Token Rotation)
+      description: كل refresh يصدر زوجًا جديدًا ويُبطل القديم. إعادة استخدام refresh قديم تُبطل كل جلسات الجهاز.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [refreshToken], properties: { refreshToken: { type: string } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TokenPair' } } } }
+        '401': { $ref: './_common.yaml#/components/responses/Unauthorized' }
+  /auth/logout:
+    post:
+      summary: إنهاء الجلسة الحالية
+      security: [{ bearer: [] }]
+      responses: { '204': { description: تم } }
+  /auth/me:
+    get:
+      summary: بيانات الحساب والأدوار
+      security: [{ bearer: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Me' } } } }
+        '401': { $ref: './_common.yaml#/components/responses/Unauthorized' }
+  /auth/account:
+    delete:
+      summary: حذف الحساب من التطبيق
+      description: يوقف الحساب وكل جلساته فورًا وينشر account.deletion_requested. البيانات الشخصية تُمسح بعد 30 يومًا، والفواتير والقيود المالية تُحفظ 5 سنوات بدون بيانات شخصية. الدخول مجددًا خلال الـ 30 يومًا يلغي الحذف.
+      security: [{ bearer: [] }]
+      responses:
+        '202': { description: تم استلام طلب الحذف, content: { application/json: { schema: { type: object, properties: { purgeAt: { type: string, format: date-time } } } } } }
+        '409': { description: يوجد طلب أو مشوار أو طرد نشط، أو رصيد/مديونية غير مسوّاة }
+  /.well-known/jwks.json:
+    get:
+      summary: المفاتيح العامة للتحقق من JWT (تستخدمها البوابة وباقي الخدمات)
+      responses: { '200': { description: JWKS } }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    TokenPair:
+      type: object
+      required: [accessToken, refreshToken, expiresInS, isNewAccount]
+      properties:
+        accessToken: { type: string, description: "JWT ES256 صالح 15 دقيقة. claims: sub, sid, roles[], storeIds[]? (للتاجر). تحقق منه عبر /.well-known/jwks.json" }
+        refreshToken: { type: string, description: صالح 30 يومًا }
+        expiresInS: { type: integer, example: 900 }
+        isNewAccount: { type: boolean }
+    Me:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        phone: { type: string }
+        roles: { type: array, items: { type: string, enum: [CUSTOMER, DRIVER, MERCHANT_OWNER, MERCHANT_STAFF, ADMIN, SUPPORT] } }

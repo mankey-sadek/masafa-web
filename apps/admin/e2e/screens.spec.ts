@@ -1,0 +1,72 @@
+import { expect, test } from "@playwright/test";
+
+// كل الشاشات في وضع البيانات التجريبية (NEXT_PUBLIC_USE_MOCKS=1).
+// قبل ملء أي نموذج ننتظر بيانات يجلبها المتصفح: هذا يضمن اكتمال hydration،
+// وإلا قد تمسح React القيم المكتوبة قبلها (ظهر هذا على محاكي الموبايل في CI).
+
+test("dashboard shows KPIs per service", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("مناديب على مهمة الآن")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "المشاوير" })).toBeVisible();
+});
+
+test("pricing: add a ride fare rule and save a parcel rate", async ({ page }) => {
+  await page.goto("/pricing");
+  await expect(page.getByRole("cell", { name: "سيارة اقتصادية" })).toBeVisible();
+  await expect(page.getByLabel("المنطقة")).toBeEnabled();
+  await page.getByLabel("المركبة").selectOption("MOTORCYCLE");
+  for (const [label, value] of [["فتح العداد", "10"], ["سعر الكيلو", "4"], ["سعر الدقيقة", "0.5"], ["الحد الأدنى", "20"]] as const) {
+    await page.getByLabel(new RegExp(`^${label}`)).first().fill(value);
+  }
+  await page.getByRole("button", { name: "إضافة" }).click();
+  await expect(page.getByRole("cell", { name: "دراجة نارية" })).toBeVisible();
+
+  const large = page.getByRole("form", { name: "كبير" });
+  await large.getByLabel(/الرسوم الأساسية/).fill("50");
+  await large.getByLabel(/سعر الكيلو/).fill("6");
+  await large.getByLabel(/الحد الأدنى/).fill("60");
+  await large.getByRole("button", { name: "حفظ" }).click();
+  await expect(large.getByText("تم الحفظ")).toBeVisible();
+});
+
+test("marketing: send a campaign", async ({ page }) => {
+  await page.goto("/marketing");
+  await expect(page.getByText("خصم نهاية الأسبوع")).toBeVisible();
+  await page.getByLabel("العنوان", { exact: true }).fill("عرض اليوم");
+  await page.getByLabel("النص", { exact: true }).fill("توصيل مجاني الليلة");
+  await page.getByRole("button", { name: "إرسال" }).click();
+  await expect(page.getByText("عرض اليوم")).toBeVisible();
+});
+
+test("reports render store and driver tables", async ({ page }) => {
+  await page.goto("/reports");
+  await expect(page.getByRole("heading", { name: "أداء المتاجر" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "أداء المناديب" })).toBeVisible();
+});
+
+test("zones: invalid GeoJSON is rejected", async ({ page }) => {
+  await page.goto("/zones");
+  await expect(page.getByText("التجمع الخامس")).toBeVisible();
+  await page.getByRole("button", { name: "منطقة جديدة" }).click();
+  await page.getByLabel("الاسم بالعربية").fill("منطقة تجربة");
+  await page.getByLabel("الاسم بالإنجليزية").fill("Test");
+  await page.getByLabel(/رسوم التوصيل الأساسية/).fill("15");
+  await page.getByLabel(/رسوم كل كيلو/).fill("3");
+  await page.getByLabel("الحدود (GeoJSON)").fill('{"type":"Point","coordinates":[31,30]}');
+  await page.getByRole("button", { name: "حفظ" }).click();
+  await expect(page.getByText(/GeoJSON غير صالح/)).toBeVisible();
+});
+
+test("merchants: add a store", async ({ page }) => {
+  await page.goto("/merchants");
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("موبايل صاحب المتجر").fill("01012345678");
+  await page.getByLabel("اسم المتجر بالعربية").fill("مطعم تجربة");
+  await page.getByLabel("اسم المتجر بالإنجليزية").fill("Test Restaurant");
+  await page.getByLabel("هاتف المتجر").fill("0225551234");
+  await page.getByLabel("خط العرض").fill("30.0074");
+  await page.getByLabel("خط الطول").fill("31.4913");
+  await page.getByLabel("العنوان").fill("شارع التسعين");
+  await page.getByRole("button", { name: "إضافة" }).click();
+  await expect(page.getByText("تم إنشاء المتجر")).toBeVisible();
+});

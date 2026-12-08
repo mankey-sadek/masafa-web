@@ -18,12 +18,18 @@ import { EmptyState, ErrorState, LoadingState } from "./state";
 export interface DataTableProps<T> {
   columns: ColumnDef<T, any>[];
   data: T[];
-  /** إجمالي عدد الصفوف في الخادم */
-  total: number;
-  /** رقم الصفحة يبدأ من 1 */
-  page: number;
-  pageSize: number;
-  onPageChange: (page: number) => void;
+  /**
+   * الترقيم من الخادم. يدعم الترقيم بالصفحات (pageCount معروف)
+   * وبالمؤشر cursor (pageCount غير معروف، و canNext من nextCursor).
+   */
+  pagination: {
+    page: number;
+    pageCount?: number;
+    canPrev: boolean;
+    canNext: boolean;
+    onPrev: () => void;
+    onNext: () => void;
+  };
   sorting?: SortingState;
   onSortingChange?: (sorting: SortingState) => void;
   isLoading?: boolean;
@@ -36,7 +42,7 @@ export interface DataTableProps<T> {
     retry: string;
     next: string;
     previous: string;
-    pageOf: (page: number, pages: number) => string;
+    pageOf: (page: number, pages?: number) => string;
   };
   getRowId?: (row: T) => string;
 }
@@ -44,10 +50,7 @@ export interface DataTableProps<T> {
 export function DataTable<T>({
   columns,
   data,
-  total,
-  page,
-  pageSize,
-  onPageChange,
+  pagination,
   sorting = [],
   onSortingChange,
   isLoading,
@@ -56,16 +59,14 @@ export function DataTable<T>({
   labels,
   getRowId,
 }: DataTableProps<T>) {
-  const pages = Math.max(1, Math.ceil(total / pageSize));
   const table = useReactTable({
     data,
     columns,
     getRowId,
-    state: { sorting, pagination: { pageIndex: page - 1, pageSize } },
+    state: { sorting },
     manualPagination: true,
     manualSorting: true,
     manualFiltering: true,
-    pageCount: pages,
     onSortingChange: (updater) => {
       if (!onSortingChange) return;
       onSortingChange(typeof updater === "function" ? updater(sorting) : updater);
@@ -129,12 +130,12 @@ export function DataTable<T>({
         ) : null}
       </div>
       <nav className={cn("flex items-center justify-between gap-2 text-body text-muted")} aria-label="pagination">
-        <span>{labels.pageOf(page, pages)}</span>
+        <span>{labels.pageOf(pagination.page, pagination.pageCount)}</span>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" disabled={page <= 1 || isLoading} onClick={() => onPageChange(page - 1)}>
+          <Button variant="outline" size="sm" disabled={!pagination.canPrev || isLoading} onClick={pagination.onPrev}>
             {labels.previous}
           </Button>
-          <Button variant="outline" size="sm" disabled={page >= pages || isLoading} onClick={() => onPageChange(page + 1)}>
+          <Button variant="outline" size="sm" disabled={!pagination.canNext || isLoading} onClick={pagination.onNext}>
             {labels.next}
           </Button>
         </div>

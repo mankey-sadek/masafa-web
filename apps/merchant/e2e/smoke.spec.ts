@@ -1,8 +1,16 @@
 import { expect, test } from "@playwright/test";
 
+// يعمل في وضع البيانات التجريبية: NEXT_PUBLIC_USE_MOCKS=1 pnpm build
 test("merchant accepts a new order with a prep time", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.getByText("#20431")).toBeVisible();
   await page.getByRole("button", { name: "قبول" }).first().click();
-  await expect(page.getByRole("region", { name: /قيد التحضير/ }).getByText("MS-20431")).toBeVisible();
+  await expect(page.getByRole("region", { name: /قيد التحضير/ }).getByText("#20431")).toBeVisible();
+});
+
+test("merchant sees the sales summary", async ({ page }) => {
+  await page.goto("/reports");
+  await expect(page.getByText("صافي المستحق")).toBeVisible();
+  await expect(page.getByText("المبيعات اليومية")).toBeVisible();
 });

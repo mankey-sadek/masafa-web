@@ -22,7 +22,8 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-hook-form": "^7.66.0",
-    "zod": "^4.1.0"
+    "zod": "^4.1.0",
+    "@masafa/api": "workspace:*"
   },
   "devDependencies": {
     "@masafa/tsconfig": "workspace:*",

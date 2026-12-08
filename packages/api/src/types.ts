@@ -1,0 +1,111 @@
+import type { FareRuleInput, OrderStatus } from "./schema";
+
+export type {
+  Campaign,
+  DayPoint,
+  DriverReport,
+  FareRuleInput,
+  Me,
+  OrderStatus,
+  Paths,
+  ServiceKpi,
+  StoreInput,
+  StoreReport,
+  Template,
+  TokenPair,
+  ZoneInput,
+} from "./schema";
+
+export const ORDER_STATUSES = [
+  "AWAITING_PAYMENT",
+  "PENDING",
+  "ACCEPTED",
+  "ITEM_UNAVAILABLE",
+  "REJECTED",
+  "READY",
+  "ASSIGNED",
+  "PICKED_UP",
+  "DELIVERED",
+  "CANCELLED",
+] as const satisfies readonly OrderStatus[];
+
+export type Role = "CUSTOMER" | "DRIVER" | "MERCHANT_OWNER" | "MERCHANT_STAFF" | "ADMIN" | "SUPPORT";
+export type AppKind = "ADMIN" | "MERCHANT";
+
+/** صفحة بترقيم المؤشر (cursor) كما ترجعها قوائم الخدمات. */
+export interface CursorPage<T> {
+  items: T[];
+  nextCursor: string | null;
+}
+
+/**
+ * الحقول التي تستخدمها اللوحتان من مخطط Order في orders.yaml (OrderPage.items).
+ * المخطط المولّد يجعل كل الحقول اختيارية، فهذا النوع يثبت ما يضمنه الخادم.
+ */
+export interface OrderView {
+  id: string;
+  number: number;
+  status: OrderStatus;
+  storeId: string;
+  customerId: string;
+  driverId: string | null;
+  totals: { subtotal: number; deliveryFee: number; serviceFee: number; discount: number; total: number };
+  paymentMethod: "CASH" | "CARD" | "WALLET";
+  refundedAmount: number;
+  note: string | null;
+  items: {
+    id: string;
+    productId: string;
+    name: string;
+    nameEn: string | null;
+    quantity: number;
+    unitPrice: number;
+    lineTotal: number;
+    note: string | null;
+    unavailable: boolean;
+    removed: boolean;
+  }[];
+  estimatedReadyAt: string | null;
+  cancelReason: string | null;
+  createdAt: string;
+  deliveredAt: string | null;
+}
+
+export type RejectReason = "OUT_OF_STOCK" | "TOO_BUSY" | "CLOSED" | "OTHER";
+
+export interface ApiErrorBody {
+  statusCode: number;
+  code: string;
+  message: string;
+  details?: Record<string, unknown>;
+}
+
+export type VehicleType = "ECONOMY_CAR" | "PREMIUM_CAR" | "MOTORCYCLE";
+export type ParcelSize = "SMALL" | "MEDIUM" | "LARGE";
+
+/** قاعدة تسعير مشوار كما ترجعها GET /admin/fare-rules */
+export interface FareRule extends Required<Omit<FareRuleInput, "validFrom">> {
+  id: string;
+  validFrom: string;
+  validTo: string | null;
+}
+
+/** سعر حجم طرد كما ترجعه GET /admin/parcel-rates */
+export interface ParcelRate {
+  size: ParcelSize;
+  baseFee: number;
+  perKm: number;
+  minimumFee: number;
+  updatedAt: string;
+}
+
+/** منطقة كما ترجعها GET /admin/zones */
+export interface ZoneSummary {
+  id: string;
+  nameAr: string;
+  nameEn: string;
+  isActive?: boolean;
+  deliveryBaseFee?: number;
+  deliveryPerKm?: number;
+  boundary?: { type: string; coordinates: unknown };
+}

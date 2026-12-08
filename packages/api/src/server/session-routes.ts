@@ -1,0 +1,53 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { decodeAccessToken } from "../jwt";
+import { sessionFromClaims } from "../roles";
+import type { TokenPair } from "../types";
+import { ACCESS_COOKIE, apiOrigin, type ServerApiConfig } from "./config";
+import { clearTokenCookies, setTokenCookies } from "./tokens";
+
+async function forward(path: string, body: unknown, lang: string | null, token?: string) {
+  const headers: Record<string, string> = { "Content-Type": "application/json", "Accept-Language": lang ?? "ar" };
+  if (token) headers.authorization = `Bearer ${token}`;
+  return fetch(`${apiOrigin()}/v1${path}`, { method: "POST", headers, body: JSON.stringify(body ?? {}), cache: "no-store" });
+}
+
+/**
+ * معالجات /api/session/{otp,verify,logout}.
+ * verify يحفظ الرموز في كوكيز httpOnly ويرفض الحساب إن لم يكن له دور هذه اللوحة.
+ */
+export function createSessionHandler(cfg: ServerApiConfig) {
+  return async function POST(req: NextRequest, ctx: { params: Promise<{ action: string }> }) {
+    const { action } = await ctx.params;
+    const lang = req.headers.get("accept-language");
+
+    if (action === "otp") {
+      const { phone } = (await req.json()) as { phone?: string };
+      const up = await forward("/auth/otp/send", { phone, app: cfg.app }, lang);
+      return new NextResponse(up.body, { status: up.status, headers: { "content-type": "application/json" } });
+    }
+
+    if (action === "verify") {
+      const { phone, code } = (await req.json()) as { phone?: string; code?: string };
+      const up = await forward("/auth/otp/verify", { phone, code, app: cfg.app }, lang);
+      if (!up.ok) return new NextResponse(up.body, { status: up.status, headers: { "content-type": "application/json" } });
+      const pair = (await up.json()) as TokenPair;
+      const claims = decodeAccessToken(pair.accessToken);
+      if (!claims || !sessionFromClaims(claims, cfg.app)) {
+        return NextResponse.json({ statusCode: 403, code: "ROLE_NOT_ALLOWED", message: "This account cannot use this dashboard" }, { status: 403 });
+      }
+      const res = NextResponse.json({ ok: true });
+      setTokenCookies(res, pair);
+      return res;
+    }
+
+    if (action === "logout") {
+      const token = req.cookies.get(ACCESS_COOKIE)?.value;
+      if (token) await forward("/auth/logout", {}, lang, token).catch(() => undefined);
+      const res = new NextResponse(null, { status: 204 });
+      clearTokenCookies(res);
+      return res;
+    }
+
+    return NextResponse.json({ statusCode: 404, code: "NOT_FOUND", message: "Not found" }, { status: 404 });
+  };
+}

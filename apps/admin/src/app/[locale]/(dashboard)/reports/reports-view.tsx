@@ -1,0 +1,124 @@
+"use client";
+
+import { unwrap, type CursorPage, type DriverReport, type StoreReport } from "@masafa/api";
+import { useApi } from "@masafa/api/react";
+import { DataTable, DateRange } from "@masafa/ui";
+import { formatMoney, lastDays } from "@masafa/utils";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import type { ColumnDef } from "@tanstack/react-table";
+import { useLocale, useTranslations } from "next-intl";
+import { useState } from "react";
+import { useNumberFormat, useTableLabels } from "@/lib/labels";
+import { adminMocks } from "@/lib/mocks";
+
+const PAGE = 20;
+
+/** ترقيم بالمؤشر مع مكدس للرجوع */
+function useCursor() {
+  const [stack, setStack] = useState<(string | undefined)[]>([undefined]);
+  return {
+    cursor: stack[stack.length - 1],
+    page: stack.length,
+    reset: () => setStack([undefined]),
+    prev: () => setStack((s) => s.slice(0, -1)),
+    next: (c: string) => setStack((s) => [...s, c]),
+  };
+}
+
+const shortId = (id?: string) => <span dir="ltr" className="font-mono text-label">{id?.slice(0, 8)}</span>;
+
+export function ReportsView() {
+  const t = useTranslations();
+  const locale = useLocale() as "ar" | "en";
+  const { api, mock } = useApi();
+  const labels = useTableLabels();
+  const { num, pct } = useNumberFormat(locale);
+  const money = (v?: number) => formatMoney(v ?? 0, locale);
+  const [range, setRange] = useState(() => lastDays(30));
+  const sc = useCursor();
+  const dc = useCursor();
+
+  const stores = useQuery({
+    queryKey: ["admin", "reports", "stores", range, sc.cursor, mock],
+    queryFn: async (): Promise<CursorPage<StoreReport>> =>
+      mock ? adminMocks.stores() : (unwrap(await api.GET("/admin/reports/stores", { params: { query: { ...range, cursor: sc.cursor, limit: PAGE } } })) as CursorPage<StoreReport>),
+    placeholderData: keepPreviousData,
+  });
+  const drivers = useQuery({
+    queryKey: ["admin", "reports", "drivers", range, dc.cursor, mock],
+    queryFn: async (): Promise<CursorPage<DriverReport>> =>
+      mock ? adminMocks.drivers() : (unwrap(await api.GET("/admin/reports/drivers", { params: { query: { ...range, cursor: dc.cursor, limit: PAGE } } })) as CursorPage<DriverReport>),
+    placeholderData: keepPreviousData,
+  });
+
+  const storeCols: ColumnDef<StoreReport>[] = [
+    { id: "store", header: t("admin.reports.store"), cell: ({ row }) => shortId(row.original.storeId) },
+    { id: "orders", header: t("admin.reports.orders"), cell: ({ row }) => num(row.original.orders) },
+    { id: "completed", header: t("admin.reports.completed"), cell: ({ row }) => num(row.original.completed) },
+    { id: "rate", header: t("admin.reports.cancellationRate"), cell: ({ row }) => pct(row.original.cancellationRate) },
+    { id: "sales", header: t("admin.reports.sales"), cell: ({ row }) => money(row.original.sales) },
+    { id: "discounts", header: t("admin.reports.discounts"), cell: ({ row }) => money(row.original.discounts) },
+    { id: "commission", header: t("admin.reports.commission"), cell: ({ row }) => money(row.original.commission) },
+    { id: "net", header: t("admin.reports.net"), cell: ({ row }) => money(row.original.net) },
+    { id: "prep", header: t("admin.reports.avgPrep"), cell: ({ row }) => num(row.original.avgPrepMinutes) },
+  ];
+  const driverCols: ColumnDef<DriverReport>[] = [
+    { id: "driver", header: t("admin.reports.driver"), cell: ({ row }) => shortId(row.original.driverId) },
+    { id: "trips", header: t("admin.reports.trips"), cell: ({ row }) => num(row.original.trips) },
+    { id: "orders", header: t("admin.reports.orders"), cell: ({ row }) => num(row.original.orders) },
+    { id: "rides", header: t("admin.reports.rides"), cell: ({ row }) => num(row.original.rides) },
+    { id: "parcels", header: t("admin.reports.parcels"), cell: ({ row }) => num(row.original.parcels) },
+    { id: "cancelled", header: t("admin.reports.cancelledAfter"), cell: ({ row }) => num(row.original.cancelledAfterAssignment) },
+    { id: "gmv", header: t("admin.reports.gmv"), cell: ({ row }) => money(row.original.gmv) },
+    { id: "fees", header: t("admin.reports.deliveryFees"), cell: ({ row }) => money(row.original.deliveryFees) },
+    { id: "cash", header: t("admin.reports.cash"), cell: ({ row }) => money(row.original.cashCollected) },
+    { id: "avg", header: t("admin.reports.avgJob"), cell: ({ row }) => num(row.original.avgJobMinutes) },
+  ];
+
+  return (
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-h1 font-bold">{t("admin.nav.reports")}</h1>
+          <p className="text-label text-tertiary">{t("admin.reports.exportsSoon")}</p>
+        </div>
+        <DateRange
+          from={range.from}
+          to={range.to}
+          onChange={(r) => {
+            setRange(r);
+            sc.reset();
+            dc.reset();
+          }}
+          labels={{ from: t("common.from"), to: t("common.to") }}
+        />
+      </div>
+      <section className="flex flex-col gap-3" aria-labelledby="stores-report">
+        <h2 id="stores-report" className="text-h2 font-bold">{t("admin.reports.stores")}</h2>
+        <DataTable
+          columns={storeCols}
+          data={stores.data?.items ?? []}
+          getRowId={(r) => r.storeId!}
+          isLoading={stores.isPending}
+          error={stores.isError}
+          onRetry={() => stores.refetch()}
+          labels={labels}
+          pagination={{ page: sc.page, canPrev: sc.page > 1, canNext: !!stores.data?.nextCursor, onPrev: sc.prev, onNext: () => stores.data?.nextCursor && sc.next(stores.data.nextCursor) }}
+        />
+      </section>
+      <section className="flex flex-col gap-3" aria-labelledby="drivers-report">
+        <h2 id="drivers-report" className="text-h2 font-bold">{t("admin.reports.drivers")}</h2>
+        <DataTable
+          columns={driverCols}
+          data={drivers.data?.items ?? []}
+          getRowId={(r) => r.driverId!}
+          isLoading={drivers.isPending}
+          error={drivers.isError}
+          onRetry={() => drivers.refetch()}
+          labels={labels}
+          pagination={{ page: dc.page, canPrev: dc.page > 1, canNext: !!drivers.data?.nextCursor, onPrev: dc.prev, onNext: () => drivers.data?.nextCursor && dc.next(drivers.data.nextCursor) }}
+        />
+      </section>
+    </div>
+  );
+}

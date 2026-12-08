@@ -1,0 +1,97 @@
+openapi: 3.0.3
+info: { title: masafa notifications, version: 1.0.0, description: "تسجيل الأجهزة وإرسال FCM وSMS والإشعارات الجماعية. أغلب الإشعارات تُرسل تلقائيًا من أحداث Kafka." }
+servers: [{ url: /v1 }]
+security: [{ bearer: [] }]
+paths:
+  /devices:
+    post:
+      summary: تسجيل/تحديث رمز FCM للجهاز
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [fcmToken, app, platform], properties: { fcmToken: { type: string }, app: { type: string, enum: [CUSTOMER, DRIVER, MERCHANT] }, platform: { type: string, enum: [ANDROID, IOS, WEB] }, locale: { type: string, enum: [ar, en] } } } } } }
+      responses: { '204': { description: تم } }
+  /devices/{fcmToken}:
+    delete:
+      summary: إلغاء تسجيل الجهاز عند الخروج
+      parameters: [{ name: fcmToken, in: path, required: true, schema: { type: string } }]
+      responses: { '204': { description: تم } }
+  /notifications:
+    get:
+      summary: صندوق إشعاراتي داخل التطبيق
+      parameters:
+        - { name: app, in: query, schema: { type: string, enum: [CUSTOMER, DRIVER, MERCHANT] }, description: إشعارات تطبيق واحد }
+        - { $ref: './_common.yaml#/components/parameters/Cursor' }
+        - { $ref: './_common.yaml#/components/parameters/Limit' }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Inbox' } } } } }
+  /notifications/read-all:
+    post:
+      summary: تعليم الكل كمقروء
+      requestBody: { content: { application/json: { schema: { type: object, properties: { app: { type: string, enum: [CUSTOMER, DRIVER, MERCHANT] } } } } } }
+      responses: { '204': { description: تم } }
+  /notifications/{id}/read:
+    post:
+      summary: تعليم كمقروء
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '204': { description: تم } }
+  /admin/campaigns:
+    get:
+      summary: (إدارة) آخر 100 حملة
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Campaign' } } } } } }
+    post:
+      summary: (إدارة) إشعار جماعي فوري أو مجدول
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [title, body, audience], properties: { title: { type: string }, body: { type: string }, audience: { type: object, properties: { app: { type: string, enum: [CUSTOMER, DRIVER, MERCHANT] }, area: { type: string }, inactiveDays: { type: integer } } }, scheduledAt: { type: string, format: date-time } } } } } }
+      description: "الاستهداف الآن بالتطبيق فقط (audience.app مطلوب). area وinactiveDays يرجعان 400 AUDIENCE_FILTER_NOT_AVAILABLE لحين التقارير."
+      responses: { '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Campaign' } } } }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' } }
+  /admin/templates:
+    get:
+      summary: (إدارة) كل قوالب الإشعارات
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Template' } } } } } }
+  /admin/templates/{key}:
+    put:
+      summary: (إدارة) تعديل نص قالب إشعار
+      parameters: [{ name: key, in: path, required: true, schema: { type: string, example: order.accepted.customer } }]
+      description: "المتغيرات المتاحة بين {}: number (رقم الطلب)، amount (بالجنيه)، minutes. isActive=false يوقف الإشعار."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [bodyAr, bodyEn], properties: { titleAr: { type: string }, titleEn: { type: string }, bodyAr: { type: string }, bodyEn: { type: string }, isActive: { type: boolean } } } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Template' } } } }, '404': { $ref: './_common.yaml#/components/responses/NotFound' } }
+components:
+  schemas:
+    Inbox:
+      type: object
+      required: [items, unread, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, title, body, data, readAt, createdAt]
+            properties:
+              id: { type: integer }
+              app: { type: string, enum: [CUSTOMER, DRIVER, MERCHANT], nullable: true }
+              title: { type: string, nullable: true }
+              body: { type: string }
+              data: { type: object, description: "type (order/ride/parcel/campaign) + orderId/rideId/parcelId/storeId + template", additionalProperties: true }
+              readAt: { type: string, format: date-time, nullable: true }
+              createdAt: { type: string, format: date-time }
+        unread: { type: integer }
+        nextCursor: { type: string, nullable: true }
+    Template:
+      type: object
+      properties:
+        key: { type: string }
+        channel: { type: string }
+        titleAr: { type: string, nullable: true }
+        titleEn: { type: string, nullable: true }
+        bodyAr: { type: string }
+        bodyEn: { type: string }
+        isActive: { type: boolean }
+    Campaign:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        body: { type: string }
+        audience: { type: object, properties: { app: { type: string } } }
+        scheduledAt: { type: string, format: date-time, nullable: true }
+        sentAt: { type: string, format: date-time, nullable: true }
+        stats: { type: object, properties: { recipients: { type: integer } } }
+        createdAt: { type: string, format: date-time }
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }

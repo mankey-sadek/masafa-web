@@ -1,9 +1,10 @@
 "use client";
 
-import { AppShell, Button, type NavItem } from "@masafa/ui";
+import { AppShell, Badge, type NavItem } from "@masafa/ui";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Link, usePathname } from "@/i18n/navigation";
+import { LogoutButton } from "./logout-button";
 
 export function Shell({ nav, children }: { nav: NavItem[]; children: ReactNode }) {
   const t = useTranslations();
@@ -23,9 +24,8 @@ export function Shell({ nav, children }: { nav: NavItem[]; children: ReactNode }
           <Link href={pathname} locale={otherLocale} className="text-sm font-medium text-muted hover:text-text">
             {t("common.language")}
           </Link>
-          <Button variant="ghost" size="sm">
-            {t("common.logout")}
-          </Button>
+          {process.env.NEXT_PUBLIC_USE_MOCKS === "1" && <Badge tone="warning">{t("common.mockMode")}</Badge>}
+          <LogoutButton />
         </>
       }
     >

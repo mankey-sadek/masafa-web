@@ -6,6 +6,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { routing } from "@/i18n/routing";
+import { ApiProvider } from "@masafa/api/react";
 import { QueryProvider } from "@/lib/query-provider";
 import "../globals.css";
 
@@ -32,7 +33,9 @@ export default async function LocaleLayout({ children, params }: { children: Rea
     <html lang={locale} dir={dirOf(locale)} className={readex.variable}>
       <body className="antialiased">
         <NextIntlClientProvider>
-          <QueryProvider>{children}</QueryProvider>
+          <ApiProvider loginPath={locale === routing.defaultLocale ? "/login" : `/${locale}/login`}>
+            <QueryProvider>{children}</QueryProvider>
+          </ApiProvider>
         </NextIntlClientProvider>
       </body>
     </html>
