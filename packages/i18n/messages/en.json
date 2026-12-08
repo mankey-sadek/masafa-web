@@ -607,7 +607,11 @@
       "show": "Show",
       "deleteCategory": "Delete category",
       "deleteCategoryHint": "Items stay and move to “No category”.",
-      "editCategory": "Edit category"
+      "editCategory": "Edit category",
+      "toastAvailable": "“{name}” is available now",
+      "toastUnavailable": "“{name}” is unavailable now",
+      "toastHidden": "Category “{name}” hidden",
+      "toastShown": "Category “{name}” shown"
     }
   },
   "orders": {

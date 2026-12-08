@@ -607,7 +607,11 @@
       "show": "إظهار",
       "deleteCategory": "حذف القسم",
       "deleteCategoryHint": "الأصناف لن تُحذف، وستظهر تحت «بدون قسم».",
-      "editCategory": "تعديل القسم"
+      "editCategory": "تعديل القسم",
+      "toastAvailable": "«{name}» متوفر الآن",
+      "toastUnavailable": "«{name}» غير متوفر الآن",
+      "toastHidden": "تم إخفاء قسم «{name}»",
+      "toastShown": "تم إظهار قسم «{name}»"
     }
   },
   "orders": {
