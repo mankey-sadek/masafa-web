@@ -51,8 +51,110 @@ paths:
       description: "المتغيرات المتاحة بين {}: number (رقم الطلب)، amount (بالجنيه)، minutes. isActive=false يوقف الإشعار."
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [bodyAr, bodyEn], properties: { titleAr: { type: string }, titleEn: { type: string }, bodyAr: { type: string }, bodyEn: { type: string }, isActive: { type: boolean } } } } } }
       responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Template' } } } }, '404': { $ref: './_common.yaml#/components/responses/NotFound' } }
+  /support/tickets:
+    get:
+      summary: تذاكر الدعم بتاعتي
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/TicketStatus' } }
+        - { name: app, in: query, schema: { type: string, enum: [CUSTOMER, DRIVER, MERCHANT] } }
+        - { $ref: './_common.yaml#/components/parameters/Cursor' }
+        - { $ref: './_common.yaml#/components/parameters/Limit' }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TicketPage' } } } } }
+    post:
+      summary: فتح تذكرة دعم (اختياريًا مربوطة بطلب أو مشوار أو طرد)
+      description: "حد أقصى 5 تذاكر مفتوحة لكل حساب، وبعدها 409 TOO_MANY_OPEN_TICKETS."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [app, category, subject, body], properties: { app: { type: string, enum: [CUSTOMER, DRIVER, MERCHANT] }, category: { $ref: '#/components/schemas/TicketCategory' }, subject: { type: string, minLength: 3, maxLength: 120 }, body: { type: string, maxLength: 2000, description: أول رسالة }, jobType: { type: string, enum: [order, ride, parcel] }, jobId: { type: string, format: uuid } } } } } }
+      responses: { '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Ticket' } } } } }
+  /support/tickets/{id}:
+    get:
+      summary: التذكرة مع رسائلها
+      description: "للتحديث الدوري ابعت after = معرّف آخر رسالة عندك، فيرجع الجديد بس."
+      parameters: [{ $ref: '#/components/parameters/TicketId' }, { name: after, in: query, schema: { type: integer } }]
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TicketDetail' } } } }, '404': { $ref: './_common.yaml#/components/responses/NotFound' } }
+  /support/tickets/{id}/messages:
+    post:
+      summary: رسالة جديدة في التذكرة (ترجّعها OPEN)
+      parameters: [{ $ref: '#/components/parameters/TicketId' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MessageBody' } } } }
+      responses: { '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/TicketMessage' } } } }, '409': { description: TICKET_CLOSED } }
+  /support/tickets/{id}/close:
+    post:
+      summary: قفل التذكرة
+      parameters: [{ $ref: '#/components/parameters/TicketId' }]
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Ticket' } } } } }
+  /admin/support/tickets:
+    get:
+      summary: (دعم/إدارة) طابور التذاكر
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/TicketStatus' } }
+        - { name: category, in: query, schema: { $ref: '#/components/schemas/TicketCategory' } }
+        - { name: app, in: query, schema: { type: string, enum: [CUSTOMER, DRIVER, MERCHANT] } }
+        - { name: assignedTo, in: query, schema: { type: string }, description: "me أو معرّف موظف" }
+        - { name: accountId, in: query, schema: { type: string, format: uuid } }
+        - { name: q, in: query, schema: { type: string }, description: رقم التذكرة أو جزء من العنوان }
+        - { $ref: './_common.yaml#/components/parameters/Cursor' }
+        - { $ref: './_common.yaml#/components/parameters/Limit' }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TicketPage' } } } }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' } }
+  /admin/support/tickets/{id}:
+    get:
+      summary: (دعم/إدارة) التذكرة مع رسائلها
+      parameters: [{ $ref: '#/components/parameters/TicketId' }, { name: after, in: query, schema: { type: integer } }]
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TicketDetail' } } } } }
+  /admin/support/tickets/{id}/messages:
+    post:
+      summary: (دعم) رد على العميل، يبعتله push ويحوّل الحالة PENDING_USER
+      description: "لو التذكرة مش مسندة لحد بتتسند للي رد."
+      parameters: [{ $ref: '#/components/parameters/TicketId' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MessageBody' } } } }
+      responses: { '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/TicketMessage' } } } } }
+  /admin/support/tickets/{id}/status:
+    put:
+      summary: (دعم) تغيير حالة التذكرة
+      parameters: [{ $ref: '#/components/parameters/TicketId' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [status], properties: { status: { type: string, enum: [OPEN, RESOLVED, CLOSED] } } } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Ticket' } } } } }
+  /admin/support/tickets/{id}/assign:
+    put:
+      summary: (دعم) إسناد التذكرة لموظف
+      parameters: [{ $ref: '#/components/parameters/TicketId' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [agentId], properties: { agentId: { type: string, description: "معرّف الموظف أو me" } } } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Ticket' } } } } }
 components:
+  parameters:
+    TicketId: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
   schemas:
+    TicketStatus: { type: string, enum: [OPEN, PENDING_USER, RESOLVED, CLOSED], description: "PENDING_USER = الدعم رد ومستني العميل" }
+    TicketCategory: { type: string, enum: [ORDER, RIDE, PARCEL, PAYMENT, ACCOUNT, OTHER] }
+    MessageBody: { type: object, required: [body], properties: { body: { type: string, maxLength: 2000 } } }
+    Ticket:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: integer }
+        accountId: { type: string, format: uuid }
+        app: { type: string, enum: [CUSTOMER, DRIVER, MERCHANT] }
+        category: { $ref: '#/components/schemas/TicketCategory' }
+        subject: { type: string }
+        jobType: { type: string, enum: [order, ride, parcel], nullable: true }
+        jobId: { type: string, format: uuid, nullable: true }
+        status: { $ref: '#/components/schemas/TicketStatus' }
+        assignedTo: { type: string, format: uuid, nullable: true }
+        lastMessageAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+        resolvedAt: { type: string, format: date-time, nullable: true }
+    TicketMessage:
+      type: object
+      properties:
+        id: { type: integer }
+        authorRole: { type: string, enum: [USER, AGENT] }
+        authorId: { type: string, format: uuid, nullable: true, description: "null لرسائل الدعم (اسم الموظف مش بيظهر للعميل)" }
+        body: { type: string }
+        createdAt: { type: string, format: date-time }
+    TicketDetail:
+      allOf:
+        - { $ref: '#/components/schemas/Ticket' }
+        - { type: object, properties: { messages: { type: array, items: { $ref: '#/components/schemas/TicketMessage' } } } }
+    TicketPage: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/Ticket' } }, nextCursor: { type: string, nullable: true } } }
     Inbox:
       type: object
       required: [items, unread, nextCursor]

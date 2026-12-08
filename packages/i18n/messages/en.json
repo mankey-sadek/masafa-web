@@ -395,6 +395,50 @@
       "lastAdmin": "You can't remove the last admin",
       "cannotRevokeSelf": "You can't revoke your own role",
       "forbidden": "Only admins can do this"
+    },
+    "support": {
+      "search": "Ticket number or subject",
+      "statusLabel": "Status",
+      "categoryLabel": "Type",
+      "appLabel": "App",
+      "mine": "Assigned to me",
+      "queue": "Ticket queue",
+      "empty": "No tickets match these filters",
+      "pick": "Pick a ticket to view it",
+      "ticket": "Ticket {n}",
+      "status": {
+        "OPEN": "Open",
+        "PENDING_USER": "Waiting for user",
+        "RESOLVED": "Resolved",
+        "CLOSED": "Closed"
+      },
+      "category": {
+        "ORDER": "Order",
+        "RIDE": "Ride",
+        "PARCEL": "Parcel",
+        "PAYMENT": "Payment",
+        "ACCOUNT": "Account",
+        "OTHER": "Other"
+      },
+      "app": {
+        "CUSTOMER": "Customer",
+        "DRIVER": "Driver",
+        "MERCHANT": "Merchant"
+      },
+      "assignMe": "Assign to me",
+      "resolve": "Resolved",
+      "close": "Close",
+      "reopen": "Reopen",
+      "assignedToMe": "Assigned to you",
+      "assignedToOther": "Assigned to another agent",
+      "unassigned": "Unassigned",
+      "messages": "Messages",
+      "agent": "Support",
+      "user": "User",
+      "reply": "Reply",
+      "send": "Send",
+      "replyHint": "The user gets a push notification; your name isn't shown.",
+      "closedHint": "The ticket is closed. Reopen it to reply."
     }
   },
   "merchant": {

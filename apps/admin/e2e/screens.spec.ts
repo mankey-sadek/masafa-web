@@ -195,3 +195,16 @@ test("customers: block needs a reason", async ({ page }) => {
   await panel.getByRole("button", { name: "حظر الحساب" }).click();
   await expect(panel.getByRole("button", { name: "فك الحظر" })).toBeVisible();
 });
+
+test("support: reply to a ticket and resolve it", async ({ page }) => {
+  await page.goto("/support");
+  await page.getByRole("button", { name: /الطلب وصل ناقص صنف/ }).click();
+  const panel = page.getByRole("region", { name: "التذكرة 1042" });
+  await expect(panel.getByText("رقم الطلب ٢٠٤٣١")).toBeVisible();
+  await panel.getByLabel("الرد").fill("هنراجع مع المطعم ونرجعلك خلال ساعة");
+  await panel.getByRole("button", { name: "إرسال" }).click();
+  await expect(panel.getByText("هنراجع مع المطعم ونرجعلك خلال ساعة")).toBeVisible();
+  await expect(panel.getByText("بانتظار رد العميل")).toBeVisible();
+  await panel.getByRole("button", { name: "تم الحل" }).click();
+  await expect(panel.getByText("محلولة")).toBeVisible();
+});
