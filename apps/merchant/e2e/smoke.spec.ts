@@ -55,3 +55,21 @@ test("merchant store: pause and save hours", async ({ page }) => {
   await page.getByRole("button", { name: "حفظ" }).last().click();
   await expect(page.getByText("تم الحفظ")).toBeVisible();
 });
+
+test("merchant menu: rename, hide and delete a category", async ({ page }) => {
+  await page.goto("/menu");
+  await expect(page.getByRole("heading", { name: /مشروبات/ })).toBeVisible();
+  const drinks = page.locator("div", { has: page.getByRole("heading", { name: /مشروبات/ }) }).last();
+  await drinks.getByRole("button", { name: "تعديل الاسم" }).click();
+  const form = page.getByRole("form", { name: "تعديل القسم" });
+  await form.getByLabel("اسم القسم بالعربية").fill("عصائر");
+  await form.getByRole("button", { name: "حفظ" }).click();
+  const juices = page.locator("div", { has: page.getByRole("heading", { name: /عصائر/ }) }).last();
+  await juices.getByRole("button", { name: "إخفاء" }).click();
+  await expect(juices.getByText("مخفي")).toBeVisible();
+  await juices.getByRole("button", { name: "حذف القسم" }).click();
+  await juices.getByRole("button", { name: "تأكيد الحذف" }).click();
+  await expect(page.getByRole("heading", { name: /عصائر/ })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /بدون قسم/ })).toBeVisible();
+  await expect(page.getByText("عصير مانجو")).toBeVisible();
+});
