@@ -86,3 +86,33 @@ test("drivers: rejecting needs a reason", async ({ page }) => {
   await page.getByRole("button", { name: "رفض المندوب" }).click();
   await expect(page.getByText("اكتب سبب القرار")).toBeVisible();
 });
+
+test("finance: change delivery share and record a cash remittance", async ({ page }) => {
+  await page.goto("/finance");
+  const share = page.getByRole("form", { name: "نسبة المنصة من رسوم التوصيل" });
+  await expect(share.getByLabel(/النسبة/)).toHaveValue("10");
+  await share.getByLabel(/النسبة/).fill("60");
+  await share.getByRole("button", { name: "حفظ" }).click();
+  await expect(share.getByText("النسبة يجب أن تكون بين ٠ و٥٠")).toBeVisible();
+  await share.getByLabel(/النسبة/).fill("12.5");
+  await share.getByRole("button", { name: "حفظ" }).click();
+  await expect(share.getByText("تم الحفظ")).toBeVisible();
+
+  const remit = page.getByRole("form", { name: "توريد نقدية من مندوب" });
+  await expect(remit.getByRole("option", { name: /أحمد حسن/ })).toBeAttached();
+  await remit.getByLabel("المندوب").selectOption({ label: "أحمد حسن (+201022223333)" });
+  await remit.getByLabel(/المبلغ/).fill("1500");
+  await remit.getByRole("button", { name: "تسجيل التوريد" }).click();
+  await expect(page.getByText("ضمن الحد")).toBeVisible();
+  await expect(page.getByText("غير متاح بعد")).toBeVisible();
+});
+
+test("audit log filters by service", async ({ page }) => {
+  await page.goto("/audit");
+  await expect(page.getByRole("cell", { name: "catalog" })).toBeVisible();
+  await page.getByLabel("الخدمة").selectOption("payments");
+  await expect(page.getByRole("cell", { name: "catalog" })).toHaveCount(0);
+  await expect(page.getByRole("cell", { name: "payments" })).toBeVisible();
+  await page.getByText("عرض").first().click();
+  await expect(page.getByText('"bps": 1000')).toBeVisible();
+});

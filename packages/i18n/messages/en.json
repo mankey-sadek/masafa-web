@@ -239,6 +239,47 @@
       "view": "View",
       "notReady": "Driver isn't under review or documents are incomplete",
       "rejectionReason": "Previous rejection reason"
+    },
+    "finance": {
+      "deliveryCommission": "Platform share of delivery fees",
+      "deliveryCommissionHint": "Applies only to orders and parcels delivered after saving. Maximum 50%.",
+      "percent": "Share",
+      "commissionRange": "Share must be between 0 and 50",
+      "forbidden": "You are not allowed to change this share",
+      "cashRemittance": "Driver cash remittance",
+      "cashRemittanceHint": "Record cash a driver handed in; their cash debt drops right away.",
+      "driver": "Driver",
+      "amount": "Amount",
+      "record": "Record remittance",
+      "pickDriver": "Choose a driver",
+      "invalidAmount": "Enter a valid amount above zero",
+      "position": "Driver position after remittance",
+      "earnings": "Earnings",
+      "cashDebt": "Cash held",
+      "net": "Net",
+      "limit": "Debt limit",
+      "exceeded": "Over the limit: no cash jobs",
+      "withinLimit": "Within limit",
+      "settlementsTitle": "Settlements and payouts",
+      "settlementsHint": "Settlement lists and payout approvals will appear here once the server supports them."
+    },
+    "audit": {
+      "hint": "Every successful action by an admin account in any service, newest first. Sensitive values are masked.",
+      "target": "Search path or ID",
+      "service": "Service",
+      "method": "Action type",
+      "time": "Time",
+      "action": "Action",
+      "actor": "Actor",
+      "status": "Result",
+      "details": "Details",
+      "show": "Show",
+      "methods": {
+        "POST": "Create (POST)",
+        "PUT": "Update (PUT)",
+        "PATCH": "Partial update (PATCH)",
+        "DELETE": "Delete (DELETE)"
+      }
     }
   },
   "merchant": {
