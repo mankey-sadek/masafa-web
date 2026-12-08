@@ -30,7 +30,9 @@ export function StoreSwitcher({ storeIds, storeId }: { storeIds: string[]; store
   if (storeIds.length < 2) return null;
   const nameOf = (i: number) => {
     const s = stores[i]?.data;
-    return s ? (locale === "ar" ? s.nameAr : s.nameEn) : `…${storeIds[i]!.slice(0, 8)}`;
+    if (s) return locale === "ar" ? s.nameAr : s.nameEn;
+    // لا نعرض المعرّف إلا لو فشل جلب الاسم.
+    return stores[i]?.isError ? `…${storeIds[i]!.slice(0, 8)}` : t("switcher.loading");
   };
   return (
     <label className="flex items-center gap-2 text-label font-semibold">

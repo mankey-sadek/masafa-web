@@ -74,7 +74,7 @@ export function AuditView() {
         return (
           <span dir="ltr" className="flex items-center gap-2">
             <Badge tone={method === "DELETE" ? "danger" : method === "POST" ? "info" : "warning"}>{method}</Badge>
-            <span className="break-all font-mono text-caption">{rest.join(" ")}</span>
+            <span className="min-w-32 whitespace-normal break-all font-mono text-caption">{rest.join(" ")}</span>
           </span>
         );
       },

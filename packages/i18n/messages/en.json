@@ -497,7 +497,9 @@
         "parcelRates": "Parcel rates",
         "storeCommission": "Per-store commission",
         "notificationTemplates": "Notification templates"
-      }
+      },
+      "envDev": "Development",
+      "envStaging": "Staging"
     },
     "goodwill": {
       "title": "Wallet credit",
@@ -564,7 +566,9 @@
         "WALLET_PAYMENT": "Wallet payment",
         "WALLET_PAYMENT_REVERSAL": "Wallet payment reversal",
         "CARD_PAYMENT": "Card payment",
-        "PAYOUT": "Payout"
+        "PAYOUT": "Payout",
+        "PAYOUT_HOLD": "Payout hold",
+        "PAYOUT_RELEASE": "Payout hold released"
       }
     },
     "staff": {
@@ -673,7 +677,8 @@
       "toastShown": "Category “{name}” shown"
     },
     "switcher": {
-      "label": "Store"
+      "label": "Store",
+      "loading": "Loading…"
     }
   },
   "orders": {

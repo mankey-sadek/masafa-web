@@ -22,7 +22,7 @@ export interface WalletTx {
   description: string | null;
   createdAt: string;
 }
-const KINDS = ["ORDER_SETTLEMENT", "REFUND", "WALLET_PAYMENT", "WALLET_PAYMENT_REVERSAL", "CARD_PAYMENT", "PAYOUT"];
+const KINDS = ["ORDER_SETTLEMENT", "REFUND", "WALLET_PAYMENT", "WALLET_PAYMENT_REVERSAL", "CARD_PAYMENT", "PAYOUT", "PAYOUT_HOLD", "PAYOUT_RELEASE"];
 const PAGE_SIZE = 20;
 
 export function StatementView({ storeId }: { storeId: string }) {
