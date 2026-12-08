@@ -116,3 +116,10 @@ test("audit log filters by service", async ({ page }) => {
   await page.getByText("عرض").first().click();
   await expect(page.getByText('"bps": 1000')).toBeVisible();
 });
+
+test("live map shows moving drivers (mock tracking)", async ({ page }) => {
+  await page.goto("/live-map");
+  await expect(page.getByText("متصل")).toBeVisible();
+  await expect(page.getByTestId("driver-dot")).toHaveCount(6);
+  await expect(page.getByTestId("active-count")).toHaveText("6");
+});
