@@ -13,7 +13,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** حساب السلة قبل التأكيد (المجموع ورسوم التوصيل والخصم) */
+        /**
+         * حساب السلة قبل التأكيد (نفس شكل /checkouts من غير الدفع)
+         * @description مجموع كل متجر (أصناف + توصيل + خصم) والإجمالي. الأسعار من catalog على الخادم.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -23,7 +26,16 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["CreateOrder"];
+                    "application/json": {
+                        /** Format: uuid */
+                        addressId: string;
+                        stores: {
+                            /** Format: uuid */
+                            storeId: string;
+                            note?: string;
+                            items: components["schemas"]["CreateOrder"]["items"];
+                        }[];
+                    };
                 };
             };
             responses: {
@@ -33,7 +45,13 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["Totals"];
+                        "application/json": {
+                            stores?: ({
+                                /** Format: uuid */
+                                storeId?: string;
+                            } & components["schemas"]["Totals"])[];
+                            total?: components["schemas"]["Money"];
+                        };
                     };
                 };
                 400: components["responses"]["BadRequest"];
@@ -156,39 +174,7 @@ export interface paths {
             };
         };
         put?: never;
-        /**
-         * إنشاء طلب من متجر واحد (اختصار لـ /checkouts بمتجر واحد)
-         * @description الأسعار تُحسب على الخادم من catalog ولا تُقبل من التطبيق. الدفع بالبطاقة يعيد paymentAction.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header: {
-                    /** @description مفتاح فريد (UUID) يولّده العميل. تكرار نفس الطلب بنفس المفتاح يعيد نفس النتيجة. */
-                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
-                };
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["CreateOrder"];
-                };
-            };
-            responses: {
-                /** @description Created */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Order"];
-                    };
-                };
-                400: components["responses"]["BadRequest"];
-                409: components["responses"]["Conflict"];
-            };
-        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -346,7 +332,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** تقييم المتجر والمندوب بعد التسليم */
+        /**
+         * (عميل) تقييم المتجر و/أو المندوب بعد التسليم
+         * @description مرة واحدة خلال 7 أيام من الانتهاء. 409 بكود NOT_FINISHED أو ALREADY_RATED أو RATING_WINDOW_CLOSED. الرد هو الطلب بعد التقييم وفيه rating { storeRating, driverRating, comment, ratedAt }، وrating=null يعني لسه ما اتقيّمش (اعرض شاشة التقييم). لازم storeRating أو driverRating (وإلا 400 RATING_REQUIRED).
+         */
         post: {
             parameters: {
                 query?: never;
@@ -878,8 +867,6 @@ export interface components {
              */
             nextCursor?: string | null;
         };
-        /** @enum {string} */
-        PaymentMethod: "CASH" | "CARD" | "WALLET";
         /**
          * @description المبلغ بالقروش (1 جنيه = 100). لا أرقام عشرية للمال.
          * @example 12550
@@ -895,6 +882,8 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** @enum {string} */
+        PaymentMethod: "CASH" | "CARD" | "WALLET";
         GeoPoint: {
             /** @example 30.0074 */
             lat: number;

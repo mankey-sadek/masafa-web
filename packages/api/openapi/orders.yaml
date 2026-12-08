@@ -20,9 +20,39 @@ security: [{ bearer: [] }]
 paths:
   /orders/quote:
     post:
-      summary: حساب السلة قبل التأكيد (المجموع ورسوم التوصيل والخصم)
-      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CreateOrder' } } } }
-      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Totals' } } } }, '400': { $ref: './_common.yaml#/components/responses/BadRequest' } }
+      summary: حساب السلة قبل التأكيد (نفس شكل /checkouts من غير الدفع)
+      description: "مجموع كل متجر (أصناف + توصيل + خصم) والإجمالي. الأسعار من catalog على الخادم."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [addressId, stores]
+              properties:
+                addressId: { type: string, format: uuid }
+                stores:
+                  type: array
+                  minItems: 1
+                  maxItems: 5
+                  items:
+                    type: object
+                    required: [storeId, items]
+                    properties:
+                      storeId: { type: string, format: uuid }
+                      note: { type: string, maxLength: 500 }
+                      items: { $ref: '#/components/schemas/CreateOrder/properties/items' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  stores: { type: array, items: { allOf: [{ type: object, properties: { storeId: { type: string, format: uuid } } }, { $ref: '#/components/schemas/Totals' }] } }
+                  total: { $ref: './_common.yaml#/components/schemas/Money' }
+        '400': { $ref: './_common.yaml#/components/responses/BadRequest' }
   /checkouts:
     post:
       summary: الدفع لسلة من متجر أو أكثر
@@ -75,15 +105,6 @@ paths:
         '400': { $ref: './_common.yaml#/components/responses/BadRequest' }
         '409': { $ref: './_common.yaml#/components/responses/Conflict' }
   /orders:
-    post:
-      summary: إنشاء طلب من متجر واحد (اختصار لـ /checkouts بمتجر واحد)
-      description: الأسعار تُحسب على الخادم من catalog ولا تُقبل من التطبيق. الدفع بالبطاقة يعيد paymentAction.
-      parameters: [{ $ref: './_common.yaml#/components/parameters/IdempotencyKey' }]
-      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CreateOrder' } } } }
-      responses:
-        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Order' } } } }
-        '400': { $ref: './_common.yaml#/components/responses/BadRequest' }
-        '409': { $ref: './_common.yaml#/components/responses/Conflict' }
     get:
       summary: طلباتي (عميل)
       parameters: [{ $ref: './_common.yaml#/components/parameters/Cursor' }, { $ref: './_common.yaml#/components/parameters/Limit' }, { name: status, in: query, schema: { type: string, enum: [ACTIVE, PAST] } }]
@@ -110,8 +131,9 @@ paths:
   /orders/{orderId}/rating:
     parameters: [{ $ref: '#/components/parameters/OrderId' }]
     post:
-      summary: تقييم المتجر والمندوب بعد التسليم
-      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { storeRating: { type: integer, minimum: 1, maximum: 5 }, driverRating: { type: integer, minimum: 1, maximum: 5 }, comment: { type: string } } } } } }
+      summary: (عميل) تقييم المتجر و/أو المندوب بعد التسليم
+      description: "مرة واحدة خلال 7 أيام من الانتهاء. 409 بكود NOT_FINISHED أو ALREADY_RATED أو RATING_WINDOW_CLOSED. الرد هو الطلب بعد التقييم وفيه rating { storeRating, driverRating, comment, ratedAt }، وrating=null يعني لسه ما اتقيّمش (اعرض شاشة التقييم). لازم storeRating أو driverRating (وإلا 400 RATING_REQUIRED)."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { storeRating: { type: integer, minimum: 1, maximum: 5 }, driverRating: { type: integer, minimum: 1, maximum: 5 }, comment: { type: string, maxLength: 500 } } } } } }
       responses: { '201': { description: Created }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
   /merchant/orders:
     get:

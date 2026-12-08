@@ -175,7 +175,9 @@
         "SETTLEMENTS": "تصدير التسويات (Excel)",
         "STORES": "تصدير المتاجر (Excel)",
         "DRIVERS": "تصدير المناديب (Excel)"
-      }
+      },
+      "cancelledByDriver": "ألغاها المندوب",
+      "cancelledByCustomer": "ألغاها العميل"
     },
     "zones": {
       "name": "المنطقة",
@@ -460,18 +462,41 @@
       "closedHint": "التذكرة مقفولة. أعد فتحها للرد."
     },
     "settings": {
-      "platform": "إعدادات المنصة",
       "account": "حسابك",
       "role": "الدور",
       "language": "اللغة",
       "environment": "البيئة",
       "live": "بيانات حقيقية",
       "elsewhere": "إعدادات في أقسام أخرى",
-      "hint": {
-        "pricing": "أسعار المشاوير والطرود",
-        "zones": "مناطق الخدمة ورسوم التوصيل",
-        "roles": "فريق الإدارة وصلاحياتهم",
-        "marketing": "الحملات وقوالب الإشعارات"
+      "readOnly": "دورك للقراءة فقط؛ التعديل للأدمن.",
+      "fixed": "ثابت",
+      "default": "الافتراضي: {value}",
+      "saved": "تم حفظ «{label}»",
+      "invalid": "قيمة غير صحيحة",
+      "notEditable": "هذا الإعداد غير قابل للتعديل",
+      "range": "القيمة لازم تكون بين {min} و{max}",
+      "pounds": "ج.م",
+      "group": {
+        "FINANCE": "المالية",
+        "DRIVERS": "المناديب",
+        "SUPPORT": "التواصل مع الدعم",
+        "LEGAL": "الشروط والخصوصية",
+        "DISPATCH": "الإسناد (ثابت)",
+        "ORDERS": "الطلبات (ثابت)",
+        "ACCOUNTS": "الحسابات (ثابت)"
+      },
+      "unit": {
+        "seconds": "{n} ثانية",
+        "minutes": "{n} دقيقة",
+        "days": "{n} يوم",
+        "meters": "{n} م"
+      },
+      "managed": {
+        "zonesAndDeliveryFees": "المناطق ورسوم التوصيل",
+        "fareRulesAndRideCancelFee": "أسعار المشاوير ورسوم الإلغاء",
+        "parcelRates": "أسعار الطرود",
+        "storeCommission": "عمولة كل متجر",
+        "notificationTemplates": "قوالب الإشعارات"
       }
     }
   },

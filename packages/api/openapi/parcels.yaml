@@ -33,6 +33,13 @@ paths:
   /parcels/{parcelId}/cancel:
     parameters: [{ $ref: '#/components/parameters/ParcelId' }]
     post: { summary: إلغاء قبل الاستلام, responses: { '200': { description: OK }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } } }
+  /parcels/{parcelId}/rating:
+    parameters: [{ $ref: '#/components/parameters/ParcelId' }]
+    post:
+      summary: (المرسل) تقييم المندوب بعد التسليم
+      description: "مرة واحدة خلال 7 أيام من الانتهاء. 409 بكود NOT_FINISHED أو ALREADY_RATED أو RATING_WINDOW_CLOSED. الرد هو الطرد بعد التقييم وفيه rating { driverRating, comment, ratedAt }، وrating=null يعني لسه ما اتقيّمش (اعرض شاشة التقييم)."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [driverRating], properties: { driverRating: { type: integer, minimum: 1, maximum: 5 }, comment: { type: string, maxLength: 500 } } } } } }
+      responses: { '201': { description: Created }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
   /parcels/{parcelId}/resend-code:
     parameters: [{ $ref: '#/components/parameters/ParcelId' }]
     post: { summary: إعادة إرسال رمز التسليم للمستلم (مرتان كحد أقصى). الرمز الجديد يُبطل القديم, responses: { '202': { description: Accepted }, '429': { $ref: './_common.yaml#/components/responses/TooManyRequests' } } }

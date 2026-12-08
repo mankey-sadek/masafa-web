@@ -438,7 +438,10 @@ export interface components {
             orders?: number;
             rides?: number;
             parcels?: number;
+            /** @description كل الإلغاءات بعد إسناد المندوب أيًا كان اللي لغى */
             cancelledAfterAssignment?: number;
+            cancelledByDriver?: number;
+            cancelledByCustomer?: number;
             gmv?: components["schemas"]["Money"];
             /** @description رسوم توصيل الطلبات + رسوم الطرود (قبل نسبة المنصة) */
             deliveryFees?: components["schemas"]["Money"];

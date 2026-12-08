@@ -126,7 +126,7 @@ paths:
       summary: (إدارة) رسم منطقة جديدة على الخريطة
       security: [{ bearer: [] }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ZoneInput' } } } }
-      responses: { '201': { description: Created }, '400': { description: الحدود غير صالحة أو متداخلة مع منطقة أخرى } }
+      responses: { '201': { description: Created }, '400': { description: الحدود غير صالحة }, '409': { description: ZONE_OVERLAP متداخلة مع منطقة أخرى } }
   /admin/zones/{zoneId}:
     put:
       summary: (إدارة) تعديل حدود أو رسوم منطقة

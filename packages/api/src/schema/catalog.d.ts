@@ -752,8 +752,15 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description الحدود غير صالحة أو متداخلة مع منطقة أخرى */
+                /** @description الحدود غير صالحة */
                 400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description ZONE_OVERLAP متداخلة مع منطقة أخرى */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };

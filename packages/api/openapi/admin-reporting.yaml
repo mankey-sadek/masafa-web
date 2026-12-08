@@ -136,7 +136,9 @@ components:
         orders: { type: integer }
         rides: { type: integer }
         parcels: { type: integer }
-        cancelledAfterAssignment: { type: integer }
+        cancelledAfterAssignment: { type: integer, description: كل الإلغاءات بعد إسناد المندوب أيًا كان اللي لغى }
+        cancelledByDriver: { type: integer }
+        cancelledByCustomer: { type: integer }
         gmv: { $ref: './_common.yaml#/components/schemas/Money' }
         deliveryFees: { $ref: './_common.yaml#/components/schemas/Money', description: "رسوم توصيل الطلبات + رسوم الطرود (قبل نسبة المنصة)" }
         earnings: { $ref: './_common.yaml#/components/schemas/Money', description: "ما استحقه المندوب بعد نسبة المنصة" }
