@@ -183,10 +183,7 @@
       "lng": "Longitude",
       "address": "Address",
       "commission": "Commission",
-      "created": "Store created",
-      "storeId": "Store ID",
-      "commissionTitle": "Change a store's commission",
-      "commissionHint": "Applies to new orders only.",
+      "created": "Store created as a draft. Publish it from the stores list after reviewing the menu.",
       "types": {
         "RESTAURANT": "Restaurant",
         "GROCERY": "Grocery",
@@ -194,7 +191,25 @@
         "CAFE": "Café",
         "OTHER": "Other"
       },
-      "outsideZones": "Store location is outside every zone"
+      "outsideZones": "Store location is outside every zone",
+      "storesTitle": "Stores",
+      "store": "Store",
+      "search": "Search by name or owner phone",
+      "status_": "Status",
+      "status": {
+        "DRAFT": "Draft (unpublished)",
+        "ACTIVE": "Published",
+        "PAUSED": "Paused",
+        "CLOSED": "Closed"
+      },
+      "manage": "Manage",
+      "statusReason": "Reason (required to pause or close)",
+      "reasonRequired": "Write the reason first",
+      "publish": "Publish",
+      "activate": "Activate",
+      "pause": "Pause",
+      "close": "Close",
+      "commissionRange": "Share between 0 and 100"
     },
     "drivers": {
       "status": {

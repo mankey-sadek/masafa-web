@@ -4,12 +4,12 @@ import { ApiError, unwrap, type StoreInput } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
 import { Button, Card, CardTitle, Input, Select } from "@masafa/ui";
 import { normalizeEgyptPhone, percentToBps } from "@masafa/utils";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
+import { StoresList } from "./stores-list";
 
 const TYPES = ["RESTAURANT", "GROCERY", "PHARMACY", "CAFE", "OTHER"] as const;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function NewStore() {
   const t = useTranslations();
@@ -19,10 +19,14 @@ function NewStore() {
   const [createdId, setCreatedId] = useState<string>();
   const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV((s) => ({ ...s, [k]: e.target.value }));
 
+  const qc = useQueryClient();
   const create = useMutation({
     mutationFn: async (body: StoreInput) =>
       mock ? { id: "00000000-0000-4000-8000-0000000000aa" } : ((unwrap(await api.POST("/admin/stores", { body })) ?? {}) as { id?: string }),
-    onSuccess: (r) => setCreatedId((r as { id?: string }).id ?? "✓"),
+    onSuccess: (r) => {
+      setCreatedId((r as { id?: string }).id ?? "✓");
+      void qc.invalidateQueries({ queryKey: ["admin", "stores"] });
+    },
     onError: (e) => setError(e instanceof ApiError && e.status === 400 ? (e.body?.message ?? t("admin.merchants.outsideZones")) : t("common.error")),
   });
 
@@ -75,50 +79,11 @@ function NewStore() {
         {error && <p role="alert" className="text-label text-danger">{error}</p>}
         {createdId && (
           <p role="status" className="text-label text-success">
-            {t("admin.merchants.created")} · {t("admin.merchants.storeId")}: <span dir="ltr" className="font-mono">{createdId}</span>
+            {t("admin.merchants.created")}
           </p>
         )}
         <div>
           <Button type="submit" variant="brand" disabled={create.isPending}>{t("common.add")}</Button>
-        </div>
-      </form>
-    </Card>
-  );
-}
-
-function Commission() {
-  const t = useTranslations();
-  const { api, mock } = useApi();
-  const [storeId, setStoreId] = useState("");
-  const [commission, setCommission] = useState("");
-  const [error, setError] = useState<string>();
-  const save = useMutation({
-    mutationFn: async (v: { storeId: string; commissionBps: number }) =>
-      mock ? v : unwrap(await api.PUT("/admin/stores/{storeId}/commission", { params: { path: { storeId: v.storeId } }, body: { commissionBps: v.commissionBps } })),
-    onError: () => setError(t("common.error")),
-  });
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    const pct = Number(commission);
-    if (!UUID.test(storeId.trim()) || !(pct >= 0 && pct <= 100) || commission === "") return setError(t("common.error"));
-    setError(undefined);
-    save.mutate({ storeId: storeId.trim(), commissionBps: percentToBps(pct) });
-  };
-  return (
-    <Card>
-      <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-        <div>
-          <CardTitle>{t("admin.merchants.commissionTitle")}</CardTitle>
-          <p className="text-label text-muted">{t("admin.merchants.commissionHint")}</p>
-        </div>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <Input label={t("admin.merchants.storeId")} dir="ltr" className="font-mono" value={storeId} onChange={(e) => setStoreId(e.target.value)} />
-          <Input label={`${t("admin.merchants.commission")} (${t("common.percent")})`} inputMode="decimal" dir="ltr" value={commission} onChange={(e) => setCommission(e.target.value)} />
-        </div>
-        {error && <p role="alert" className="text-label text-danger">{error}</p>}
-        {save.isSuccess && <p role="status" className="text-label text-success">{t("common.saved")}</p>}
-        <div>
-          <Button type="submit" disabled={save.isPending}>{t("common.save")}</Button>
         </div>
       </form>
     </Card>
@@ -130,8 +95,8 @@ export function MerchantsView() {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-h1 font-bold">{t("admin.nav.merchants")}</h1>
+      <StoresList />
       <NewStore />
-      <Commission />
     </div>
   );
 }
