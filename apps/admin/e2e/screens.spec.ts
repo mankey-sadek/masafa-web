@@ -174,3 +174,24 @@ test("stores: publish a draft, pause with a reason", async ({ page }) => {
   await row.getByRole("button", { name: "إيقاف" }).click();
   await expect(page.getByRole("row", { name: /صيدلية الشفاء/ }).getByText("متوقف")).toBeVisible();
 });
+
+test("team: add support member; last admin is protected", async ({ page }) => {
+  await page.goto("/roles");
+  await expect(page.getByText("+201099000002")).toBeVisible();
+  await page.getByLabel("رقم الموبايل").fill("01099000003");
+  await page.getByRole("button", { name: "إضافة عضو" }).click();
+  await expect(page.getByText("+201099000003")).toBeVisible();
+  await page.getByRole("button", { name: "سحب أدمن +201099000001" }).click();
+  await expect(page.getByText("لا يمكن سحب آخر أدمن")).toBeVisible();
+});
+
+test("customers: block needs a reason", async ({ page }) => {
+  await page.goto("/customers");
+  await page.getByRole("button", { name: "عرض سارة محمود" }).click();
+  const panel = page.getByRole("region", { name: "التفاصيل" });
+  await panel.getByRole("button", { name: "حظر الحساب" }).click();
+  await expect(panel.getByText("اكتب سبب الحظر أولًا")).toBeVisible();
+  await panel.getByRole("textbox", { name: "سبب الحظر" }).fill("احتيال");
+  await panel.getByRole("button", { name: "حظر الحساب" }).click();
+  await expect(panel.getByRole("button", { name: "فك الحظر" })).toBeVisible();
+});

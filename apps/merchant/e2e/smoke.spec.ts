@@ -22,6 +22,16 @@ test("merchant sees the store statement", async ({ page }) => {
   await expect(page.getByText("استرداد", { exact: true })).toBeVisible();
 });
 
+test("merchant staff: add and remove a staff member", async ({ page }) => {
+  await page.goto("/staff");
+  await expect(page.getByText("+201011110000")).toBeVisible();
+  await page.getByLabel("رقم موبايل الموظف").fill("01022220000");
+  await page.getByRole("button", { name: "إضافة موظف" }).click();
+  await expect(page.getByText("+201022220000")).toBeVisible();
+  await page.getByRole("button", { name: "إزالة +201011110000" }).click();
+  await expect(page.getByText("+201011110000")).toHaveCount(0);
+});
+
 test("merchant menu: add an item, mark one unavailable", async ({ page }) => {
   await page.goto("/menu");
   await expect(page.getByText("شاورما فراخ")).toBeVisible();

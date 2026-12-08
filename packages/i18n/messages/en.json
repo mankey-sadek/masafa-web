@@ -276,6 +276,8 @@
       "limit": "Debt limit",
       "exceeded": "Over the limit: no cash jobs",
       "withinLimit": "Within limit",
+      "settlementsTitle": "Settlements and payouts",
+      "settlementsHint": "Settlement lists and payout approvals will appear here once the server supports them.",
       "reference": "Receipt no. (optional)",
       "payoutsTitle": "Payout requests",
       "requestedAt": "Requested",
@@ -346,7 +348,15 @@
       "noAddresses": "No saved addresses",
       "default": "Default",
       "close": "Close",
-      "show": "Show"
+      "show": "Show",
+      "account": "Account",
+      "active": "Active",
+      "blocked": "Blocked",
+      "block": "Block account",
+      "unblock": "Unblock",
+      "blockReason": "Write the reason first",
+      "blockReasonLabel": "Block reason",
+      "forbidden": "Only admins can do this"
     },
     "liveMap": {
       "zone": "Zone",
@@ -366,6 +376,25 @@
       "activeNow": "Active drivers now",
       "list": "Drivers on the map",
       "secondsAgo": "{s}s ago"
+    },
+    "team": {
+      "hint": "The admin dashboard team. Support can view only; decisions (approvals, commissions, blocking, finance) are for admins.",
+      "title": "Admin team",
+      "add": "Add member",
+      "phone": "Mobile number",
+      "role": "Role",
+      "roles": {
+        "ADMIN": "Admin",
+        "SUPPORT": "Support"
+      },
+      "revoke": "Revoke",
+      "lastLogin": "Last login {time}",
+      "neverLoggedIn": "Hasn't logged in yet",
+      "blocked": "Blocked",
+      "invalidPhone": "Invalid Egyptian mobile number",
+      "lastAdmin": "You can't remove the last admin",
+      "cannotRevokeSelf": "You can't revoke your own role",
+      "forbidden": "Only admins can do this"
     }
   },
   "merchant": {
@@ -419,6 +448,22 @@
         "CARD_PAYMENT": "Card payment",
         "PAYOUT": "Payout"
       }
+    },
+    "staff": {
+      "title": "Store staff",
+      "hint": "Staff sign in to the merchant dashboard with their number and an OTP, take orders and edit the menu.",
+      "add": "Add staff",
+      "phone": "Staff mobile number",
+      "roles": {
+        "MERCHANT_OWNER": "Owner",
+        "MERCHANT_STAFF": "Staff"
+      },
+      "remove": "Remove",
+      "lastLogin": "Last login {time}",
+      "neverLoggedIn": "Hasn't logged in yet",
+      "blocked": "Blocked",
+      "invalidPhone": "Invalid Egyptian mobile number",
+      "ownerOnly": "Only the store owner manages staff"
     },
     "store": {
       "statusTitle": "Store status",
