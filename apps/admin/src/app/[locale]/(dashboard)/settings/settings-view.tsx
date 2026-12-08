@@ -139,7 +139,7 @@ function SettingRow({ s, canEdit }: { s: PlatformSetting; canEdit: boolean }) {
 }
 
 /** الإعدادات: إعدادات المنصة من payments (/admin/settings)، القابلة للتعديل للأدمن فقط، والثابتة للعرض. */
-export function SettingsView({ role }: { role: string }) {
+export function SettingsView({ role, env = "live" }: { role: string; env?: "dev" | "staging" | "live" }) {
   const t = useTranslations();
   const locale = useLocale();
   const pathname = usePathname();
@@ -196,7 +196,17 @@ export function SettingsView({ role }: { role: string }) {
               <Link href={pathname} locale="en" aria-current={locale === "en" ? "true" : undefined} className="font-semibold text-link aria-[current=true]:text-text">English</Link>
             </dd>
             <dt className="text-muted">{t("admin.settings.environment")}</dt>
-            <dd>{mock ? <Badge tone="warning">{t("common.mockMode")}</Badge> : <Badge tone="success">{t("admin.settings.live")}</Badge>}</dd>
+            <dd>
+              {mock ? (
+                <Badge tone="warning">{t("common.mockMode")}</Badge>
+              ) : env === "dev" ? (
+                <Badge tone="info">{t("admin.settings.envDev")}</Badge>
+              ) : env === "staging" ? (
+                <Badge tone="info">{t("admin.settings.envStaging")}</Badge>
+              ) : (
+                <Badge tone="success">{t("admin.settings.live")}</Badge>
+              )}
+            </dd>
           </dl>
         </Card>
       </section>

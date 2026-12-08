@@ -503,7 +503,9 @@
         "parcelRates": "أسعار الطرود",
         "storeCommission": "عمولة كل متجر",
         "notificationTemplates": "قوالب الإشعارات"
-      }
+      },
+      "envDev": "بيئة التطوير",
+      "envStaging": "بيئة الاختبار"
     },
     "goodwill": {
       "title": "تعويض في المحفظة",
@@ -701,7 +703,9 @@
         "WALLET_PAYMENT": "دفع من المحفظة",
         "WALLET_PAYMENT_REVERSAL": "إلغاء دفع من المحفظة",
         "CARD_PAYMENT": "دفع بالبطاقة",
-        "PAYOUT": "سحب"
+        "PAYOUT": "سحب",
+        "PAYOUT_HOLD": "حجز سحب",
+        "PAYOUT_RELEASE": "إلغاء حجز سحب"
       }
     },
     "staff": {
@@ -810,7 +814,8 @@
       "toastShown": "تم إظهار قسم «{name}»"
     },
     "switcher": {
-      "label": "المتجر"
+      "label": "المتجر",
+      "loading": "جارٍ التحميل…"
     },
     "promotions": {
       "offers": "عروض المتجر",

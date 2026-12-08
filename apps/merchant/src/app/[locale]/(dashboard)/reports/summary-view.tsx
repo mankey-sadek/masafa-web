@@ -8,12 +8,15 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
-type Summary = StoreReport & { series?: DayPoint[] };
+// sales في السلسلة اليومية جاية من backend PR 40 (قيمة الأصناف للمكتمل، تطابق sales في الملخص).
+// لحد ما العقد يتزامن نرجع لـ gmv لو sales مش موجودة.
+type Point = DayPoint & { sales?: number; completed?: number };
+type Summary = StoreReport & { series?: Point[] };
 
 async function mockSummary(from: string, to: string): Promise<Summary> {
   await new Promise((r) => setTimeout(r, 120));
-  const series: DayPoint[] = [];
-  for (let d = from, i = 0; d <= to && i < 366; d = addDays(d, 1), i++) series.push({ day: d, count: 10 + (i % 7), gmv: 180_000 + ((i * 37_000) % 90_000) });
+  const series: Point[] = [];
+  for (let d = from, i = 0; d <= to && i < 366; d = addDays(d, 1), i++) series.push({ day: d, count: 10 + (i % 7), gmv: 200_000 + ((i * 37_000) % 90_000), sales: 180_000 + ((i * 37_000) % 90_000) });
   return { storeId: "mock-store", orders: 412, completed: 390, cancelled: 22, cancellationRate: 0.053, sales: 6_120_000, discounts: 0, commission: 734_400, net: 5_385_600, avgPrepMinutes: 14, series };
 }
 
@@ -54,7 +57,7 @@ export function SummaryView({ storeId }: { storeId: string }) {
           {q.data.series && q.data.series.length > 0 && (
             <Card className="flex flex-col gap-3">
               <CardTitle>{t("daily")}</CardTitle>
-              <BarList items={q.data.series.map((p) => ({ label: p.day ?? "", value: p.gmv ?? 0 }))} format={(v) => money(v)} />
+              <BarList items={q.data.series.map((p) => ({ label: p.day ?? "", value: p.sales ?? p.gmv ?? 0 }))} format={(v) => money(v)} />
             </Card>
           )}
         </>

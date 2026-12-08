@@ -101,3 +101,8 @@ input[type="search"] {
 
 /* مفاتيح التبديل والاختيار باللون النعناعي (switch on #34D399) */
 input[type="checkbox"], input[type="radio"] { accent-color: var(--ms-brand); }
+
+/* حقول التاريخ والوقت: كروم يعكس حروف الـ placeholder العربية (ةنس/رهش/موي)
+   داخل اتجاه RTL. نعرضها LTR ونحاذيها لبداية السطر العربي. */
+input[type="date"], input[type="datetime-local"], input[type="time"], input[type="month"] { direction: ltr; }
+[dir="rtl"] input[type="date"], [dir="rtl"] input[type="datetime-local"], [dir="rtl"] input[type="time"], [dir="rtl"] input[type="month"] { text-align: right; }
