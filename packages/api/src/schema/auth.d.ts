@@ -292,7 +292,7 @@ export interface paths {
         post?: never;
         /**
          * حذف الحساب من التطبيق
-         * @description يوقف الحساب وكل جلساته فورًا وينشر account.deletion_requested. البيانات الشخصية تُمسح بعد 30 يومًا، والفواتير والقيود المالية تُحفظ 5 سنوات بدون بيانات شخصية. الدخول مجددًا خلال الـ 30 يومًا يلغي الحذف.
+         * @description يوقف الحساب وكل جلساته فورًا وينشر account.deletion_requested. البيانات الشخصية تُمسح بعد 30 يومًا، والفواتير والقيود المالية تُحفظ 5 سنوات بدون بيانات شخصية. الدخول مجددًا خلال الـ 30 يومًا يلغي الحذف (account.deletion_cancelled)، وبعدها account.purged لكل الخدمات. واجهة واحدة لكل التطبيقات (عميل/مندوب/تاجر).
          */
         delete: {
             parameters: {
@@ -314,13 +314,6 @@ export interface paths {
                             purgeAt?: string;
                         };
                     };
-                };
-                /** @description يوجد طلب أو مشوار أو طرد نشط، أو رصيد/مديونية غير مسوّاة */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };

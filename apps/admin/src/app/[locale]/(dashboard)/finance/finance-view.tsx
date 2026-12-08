@@ -2,13 +2,15 @@
 
 import { ApiError, unwrap, type AdminDriversPage } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
-import { Badge, Button, Card, CardTitle, EmptyState, ErrorState, Input, LoadingState, Select } from "@masafa/ui";
+import { Badge, Button, Card, CardTitle, ErrorState, Input, LoadingState, Select } from "@masafa/ui";
 import { bpsToPercent, formatMoney, parsePounds, percentToBps } from "@masafa/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState, type FormEvent } from "react";
 import { driverMocks } from "../drivers/mock-drivers";
 import { financeMocks } from "./mock-finance";
+import { Payouts } from "./payouts";
+import { Settlements } from "./settlements";
 
 const MAX_BPS = 5000;
 
@@ -76,6 +78,7 @@ function CashRemittance() {
   const { api, mock } = useApi();
   const [driverId, setDriverId] = useState("");
   const [amount, setAmount] = useState("");
+  const [reference, setReference] = useState("");
   const [error, setError] = useState<string>();
 
   const drivers = useQuery({
@@ -87,13 +90,13 @@ function CashRemittance() {
   });
 
   const remit = useMutation({
-    mutationFn: async (v: { driverId: string; amount: number }): Promise<Position> =>
+    mutationFn: async (v: { driverId: string; amount: number; reference?: string }): Promise<Position> =>
       mock
         ? financeMocks.remit(v.driverId, v.amount)
         : (unwrap(
             await api.POST("/admin/wallets/drivers/{driverId}/cash-remittance", {
               params: { path: { driverId: v.driverId }, header: { "Idempotency-Key": crypto.randomUUID() } },
-              body: { amount: v.amount },
+              body: { amount: v.amount, ...(v.reference ? { reference: v.reference } : {}) },
             }),
           ) as unknown as Position),
     onError: () => setError(t("common.error")),
@@ -105,7 +108,7 @@ function CashRemittance() {
     if (!driverId) return setError(t("admin.finance.pickDriver"));
     if (!piasters || piasters <= 0) return setError(t("admin.finance.invalidAmount"));
     setError(undefined);
-    remit.mutate({ driverId, amount: piasters });
+    remit.mutate({ driverId, amount: piasters, reference: reference.trim() || undefined });
   };
 
   const p = remit.data;
@@ -116,7 +119,7 @@ function CashRemittance() {
       {drivers.isError ? (
         <ErrorState title={t("common.error")} retryLabel={t("common.retry")} onRetry={() => drivers.refetch()} />
       ) : (
-        <form className="grid grid-cols-1 items-end gap-3 md:grid-cols-[1fr_12rem_auto]" onSubmit={submit} aria-label={t("admin.finance.cashRemittance")}>
+        <form className="grid grid-cols-1 items-end gap-3 md:grid-cols-[1fr_10rem_12rem_auto]" onSubmit={submit} aria-label={t("admin.finance.cashRemittance")}>
           <Select label={t("admin.finance.driver")} value={driverId} disabled={drivers.isPending} onChange={(e) => setDriverId(e.target.value)}>
             <option value="">{drivers.isPending ? t("common.loading") : "—"}</option>
             {drivers.data?.items.map((d) => (
@@ -124,6 +127,7 @@ function CashRemittance() {
             ))}
           </Select>
           <Input label={`${t("admin.finance.amount")} (${t("common.egp")})`} inputMode="decimal" dir="ltr" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <Input label={t("admin.finance.reference")} value={reference} maxLength={100} onChange={(e) => setReference(e.target.value)} />
           <Button type="submit" variant="brand" disabled={remit.isPending}>{t("admin.finance.record")}</Button>
         </form>
       )}
@@ -152,11 +156,8 @@ export function FinanceView() {
       <h1 className="text-h1 font-bold">{t("admin.nav.finance")}</h1>
       <DeliveryCommission />
       <CashRemittance />
-      <Card className="flex flex-col gap-2">
-        <CardTitle>{t("admin.finance.settlementsTitle")}</CardTitle>
-        <EmptyState title={t("common.notAvailable")} />
-        <p className="text-center text-label text-muted">{t("admin.finance.settlementsHint")}</p>
-      </Card>
+      <Payouts />
+      <Settlements />
     </div>
   );
 }

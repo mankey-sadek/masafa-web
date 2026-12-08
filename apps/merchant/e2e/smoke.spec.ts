@@ -31,3 +31,27 @@ test("merchant staff: add and remove a staff member", async ({ page }) => {
   await page.getByRole("button", { name: "إزالة +201011110000" }).click();
   await expect(page.getByText("+201011110000")).toHaveCount(0);
 });
+
+test("merchant menu: add an item, mark one unavailable", async ({ page }) => {
+  await page.goto("/menu");
+  await expect(page.getByText("شاورما فراخ")).toBeVisible();
+  await page.getByRole("button", { name: "إضافة صنف" }).click();
+  const form = page.getByRole("form", { name: "صنف جديد" });
+  await form.getByLabel("الاسم بالعربية").fill("فتة شاورما");
+  await form.getByLabel("الاسم بالإنجليزية").fill("Shawarma fatta");
+  await form.getByLabel(/السعر/).fill("95");
+  await form.getByRole("button", { name: "حفظ" }).click();
+  await expect(page.getByText("فتة شاورما")).toBeVisible();
+  await page.getByLabel("متوفر عصير مانجو").click();
+  await expect(page.getByText("غير متوفر")).toHaveCount(2);
+});
+
+test("merchant store: pause and save hours", async ({ page }) => {
+  await page.goto("/store");
+  await expect(page.getByText("مشويات أبو علي")).toBeVisible();
+  await page.getByRole("button", { name: "إيقاف المتجر مؤقتًا" }).click();
+  await expect(page.getByText("متوقف مؤقتًا")).toBeVisible();
+  await page.getByRole("button", { name: "حذف السبت" }).click();
+  await page.getByRole("button", { name: "حفظ" }).last().click();
+  await expect(page.getByText("تم الحفظ")).toBeVisible();
+});
