@@ -1,13 +1,13 @@
 import { Card, EmptyState } from "@masafa/ui";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { getSessionUser } from "@/lib/session";
+import { getCurrentStore } from "@/lib/session";
 import { SummaryView } from "./summary-view";
 
 export default async function ReportsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations();
-  const storeId = (await getSessionUser())?.storeIds[0];
+  const { storeId } = await getCurrentStore();
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-h1 font-bold">{t("merchant.nav.reports")}</h1>

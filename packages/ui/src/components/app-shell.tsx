@@ -28,8 +28,8 @@ export interface AppShellProps {
 function Brand({ title, compact }: { title: string; compact?: boolean }) {
   return (
     <div className={cn("flex items-center gap-2 font-bold text-text", compact ? "text-body-lg" : "h-16 px-6 text-h3")}>
-      <span aria-hidden className="inline-flex size-8 items-center justify-center rounded-md bg-brand text-brand-fg">م</span>
-      {title}
+      <span aria-hidden className="inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-brand text-brand-fg">م</span>
+      <span className={compact ? "hidden sm:inline" : undefined}>{title}</span>
     </div>
   );
 }
@@ -93,7 +93,7 @@ export function AppShell({ title, nav, activeHref, Link, menuLabel, headerEnd, c
             <Menu aria-hidden size={22} strokeWidth={1.8} />
           </Button>
           <span className="lg:hidden"><Brand title={title} compact /></span>
-          <div className="ms-auto flex items-center gap-2">{headerEnd}</div>
+          <div className="ms-auto flex min-w-0 items-center gap-2">{headerEnd}</div>
         </header>
         <main className="p-4 lg:px-8 lg:py-6">{children}</main>
       </div>

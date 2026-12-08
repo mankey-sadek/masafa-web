@@ -168,7 +168,14 @@
       "deliveryFees": "رسوم التوصيل",
       "cash": "نقدية محصلة",
       "avgJob": "متوسط المهمة (دقيقة)",
-      "exportsSoon": "التصدير إلى Excel قيد البناء في الخادم"
+      "exporting": "جارٍ التجهيز…",
+      "exportFailed": "تعذّر التصدير، حاول مرة أخرى",
+      "export": {
+        "ORDERS": "تصدير الطلبات (Excel)",
+        "SETTLEMENTS": "تصدير التسويات (Excel)",
+        "STORES": "تصدير المتاجر (Excel)",
+        "DRIVERS": "تصدير المناديب (Excel)"
+      }
     },
     "zones": {
       "name": "المنطقة",
@@ -451,6 +458,21 @@
       "send": "إرسال",
       "replyHint": "يصل للمستخدم كإشعار، واسمك لا يظهر له.",
       "closedHint": "التذكرة مقفولة. أعد فتحها للرد."
+    },
+    "settings": {
+      "platform": "إعدادات المنصة",
+      "account": "حسابك",
+      "role": "الدور",
+      "language": "اللغة",
+      "environment": "البيئة",
+      "live": "بيانات حقيقية",
+      "elsewhere": "إعدادات في أقسام أخرى",
+      "hint": {
+        "pricing": "أسعار المشاوير والطرود",
+        "zones": "مناطق الخدمة ورسوم التوصيل",
+        "roles": "فريق الإدارة وصلاحياتهم",
+        "marketing": "الحملات وقوالب الإشعارات"
+      }
     }
   },
   "merchant": {
@@ -612,6 +634,9 @@
       "toastUnavailable": "«{name}» غير متوفر الآن",
       "toastHidden": "تم إخفاء قسم «{name}»",
       "toastShown": "تم إظهار قسم «{name}»"
+    },
+    "switcher": {
+      "label": "المتجر"
     }
   },
   "orders": {

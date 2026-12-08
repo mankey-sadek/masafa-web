@@ -61,7 +61,7 @@ test("merchant orders: empty new column offers a sound test", async ({ page }) =
 
 test("merchant store: pause and save hours", async ({ page }) => {
   await page.goto("/store");
-  await expect(page.getByText("مشويات أبو علي")).toBeVisible();
+  await expect(page.getByRole("main").getByText("مشويات أبو علي")).toBeVisible();
   await page.getByRole("button", { name: "إيقاف المتجر مؤقتًا" }).click();
   await expect(page.getByText("متوقف مؤقتًا")).toBeVisible();
   await page.getByRole("button", { name: "حذف السبت" }).click();
@@ -85,4 +85,14 @@ test("merchant menu: rename, hide and delete a category", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /عصائر/ })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /بدون قسم/ })).toBeVisible();
   await expect(page.getByText("عصير مانجو")).toBeVisible();
+});
+
+test("merchant with several stores can switch store", async ({ page }) => {
+  await page.goto("/");
+  const picker = page.getByLabel("المتجر", { exact: true });
+  await expect(picker.locator("option", { hasText: "بيتزا الحي" })).toHaveCount(1);
+  await picker.selectOption({ label: "بيتزا الحي" });
+  await expect.poll(async () => (await page.context().cookies()).find((c) => c.name === "ms_store")?.value).toBe("mock-store-2");
+  await page.reload();
+  await expect(page.getByLabel("المتجر", { exact: true })).toHaveValue("mock-store-2");
 });

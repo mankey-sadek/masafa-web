@@ -24,7 +24,7 @@ export function Shell({ nav, children }: { nav: NavItem[]; children: ReactNode }
           <Link href={pathname} locale={otherLocale} className="text-sm font-medium text-muted hover:text-text">
             {t("common.language")}
           </Link>
-          {process.env.NEXT_PUBLIC_USE_MOCKS === "1" && <Badge tone="warning">{t("common.mockMode")}</Badge>}
+          {process.env.NEXT_PUBLIC_USE_MOCKS === "1" && <span className="hidden sm:inline-flex"><Badge tone="warning">{t("common.mockMode")}</Badge></span>}
           <LogoutButton />
         </>
       }
