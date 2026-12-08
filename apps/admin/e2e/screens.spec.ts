@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-// كل الشاشات في وضع البيانات التجريبية (NEXT_PUBLIC_USE_MOCKS=1)
+// كل الشاشات في وضع البيانات التجريبية (NEXT_PUBLIC_USE_MOCKS=1).
+// قبل ملء أي نموذج ننتظر بيانات يجلبها المتصفح: هذا يضمن اكتمال hydration،
+// وإلا قد تمسح React القيم المكتوبة قبلها (ظهر هذا على محاكي الموبايل في CI).
 
 test("dashboard shows KPIs per service", async ({ page }) => {
   await page.goto("/");
@@ -10,7 +12,8 @@ test("dashboard shows KPIs per service", async ({ page }) => {
 
 test("pricing: add a ride fare rule and save a parcel rate", async ({ page }) => {
   await page.goto("/pricing");
-  await expect(page.getByRole("heading", { name: "تسعير المشاوير" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "سيارة اقتصادية" })).toBeVisible();
+  await expect(page.getByLabel("المنطقة")).toBeEnabled();
   await page.getByLabel("المركبة").selectOption("MOTORCYCLE");
   for (const [label, value] of [["فتح العداد", "10"], ["سعر الكيلو", "4"], ["سعر الدقيقة", "0.5"], ["الحد الأدنى", "20"]] as const) {
     await page.getByLabel(new RegExp(`^${label}`)).first().fill(value);
@@ -28,6 +31,7 @@ test("pricing: add a ride fare rule and save a parcel rate", async ({ page }) =>
 
 test("marketing: send a campaign", async ({ page }) => {
   await page.goto("/marketing");
+  await expect(page.getByText("خصم نهاية الأسبوع")).toBeVisible();
   await page.getByLabel("العنوان", { exact: true }).fill("عرض اليوم");
   await page.getByLabel("النص", { exact: true }).fill("توصيل مجاني الليلة");
   await page.getByRole("button", { name: "إرسال" }).click();
@@ -42,6 +46,7 @@ test("reports render store and driver tables", async ({ page }) => {
 
 test("zones: invalid GeoJSON is rejected", async ({ page }) => {
   await page.goto("/zones");
+  await expect(page.getByText("التجمع الخامس")).toBeVisible();
   await page.getByRole("button", { name: "منطقة جديدة" }).click();
   await page.getByLabel("الاسم بالعربية").fill("منطقة تجربة");
   await page.getByLabel("الاسم بالإنجليزية").fill("Test");
@@ -54,6 +59,7 @@ test("zones: invalid GeoJSON is rejected", async ({ page }) => {
 
 test("merchants: add a store", async ({ page }) => {
   await page.goto("/merchants");
+  await page.waitForLoadState("networkidle");
   await page.getByLabel("موبايل صاحب المتجر").fill("01012345678");
   await page.getByLabel("اسم المتجر بالعربية").fill("مطعم تجربة");
   await page.getByLabel("اسم المتجر بالإنجليزية").fill("Test Restaurant");
