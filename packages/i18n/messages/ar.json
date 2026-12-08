@@ -498,6 +498,18 @@
         "storeCommission": "عمولة كل متجر",
         "notificationTemplates": "قوالب الإشعارات"
       }
+    },
+    "goodwill": {
+      "title": "تعويض في المحفظة",
+      "hint": "يُضاف لمحفظة العميل على حساب المنصة، بحد أقصى ١٬٠٠٠ ج.م للعملية.",
+      "amount": "المبلغ (ج.م)",
+      "reason": "السبب",
+      "submit": "إضافة التعويض",
+      "done": "تمت إضافة {amount}. الرصيد الآن {balance}",
+      "amountRange": "أدخل مبلغًا أكبر من صفر وحتى {max}",
+      "reasonRequired": "اكتب سبب التعويض",
+      "forbidden": "التعويض للأدمن فقط",
+      "action": "تعويض"
     }
   },
   "merchant": {

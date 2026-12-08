@@ -86,12 +86,30 @@ paths:
       summary: (مندوب) المشوار الجاري، لاسترجاعه بعد إعادة تشغيل التطبيق
       security: [{ bearer: [] }]
       responses: { '200': { description: "مصفوفة: المشوار + customerPhone" } }
+  /driver/rides/{rideId}/customer-rating:
+    parameters: [{ $ref: '#/components/parameters/RideId' }]
+    post:
+      summary: (مندوب) تقييم العميل بعد انتهاء المشوار
+      description: "المندوب المسند فقط، مرة واحدة خلال 7 أيام من الإنهاء. 409 بكود NOT_الإنهاءISHED أو ALREADY_RATED أو RATING_WINDOW_CLOSED. التقييم بيحدّث متوسط العميل في users (customer.rated). العميل ما بيشوفش التقييم ده، والمندوب يشوفه في GET تفاصيل المهمة كـ customerRating { rating, comment, ratedAt } أو null."
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/RateCustomer' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/CustomerRatingResult' } } } }
+        '400': { $ref: './_common.yaml#/components/responses/BadRequest' }
+        '404': { $ref: './_common.yaml#/components/responses/NotFound' }
+        '409': { $ref: './_common.yaml#/components/responses/Conflict' }
 components:
   securitySchemes:
     bearer: { type: http, scheme: bearer, bearerFormat: JWT }
   parameters:
     RideId: { name: rideId, in: path, required: true, schema: { type: string, format: uuid } }
   schemas:
+    RateCustomer:
+      type: object
+      required: [rating]
+      properties: { rating: { type: integer, minimum: 1, maximum: 5 }, comment: { type: string, maxLength: 500 } }
+    CustomerRatingResult:
+      type: object
+      properties: { jobType: { type: string, enum: [order, ride, parcel] }, jobId: { type: string, format: uuid }, rating: { type: integer }, comment: { type: string, nullable: true }, ratedAt: { type: string, format: date-time } }
     Place:
       type: object
       required: [location, address]

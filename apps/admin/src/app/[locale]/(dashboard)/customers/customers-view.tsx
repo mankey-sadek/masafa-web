@@ -2,6 +2,7 @@
 
 import { ApiError, unwrap, type AdminCustomer, type AdminCustomerDetail } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
+import { GoodwillCredit } from "@/components/goodwill-credit";
 import { Badge, Button, Card, CardTitle, DataTable, ErrorState, Input, LoadingState } from "@masafa/ui";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -67,6 +68,7 @@ function AccountStatus({ id }: { id: string }) {
 
 function CustomerDetail({ id, onClose }: { id: string; onClose: () => void }) {
   const t = useTranslations("admin.customers");
+  const g = useTranslations("admin.goodwill");
   const c = useTranslations("common");
   const { api, mock } = useApi();
   const q = useQuery({
@@ -105,6 +107,11 @@ function CustomerDetail({ id, onClose }: { id: string; onClose: () => void }) {
             </ul>
           )}
           <AccountStatus id={id} />
+          <section className="flex flex-col gap-2 border-t border-border pt-3">
+            <h3 className="font-semibold">{g("title")}</h3>
+            <p className="text-caption text-muted">{g("hint")}</p>
+            <GoodwillCredit customerId={id} />
+          </section>
         </>
       )}
     </Card>

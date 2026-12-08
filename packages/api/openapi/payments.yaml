@@ -11,15 +11,16 @@ info:
 servers: [{ url: /v1 }]
 security: [{ bearer: [] }]
 paths:
-  /payments:
+  /wallets/me/topup:
     post:
-      summary: بدء دفع لطلب/checkout/مشوار/طرد/شحن محفظة
-      description: walletAmount (اختياري) يُخصم من المحفظة في نفس القيد، والباقي بـ method. إذا غطّت المحفظة المبلغ كله تكون الحالة CAPTURED فورًا.
+      summary: (عميل) شحن المحفظة بالكارت
+      description: "من 1,000 لـ 500,000 قرش. يرجع redirectUrl لصفحة البوابة، والرصيد ينزل في المحفظة لما البوابة تأكد (payment.captured بـ referenceType=TOPUP). نفس Idempotency-Key يرجع نفس الدفعة."
       parameters: [{ $ref: './_common.yaml#/components/parameters/IdempotencyKey' }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [referenceType, referenceId, method], properties: { referenceType: { type: string, enum: [CHECKOUT, ORDER, RIDE, PARCEL, TOPUP] }, referenceId: { type: string, format: uuid }, method: { type: string, enum: [CARD, CASH, WALLET, KIOSK, SAVED_CARD] }, walletAmount: { $ref: './_common.yaml#/components/schemas/Money' }, savedCardId: { type: string, format: uuid }, amount: { $ref: './_common.yaml#/components/schemas/Money' } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [amount], properties: { amount: { $ref: './_common.yaml#/components/schemas/Money' }, savedCardId: { type: string, format: uuid } } } } } }
       responses:
-        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Payment' } } } }
-        '409': { $ref: './_common.yaml#/components/responses/Conflict' }
+        '200': { description: "{ paymentId, walletAmount: 0, status: REQUIRES_ACTION|CAPTURED, redirectUrl }" }
+        '400': { description: INVALID_AMOUNT أو IDEMPOTENCY_KEY_REQUIRED }
+        '502': { description: PAYMENT_PROVIDER_ERROR }
   /payments/{paymentId}:
     get:
       summary: حالة الدفع
@@ -34,10 +35,18 @@ paths:
       responses: { '200': { description: OK }, '401': { description: توقيع غير صالح } }
   /payments/{paymentId}/refund:
     post:
-      summary: (إدارة) استرداد كلي أو جزئي
-      parameters: [{ name: paymentId, in: path, required: true, schema: { type: string, format: uuid } }, { $ref: './_common.yaml#/components/parameters/IdempotencyKey' }]
+      summary: (إدارة) استرداد يدوي أو تعويض على دفعة إلكترونية
+      description: "المنصة بتتحمله من إيرادها (فلوس الطلب اتوزعت على التاجر والمندوب). toWallet=true (الافتراضي) لمحفظة العميل، false للكارت في حدود المدفوع بالكارت. 409: PAYMENT_NOT_CAPTURED، TOPUP_NOT_REFUNDABLE، REFUND_EXCEEDS_PAYMENT، REFUND_EXCEEDS_CARD. الطلبات الكاش مالهاش دفعة: استخدم /admin/wallets/customers/{customerId}/credit."
+      parameters: [{ name: paymentId, in: path, required: true, schema: { type: string, format: uuid } }]
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [amount, reason], properties: { amount: { $ref: './_common.yaml#/components/schemas/Money' }, reason: { type: string }, toWallet: { type: boolean, description: الاسترداد لمحفظة العميل بدل البطاقة } } } } } }
-      responses: { '200': { description: OK }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
+      responses: { '200': { description: "{ paymentId, refundedAmount, status, toWallet }" }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
+  /admin/wallets/customers/{customerId}/credit:
+    post:
+      summary: (إدارة) تعويض لعميل في محفظته (لطلب كاش مثلًا)
+      description: "على حساب إيراد المنصة. حد أقصى 100,000 قرش للعملية."
+      parameters: [{ name: customerId, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [amount, reason], properties: { amount: { type: integer, minimum: 1, maximum: 100000 }, reason: { type: string, maxLength: 300 }, referenceId: { type: string, format: uuid, description: الطلب أو المشوار أو الطرد } } } } } }
+      responses: { '200': { description: "{ customerId, balance }" }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' } }
   /cards:
     get: { summary: بطاقاتي المحفوظة (آخر 4 أرقام فقط), responses: { '200': { description: OK } } }
   /cards/{cardId}:
@@ -69,7 +78,7 @@ paths:
       summary: (مندوب/تاجر) طلب سحب الأرباح
       parameters: [{ $ref: './_common.yaml#/components/parameters/IdempotencyKey' }]
       description: المبلغ يُحجز من المحفظة لحين قرار الإدارة. حد أدنى 100ج، وطلب مفتوح واحد. المندوب يسحب من صافيه (أرباحه ناقص النقدية اللي عليه). التاجر يرسل storeId، وصاحب المتجر فقط يسحب.
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [amount, method, destination], properties: { amount: { $ref: './_common.yaml#/components/schemas/Money' }, method: { type: string, enum: [BANK, INSTAPAY, VODAFONE_CASH] }, destination: { type: object, description: "VODAFONE_CASH { phone }، INSTAPAY { ipa }، BANK { bankName, accountName, iban }" }, storeId: { type: string, format: uuid } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [amount, method, destination], properties: { amount: { $ref: './_common.yaml#/components/schemas/Money' }, method: { type: string, enum: [BANK, INSTAPAY, VODAFONE_CASH] }, destination: { type: object, description: "VODAFONE_CASH { phone: 01xxxxxxxxx أو +201xxxxxxxxx، بيتخزن 01x }، INSTAPAY { ipa }، BANK { bankName, accountName, iban }" }, storeId: { type: string, format: uuid } } } } } }
       responses: { '201': { description: Created }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
   /admin/payouts/{payoutId}/decision:
     post:

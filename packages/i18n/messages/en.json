@@ -498,6 +498,18 @@
         "storeCommission": "Per-store commission",
         "notificationTemplates": "Notification templates"
       }
+    },
+    "goodwill": {
+      "title": "Wallet credit",
+      "hint": "Added to the customer's wallet at the platform's cost, up to EGP 1,000 per credit.",
+      "amount": "Amount (EGP)",
+      "reason": "Reason",
+      "submit": "Add credit",
+      "done": "Added {amount}. Balance is now {balance}",
+      "amountRange": "Enter an amount above zero and up to {max}",
+      "reasonRequired": "Write a reason",
+      "forbidden": "Only admins can add credit",
+      "action": "Credit"
     }
   },
   "merchant": {
