@@ -69,7 +69,25 @@ paths:
         - { name: status, in: query, schema: { $ref: '#/components/schemas/DriverStatus' } }
         - $ref: './_common.yaml#/components/parameters/Cursor'
         - $ref: './_common.yaml#/components/parameters/Limit'
-      responses: { '200': { description: OK }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' } }
+      responses: { '200': { description: "{ items, nextCursor }. كل مستند فيه url عرض مؤقت 5 دقائق" }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' } }
+  /admin/drivers/{id}:
+    get:
+      summary: (إدارة/دعم) ملف المندوب مع روابط عرض المستندات (5 دقائق) وسجل كل المستندات المرفوعة
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses: { '200': { description: "ملف المندوب + documents[].url + documentHistory + urlExpiresInS" }, '404': { $ref: './_common.yaml#/components/responses/NotFound' } }
+  /admin/customers:
+    get:
+      summary: (إدارة/دعم) بحث العملاء بالاسم أو الرقم أو الإيميل
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - $ref: './_common.yaml#/components/parameters/Cursor'
+        - $ref: './_common.yaml#/components/parameters/Limit'
+      responses: { '200': { description: "{ items: [{ id, fullName, phone, email, locale, rating, createdAt }], nextCursor }" }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' } }
+  /admin/customers/{id}:
+    get:
+      summary: (إدارة/دعم) تفاصيل العميل مع عناوينه
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses: { '200': { description: OK }, '404': { $ref: './_common.yaml#/components/responses/NotFound' } }
   /admin/drivers/{id}/review:
     post:
       summary: (إدارة) اعتماد أو رفض أو إيقاف مندوب

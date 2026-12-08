@@ -22,7 +22,7 @@ env:
   VPS_HOST: 217.76.58.98
   VPS_USER: masafa-deploy
   VPS_KNOWN_HOSTS: "217.76.58.98 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICKszDB1oyJxFv8l85RyEvRiE7uR1kRglUwc3TLqiQfL"
-  TRACKING_WS_URL: wss://ws-dev.coditvision.com:8443/ws
+  TRACKING_WS_URL: wss://ws-dev.coditvision.com:8443/v1/ws
 
 jobs:
   test:

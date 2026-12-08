@@ -135,3 +135,42 @@ test("audit log filters by service", async ({ page }) => {
   await page.getByText("عرض").first().click();
   await expect(page.getByText('"bps": 1000')).toBeVisible();
 });
+
+test("customers: search and open details", async ({ page }) => {
+  await page.goto("/customers");
+  await expect(page.getByRole("cell", { name: "سارة محمود", exact: true })).toBeVisible();
+  await page.getByLabel("ابحث بالاسم أو الرقم أو البريد").fill("omar");
+  await expect(page.getByRole("cell", { name: "سارة محمود", exact: true })).toHaveCount(0);
+  await page.getByLabel("ابحث بالاسم أو الرقم أو البريد").fill("");
+  await page.getByRole("button", { name: "عرض سارة محمود" }).click();
+  await expect(page.getByRole("region", { name: "التفاصيل" }).getByText("التجمع الخامس")).toBeVisible();
+});
+
+test("drivers: document history", async ({ page }) => {
+  await page.goto("/drivers");
+  await expect(page.getByText("محمد علي")).toBeVisible();
+  await page.getByRole("button", { name: "سجل المستندات" }).click();
+  await expect(page.getByText("الصورة غير واضحة")).toBeVisible();
+});
+
+test("live map shows moving drivers (mock tracking)", async ({ page }) => {
+  await page.goto("/live-map");
+  await expect(page.getByText("متصل")).toBeVisible();
+  await expect(page.getByTestId("driver-dot")).toHaveCount(6);
+  await expect(page.getByTestId("active-count")).toHaveText("6");
+});
+
+test("stores: publish a draft, pause with a reason", async ({ page }) => {
+  await page.goto("/merchants");
+  await expect(page.getByText("صيدلية الشفاء")).toBeVisible();
+  await page.getByRole("button", { name: "إدارة صيدلية الشفاء" }).click();
+  await page.getByRole("button", { name: "نشر" }).click();
+  const row = page.getByRole("row", { name: /صيدلية الشفاء/ });
+  await expect(row.getByText("منشور", { exact: true })).toBeVisible();
+  await row.getByRole("button", { name: /إدارة/ }).click();
+  await row.getByRole("button", { name: "إيقاف" }).click();
+  await expect(row.getByText("اكتب السبب أولًا")).toBeVisible();
+  await row.getByRole("textbox", { name: /السبب/ }).fill("مراجعة الأسعار");
+  await row.getByRole("button", { name: "إيقاف" }).click();
+  await expect(page.getByRole("row", { name: /صيدلية الشفاء/ }).getByText("متوقف")).toBeVisible();
+});

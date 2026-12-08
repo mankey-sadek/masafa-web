@@ -1,4 +1,4 @@
-import type { AdminDriver, AdminDriversPage, DriverStatus } from "@masafa/api";
+import type { AdminDriver, AdminDriverDetail, AdminDriversPage, DriverStatus } from "@masafa/api";
 
 const docs = (status: "PENDING" | "APPROVED"): AdminDriver["documents"] =>
   (["NATIONAL_ID_FRONT", "NATIONAL_ID_BACK", "DRIVING_LICENSE", "VEHICLE_LICENSE", "CRIMINAL_RECORD", "PERSONAL_PHOTO"] as const).map((type, i) => ({
@@ -18,7 +18,13 @@ let drivers: AdminDriver[] = [
 export const driverMocks = {
   async list(status?: DriverStatus): Promise<AdminDriversPage> {
     await new Promise((r) => setTimeout(r, 120));
-    return { items: status ? drivers.filter((d) => d.status === status) : drivers, page: { nextCursor: null } };
+    return { items: status ? drivers.filter((d) => d.status === status) : drivers, nextCursor: null };
+  },
+  async get(id: string): Promise<AdminDriverDetail> {
+    await new Promise((r) => setTimeout(r, 120));
+    const d = drivers.find((x) => x.id === id)!;
+    const old = d.documents.slice(0, 1).map((doc) => ({ ...doc, id: `${doc.id}-old`, status: "REJECTED" as const, reviewNote: "الصورة غير واضحة", createdAt: "2026-12-01T10:00:00Z" }));
+    return { ...d, documentHistory: [...d.documents.map((doc) => ({ ...doc, createdAt: "2026-12-07T10:00:00Z" })), ...old], urlExpiresInS: 300 };
   },
   async review(id: string, decision: "APPROVE" | "REJECT" | "SUSPEND", documentDecisions: { documentId: string; status: "APPROVED" | "REJECTED" }[]) {
     await new Promise((r) => setTimeout(r, 120));

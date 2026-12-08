@@ -1,6 +1,6 @@
 "use client";
 
-import { ApiError, unwrap, type AdminDriver, type AdminDriversPage, type DriverStatus } from "@masafa/api";
+import { ApiError, unwrap, type AdminDriver, type AdminDriverDetail, type AdminDriversPage, type DriverStatus } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
 import { Badge, type BadgeProps, Button, Card, EmptyState, ErrorState, Input, LoadingState, Select } from "@masafa/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -19,6 +19,39 @@ const tone: Record<DriverStatus, NonNullable<BadgeProps["tone"]>> = {
 const docTone = { PENDING: "info", APPROVED: "success", REJECTED: "danger" } as const;
 type Decision = "APPROVE" | "REJECT" | "SUSPEND";
 
+/** سجل كل المستندات المرفوعة (حتى المرفوضة والقديمة) بروابط عرض تنتهي بعد 5 دقائق، فنطلبها عند الفتح فقط. */
+function DocumentHistory({ id }: { id: string }) {
+  const t = useTranslations("admin.drivers");
+  const c = useTranslations("common");
+  const { api, mock } = useApi();
+  const q = useQuery({
+    queryKey: ["admin", "driver", id, mock],
+    queryFn: async (): Promise<AdminDriverDetail> =>
+      mock ? driverMocks.get(id) : (unwrap(await api.GET("/admin/drivers/{id}", { params: { path: { id } } })) as unknown as AdminDriverDetail),
+    staleTime: 4 * 60_000,
+  });
+  if (q.isPending) return <LoadingState label={c("loading")} />;
+  if (q.isError) return <ErrorState title={c("error")} retryLabel={c("retry")} onRetry={() => q.refetch()} />;
+  const fmt = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+  return (
+    <ul className="flex flex-col gap-1 text-label" aria-label={t("history")}>
+      {q.data.documentHistory.map((doc) => (
+        <li key={doc.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-border py-1.5 last:border-0">
+          <span className="flex items-center gap-2">
+            <span>{t(`docType.${doc.type}`)}</span>
+            <Badge tone={docTone[doc.status]}>{t(`docStatus.${doc.status}`)}</Badge>
+            {doc.reviewNote && <span className="text-caption text-muted">{doc.reviewNote}</span>}
+          </span>
+          <span className="flex items-center gap-2 text-caption text-muted">
+            {doc.createdAt && fmt.format(new Date(doc.createdAt))}
+            {doc.url && <a className="text-link" href={doc.url} target="_blank" rel="noreferrer">{t("view")}</a>}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function DriverCard({ d }: { d: AdminDriver }) {
   const t = useTranslations("admin.drivers");
   const c = useTranslations("common");
@@ -26,6 +59,7 @@ function DriverCard({ d }: { d: AdminDriver }) {
   const { api, mock } = useApi();
   const qc = useQueryClient();
   const [open, setOpen] = useState(d.status === "UNDER_REVIEW");
+  const [history, setHistory] = useState(false);
   const [docDecisions, setDocDecisions] = useState<Record<string, "APPROVED" | "REJECTED">>({});
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string>();
@@ -99,6 +133,10 @@ function DriverCard({ d }: { d: AdminDriver }) {
             </ul>
           )}
           {d.documents.some((doc) => !doc.url) && <p className="text-caption text-tertiary">{t("noPreview")}</p>}
+          <div>
+            <Button size="sm" variant="ghost" aria-expanded={history} onClick={() => setHistory((h) => !h)}>{t("history")}</Button>
+            {history && <DocumentHistory id={d.id} />}
+          </div>
           <Input label={t("reason")} value={reason} onChange={(e) => setReason(e.target.value)} />
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="brand" disabled={review.isPending || d.status === "APPROVED"} onClick={() => decide("APPROVE")}>{t("approve")}</Button>
@@ -127,7 +165,7 @@ export function DriversView() {
         ? driverMocks.list(status || undefined)
         : (unwrap(await api.GET("/admin/drivers", { params: { query: { status: status || undefined, cursor, limit: 20 } } })) as unknown as AdminDriversPage),
   });
-  const next = q.data?.page?.nextCursor;
+  const next = q.data?.nextCursor ?? q.data?.page?.nextCursor;
 
   return (
     <div className="flex flex-col gap-6">
