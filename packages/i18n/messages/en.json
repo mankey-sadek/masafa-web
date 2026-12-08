@@ -81,7 +81,10 @@
       "reports": "Reports",
       "roles": "Roles & permissions",
       "audit": "Audit log",
-      "settings": "Settings"
+      "settings": "Settings",
+      "banners": "Banners",
+      "ads": "Partner ads",
+      "offers": "Offers"
     },
     "kpi": {
       "ordersToday": "Orders today",
@@ -210,7 +213,10 @@
         "GROCERY": "Grocery",
         "PHARMACY": "Pharmacy",
         "CAFE": "Café",
-        "OTHER": "Other"
+        "OTHER": "Other",
+        "COFFEE": "Coffee",
+        "SWEETS": "Sweets",
+        "BAKERY": "Bakery"
       },
       "outsideZones": "Store location is outside every zone",
       "storesTitle": "Stores",
@@ -510,6 +516,136 @@
       "reasonRequired": "Write a reason",
       "forbidden": "Only admins can add credit",
       "action": "Credit"
+    },
+    "banners": {
+      "new": "New banner",
+      "edit": "Edit banner",
+      "editShort": "Edit",
+      "list": "Banners in order",
+      "empty": "No banners in this placement",
+      "maxHint": "Up to 5 published banners per placement. Drag to reorder.",
+      "placement": "Placement",
+      "placements": {
+        "HOME_TOP": "Home top",
+        "GROCERY_TOP": "Grocery top",
+        "RESTAURANTS_TOP": "Restaurants top"
+      },
+      "kpi": {
+        "active": "Live banners",
+        "impressions": "Impressions",
+        "ctr": "Click-through rate",
+        "orders": "Orders from banners"
+      },
+      "titleAr": "Title (Arabic)",
+      "titleEn": "Title (English)",
+      "kicker": "Kicker",
+      "subtitle": "Subtitle",
+      "ctaAr": "Button text (Arabic)",
+      "ctaEn": "Button text (English)",
+      "deepLink": "Link on tap (masafa://store/… or https://…)",
+      "audience": "Audience",
+      "audiences": {
+        "ALL": "All users",
+        "NEW_USERS": "New users"
+      },
+      "style": "Style",
+      "styles": {
+        "MINT": "Mint",
+        "LIME": "Lime",
+        "DARK": "Dark",
+        "IMAGE": "Image"
+      },
+      "image": "Banner image",
+      "startsAt": "Starts",
+      "endsAt": "Ends",
+      "publish": "Publish",
+      "saveDraft": "Save draft",
+      "unpublish": "Unpublish",
+      "delete": "Delete",
+      "up": "Move up",
+      "down": "Move down",
+      "preview": "Preview",
+      "previewHint": "How it looks in the app (168px).",
+      "ad": "Ad",
+      "states": {
+        "LIVE": "Live",
+        "SCHEDULED": "Scheduled",
+        "DRAFT": "Draft",
+        "ENDED": "Ended"
+      },
+      "published": "Banner published",
+      "savedDraft": "Draft saved",
+      "placementFull": "This placement already has 5 published banners. Unpublish one first.",
+      "titlesRequired": "Enter both Arabic and English titles",
+      "datesInvalid": "End must be after start",
+      "imageRequired": "Upload a banner image"
+    },
+    "ads": {
+      "hint": "Merchants request ads from their dashboard. Approving charges the budget to their payouts; unspent budget is returned at the end. The «Ad» label always shows.",
+      "placements": {
+        "FEATURED_CARD": "“Featured for you” card",
+        "SEARCH_TOP": "Top of search",
+        "BANNER_SLOT": "Banner slot 3",
+        "STORE_LIST_TOP": "Top of store list"
+      },
+      "pricing": {
+        "PER_DAY": "day",
+        "PER_CLICK": "click",
+        "PER_WEEK": "week"
+      },
+      "paused": "Paused",
+      "fill": "Fill",
+      "used": "{used, number} of {cap, number} used",
+      "price": "Price (EGP)",
+      "capacity": "Capacity",
+      "editPrice": "Edit price and capacity",
+      "campaigns": "Campaigns",
+      "store": "Partner",
+      "placement": "Placement",
+      "dates": "Dates",
+      "spend": "Spent / budget",
+      "impressions": "Impressions",
+      "clicks": "Clicks",
+      "orders": "Orders",
+      "status": "Status",
+      "statuses": {
+        "PENDING": "Pending approval",
+        "APPROVED": "Approved",
+        "ACTIVE": "Active",
+        "EXHAUSTED": "Budget used",
+        "ENDED": "Ended",
+        "REJECTED": "Rejected"
+      },
+      "approve": "Approve",
+      "reject": "Reject",
+      "end": "End",
+      "reason": "Rejection reason",
+      "pickBanner": "Campaign banner",
+      "bannerRequired": "Pick the partner's banner for banner slot 3",
+      "placementFull": "Placement is full for these dates",
+      "expired": "Campaign dates have passed",
+      "done": {
+        "approve": "Approved {store}'s campaign",
+        "reject": "Rejected {store}'s campaign",
+        "end": "Ended {store}'s campaign"
+      }
+    },
+    "offers": {
+      "hint": "Merchant offers need your approval before they go live. Platform-wide offers (no store) are paid by the platform.",
+      "new": "New offer",
+      "edit": "Edit",
+      "offer": "Offer",
+      "store": "Store",
+      "value": "Value",
+      "funding": "Who pays",
+      "fundingSplit": "Platform {platform}% · Merchant {merchant}%",
+      "dates": "Dates",
+      "status": "Status",
+      "approve": "Approve",
+      "reject": "Reject",
+      "reason": "Rejection reason",
+      "approved": "Approved “{title}”",
+      "rejected": "Rejected “{title}”"
     }
   },
   "merchant": {
@@ -520,7 +656,8 @@
       "store": "Store",
       "staff": "Staff",
       "reports": "Reports",
-      "statement": "Statement"
+      "statement": "Statement",
+      "promotions": "Offers & ads"
     },
     "orders": {
       "new": "New",
@@ -674,6 +811,41 @@
     },
     "switcher": {
       "label": "Store"
+    },
+    "promotions": {
+      "offers": "Store offers",
+      "newOffer": "New offer",
+      "noOffers": "No offers yet",
+      "noOffersHint": "Offers show to customers in “Today's deals” and on your store page.",
+      "edit": "Edit",
+      "delete": "Delete",
+      "editHint": "Any edit sends the offer back for admin review.",
+      "sentForReview": "Offer sent for review",
+      "rejectedBecause": "Rejected: {reason}",
+      "promote": "Promote your store",
+      "promoteHint": "Pick a placement and dates. Admins review the request; on approval the budget is taken from your payouts and unspent budget is returned at the end.",
+      "placement": "Placement",
+      "from": "From",
+      "to": "To",
+      "budget": "Budget (EGP)",
+      "estimate": "Estimated cost",
+      "full": "This placement is full right now; your dates may not be approved.",
+      "sendRequest": "Send for review",
+      "billingHint": "An «Ad» label shows next to your store in every ad placement.",
+      "campaignSent": "Ad request sent for review",
+      "datesInvalid": "End must be after start",
+      "budgetRequired": "Enter a budget for per-click ads",
+      "performance": "Campaign performance",
+      "noCampaigns": "No campaigns yet",
+      "cols": {
+        "placement": "Placement",
+        "dates": "Dates",
+        "spend": "Spent / budget",
+        "impressions": "Impressions",
+        "clicks": "Clicks",
+        "orders": "Orders",
+        "status": "Status"
+      }
     }
   },
   "orders": {
@@ -728,5 +900,79 @@
     "CUSTOMER": "Customer app",
     "DRIVER": "Driver app",
     "MERCHANT": "Merchant dashboard"
+  },
+  "promos": {
+    "offer": {
+      "form": "Offer details",
+      "titleAr": "Offer name (Arabic)",
+      "titleEn": "Offer name (English)",
+      "store": "Store",
+      "allStores": "All stores (platform)",
+      "code": "Coupon code (optional)",
+      "codeHint": "Empty = automatic offer",
+      "type": "Offer type",
+      "types": {
+        "PERCENT": "Percent off",
+        "FIXED": "Amount off",
+        "FREE_DELIVERY": "Free delivery",
+        "BOGO": "1+1"
+      },
+      "valuePct": "Discount %",
+      "valueEgp": "Discount (EGP)",
+      "maxDiscount": "Max discount (EGP)",
+      "minOrder": "Minimum order (EGP)",
+      "platformShare": "Platform share of discount %",
+      "startsAt": "Starts",
+      "endsAt": "Ends",
+      "firstOrderOnly": "First order only",
+      "isPublic": "Show on the coupons page",
+      "merchantPays": "Your store pays the full discount. The offer goes live after admin approval.",
+      "scopeKept": "This offer targets specific items or categories and keeps them.",
+      "publish": "Publish",
+      "saveDraft": "Save draft",
+      "submitReview": "Send for review",
+      "titlesRequired": "Enter the offer name in Arabic and English",
+      "datesInvalid": "End must be after start",
+      "percentRange": "Percent must be 1–100",
+      "amountInvalid": "Enter a valid amount",
+      "codeInvalid": "Code is 3–20 English letters or digits",
+      "shareInvalid": "Share must be 0–100",
+      "platformMustPay": "Platform-wide offers are 100% paid by the platform",
+      "codeTaken": "This code is already used",
+      "statuses": {
+        "DRAFT": "Draft",
+        "PENDING": "Pending approval",
+        "ACTIVE": "Active",
+        "SCHEDULED": "Scheduled",
+        "ENDED": "Ended",
+        "REJECTED": "Rejected"
+      },
+      "valueShort": {
+        "PERCENT": "{pct}%",
+        "FIXED": "{amount} off",
+        "PERCENT_CAP": "{pct}% up to {cap}"
+      }
+    },
+    "ads": {
+      "placements": {
+        "FEATURED_CARD": "“Featured for you” card",
+        "SEARCH_TOP": "Top of search",
+        "BANNER_SLOT": "Banner slot 3",
+        "STORE_LIST_TOP": "Top of store list"
+      },
+      "pricing": {
+        "PER_DAY": "day",
+        "PER_CLICK": "click",
+        "PER_WEEK": "week"
+      },
+      "statuses": {
+        "PENDING": "Pending approval",
+        "APPROVED": "Approved",
+        "ACTIVE": "Active",
+        "EXHAUSTED": "Budget used",
+        "ENDED": "Ended",
+        "REJECTED": "Rejected"
+      }
+    }
   }
 }

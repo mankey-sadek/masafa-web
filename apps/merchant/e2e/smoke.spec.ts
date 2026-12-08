@@ -96,3 +96,24 @@ test("merchant with several stores can switch store", async ({ page }) => {
   await page.reload();
   await expect(page.getByLabel("المتجر", { exact: true })).toHaveValue("mock-store-2");
 });
+
+test("merchant promotions: new offer goes to review, request an ad", async ({ page }) => {
+  await page.goto("/promotions");
+  const offers = page.getByRole("region", { name: "عروض المتجر" });
+  await expect(offers.getByText("خصم ١٥٪ على الطلب")).toBeVisible();
+  await offers.getByRole("button", { name: "عرض جديد" }).click();
+  await offers.getByLabel("اسم العرض بالعربية").fill("خصم الغداء");
+  await offers.getByLabel("اسم العرض بالإنجليزية").fill("Lunch deal");
+  await offers.getByLabel("نسبة الخصم ٪").fill("10");
+  await offers.getByRole("button", { name: "إرسال للمراجعة" }).click();
+  await expect(offers.getByRole("listitem").filter({ hasText: "خصم الغداء" }).getByText("بانتظار الموافقة")).toBeVisible();
+
+  const promote = page.getByRole("region", { name: "روّج لمتجرك" });
+  await promote.getByLabel("مكان الإعلان").selectOption("SEARCH_TOP");
+  await promote.getByRole("button", { name: "إرسال للمراجعة" }).click();
+  await expect(promote.getByRole("alert")).toHaveText("أدخل ميزانية للإعلان بالضغطة");
+  await promote.getByLabel(/الميزانية/).fill("300");
+  await promote.getByRole("button", { name: "إرسال للمراجعة" }).click();
+  const perf = page.getByRole("region", { name: "أداء الحملات" });
+  await expect(perf.getByRole("row", { name: /أول نتائج البحث/ })).toBeVisible();
+});

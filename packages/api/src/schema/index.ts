@@ -23,3 +23,14 @@ export type ServiceKpi = ReportingComponents["schemas"]["ServiceKpi"];
 export type DayPoint = ReportingComponents["schemas"]["DayPoint"];
 export type StoreReport = ReportingComponents["schemas"]["StoreReport"];
 export type DriverReport = ReportingComponents["schemas"]["DriverReport"];
+
+/* العروض والبنرات وإعلانات الشركاء (catalog PR 38) */
+export type Offer = CatalogComponents["schemas"]["Offer"];
+export type OfferInput = CatalogComponents["schemas"]["OfferInput"];
+export type OfferType = CatalogComponents["schemas"]["OfferType"];
+export type Banner = CatalogComponents["schemas"]["Banner"];
+export type BannerInput = CatalogComponents["schemas"]["BannerInput"];
+export type BannerPlacement = CatalogComponents["schemas"]["BannerPlacement"];
+export type AdPlacement = CatalogComponents["schemas"]["AdPlacement"];
+export type AdPlacementKey = CatalogComponents["schemas"]["AdPlacementKey"];
+export type AdCampaign = CatalogComponents["schemas"]["AdCampaign"];
