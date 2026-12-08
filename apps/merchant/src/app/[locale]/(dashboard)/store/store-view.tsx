@@ -28,7 +28,7 @@ function usePatch(storeId: string) {
     mutationFn: async (body: StorePatch) =>
       mock
         ? catalogMocks.patchStore(body)
-        : unwrap(await api.PATCH("/merchant/stores/{storeId}", { params: { path: { storeId } }, body: body as never })),
+        : unwrap(await api.PATCH("/merchant/stores/{storeId}", { params: { path: { storeId } }, body })),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["merchant", "store", storeId] }),
   });
 }

@@ -586,7 +586,13 @@
       "emptyCategory": "لا أصناف في هذا القسم",
       "hiddenCategory": "مخفي",
       "imageTooBig": "الصورة أكبر من ٥ ميجابايت",
-      "imageType": "نوع الصورة غير مدعوم"
+      "imageType": "نوع الصورة غير مدعوم",
+      "rename": "تعديل الاسم",
+      "hide": "إخفاء",
+      "show": "إظهار",
+      "deleteCategory": "حذف القسم",
+      "deleteCategoryHint": "الأصناف لن تُحذف، وستظهر تحت «بدون قسم».",
+      "editCategory": "تعديل القسم"
     }
   },
   "orders": {

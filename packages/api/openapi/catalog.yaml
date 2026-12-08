@@ -42,8 +42,9 @@ paths:
     patch:
       summary: (تاجر) تعديل بيانات المتجر أو الإغلاق المؤقت
       security: [{ bearer: [] }]
-      requestBody: { content: { application/json: { schema: { type: object, properties: { isOpenOverride: { type: boolean, nullable: true }, avgPrepMinutes: { type: integer }, minOrderAmount: { $ref: './_common.yaml#/components/schemas/Money' } } } } } }
-      responses: { '200': { description: OK }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' } }
+      description: "status يقبل ACTIVE/PAUSED بس، ولمتجر منشور (مسودة أو مقفول = 409 STORE_NOT_PUBLISHED). logoKey/coverKey من uploads/image-url."
+      requestBody: { content: { application/json: { schema: { type: object, properties: { isOpenOverride: { type: boolean, nullable: true }, avgPrepMinutes: { type: integer, minimum: 1, maximum: 180 }, minOrderAmount: { $ref: './_common.yaml#/components/schemas/Money' }, logoKey: { type: string, maxLength: 300 }, coverKey: { type: string, maxLength: 300 }, status: { type: string, enum: [ACTIVE, PAUSED] } } } } } }
+      responses: { '200': { description: OK }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' }, '409': { description: STORE_NOT_PUBLISHED } }
   /merchant/stores/{storeId}/menu:
     parameters: [{ $ref: '#/components/parameters/StoreId' }]
     get:
@@ -64,6 +65,19 @@ paths:
       security: [{ bearer: [] }]
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [nameAr, nameEn], properties: { nameAr: { type: string }, nameEn: { type: string }, sortOrder: { type: integer } } } } } }
       responses: { '201': { description: Created } }
+  /merchant/stores/{storeId}/categories/{categoryId}:
+    parameters: [{ $ref: '#/components/parameters/StoreId' }, { name: categoryId, in: path, required: true, schema: { type: string, format: uuid } }]
+    patch:
+      summary: (تاجر) تعديل اسم القسم أو ترتيبه أو إخفاؤه
+      description: "isActive=false يخفي القسم وأصنافه من منيو العميل، والأصناف تفضل موجودة."
+      security: [{ bearer: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { nameAr: { type: string }, nameEn: { type: string }, sortOrder: { type: integer }, isActive: { type: boolean } } } } } }
+      responses: { '200': { description: "{ id, storeId, nameAr, nameEn, sortOrder, isActive }" }, '404': { description: CATEGORY_NOT_FOUND } }
+    delete:
+      summary: (تاجر) حذف القسم
+      description: "أصناف القسم ما بتتمسحش، بتظهر تحت أخرى لحد ما تتنقل لقسم تاني."
+      security: [{ bearer: [] }]
+      responses: { '204': { description: تم }, '404': { description: CATEGORY_NOT_FOUND } }
   /merchant/stores/{storeId}/products:
     parameters: [{ $ref: '#/components/parameters/StoreId' }]
     post:

@@ -112,6 +112,14 @@ export const catalogMocks = {
     menu = { ...menu, categories: [...menu.categories, cat] };
     return cat;
   },
+  async updateCategory(id: string, patch: Partial<Pick<Category, "nameAr" | "nameEn" | "isActive">>) {
+    await wait();
+    menu = { ...menu, categories: menu.categories.map((c) => (c.id === id ? { ...c, ...patch } : c)) };
+  },
+  async deleteCategory(id: string) {
+    await wait();
+    menu = { categories: menu.categories.filter((c) => c.id !== id), products: menu.products.map((p) => (p.categoryId === id ? { ...p, categoryId: null } : p)) };
+  },
   async saveProduct(id: string | null, input: ProductInput, previewUrl?: string) {
     await wait();
     const base = { descriptionAr: null, descriptionEn: null, imageKey: null, imageUrl: null, sortOrder: 0, optionGroups: [], isAvailable: true, categoryId: null };
