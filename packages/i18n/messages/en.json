@@ -250,10 +250,11 @@
       "acceptDoc": "Accept",
       "rejectDoc": "Reject",
       "note": "Note",
-      "noPreview": "Viewing the document image needs a link from the server (not available yet)",
+      "noPreview": "No preview link for this document",
       "view": "View",
       "notReady": "Driver isn't under review or documents are incomplete",
-      "rejectionReason": "Previous rejection reason"
+      "rejectionReason": "Previous rejection reason",
+      "history": "Document history"
     },
     "finance": {
       "deliveryCommission": "Platform share of delivery fees",
@@ -295,6 +296,20 @@
         "PATCH": "Partial update (PATCH)",
         "DELETE": "Delete (DELETE)"
       }
+    },
+    "customers": {
+      "search": "Search by name, phone or email",
+      "name": "Name",
+      "phone": "Mobile",
+      "email": "Email",
+      "rating": "Rating",
+      "joined": "Joined",
+      "details": "Details",
+      "addresses": "Addresses",
+      "noAddresses": "No saved addresses",
+      "default": "Default",
+      "close": "Close",
+      "show": "Show"
     },
     "liveMap": {
       "zone": "Zone",

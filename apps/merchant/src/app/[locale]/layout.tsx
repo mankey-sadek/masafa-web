@@ -1,6 +1,6 @@
 import { dirOf } from "@masafa/i18n";
 import type { Metadata } from "next";
-import { Readex_Pro } from "next/font/google";
+import { IBM_Plex_Sans_Arabic } from "next/font/google";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -10,8 +10,8 @@ import { ApiProvider } from "@masafa/api/react";
 import { QueryProvider } from "@/lib/query-provider";
 import "../globals.css";
 
-// خط الهوية "الانطلاق": Readex Pro للعربية والإنجليزية
-const readex = Readex_Pro({ subsets: ["arabic", "latin"], weight: ["400", "500", "600", "700"], variable: "--ms-font-readex", display: "swap" });
+// خط الهوية: IBM Plex Sans Arabic للعربية والإنجليزية (tokens.json v0.3)
+const plex = IBM_Plex_Sans_Arabic({ subsets: ["arabic", "latin"], weight: ["400", "500", "600", "700"], variable: "--ms-font-plex", display: "swap" });
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -30,7 +30,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   setRequestLocale(locale);
 
   return (
-    <html lang={locale} dir={dirOf(locale)} className={readex.variable}>
+    <html lang={locale} dir={dirOf(locale)} className={plex.variable}>
       <body className="antialiased">
         <NextIntlClientProvider>
           <ApiProvider loginPath={locale === routing.defaultLocale ? "/login" : `/${locale}/login`}>

@@ -140,12 +140,44 @@ export interface AdminDriver {
   cashDebtLimit?: number;
   rejectionReason: string | null;
   vehicle: { type?: string; make?: string; model?: string; color?: string; plateNumber?: string } | null;
-  documents: { id: string; type: DocumentType; status: "PENDING" | "APPROVED" | "REJECTED"; reviewNote: string | null; url?: string }[];
+  documents: AdminDriverDocument[];
   missingDocuments: DocumentType[];
 }
 
 /** /admin/drivers يرجع nextCursor داخل page (يختلف عن باقي القوائم) */
+export interface AdminDriverDocument {
+  id: string;
+  type: DocumentType;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  reviewNote: string | null;
+  expiresOn?: string | null;
+  createdAt?: string;
+  /** رابط عرض مؤقت (5 دقائق) */
+  url?: string;
+}
+
+/** GET /admin/drivers/{id}: الملف + سجل كل المستندات المرفوعة */
+export interface AdminDriverDetail extends AdminDriver {
+  documentHistory: AdminDriverDocument[];
+  urlExpiresInS?: number;
+}
+
+/** users PR 22 نقل nextCursor للمستوى الأعلى؛ page.nextCursor للتوافق مع النسخة الأقدم. */
 export interface AdminDriversPage {
   items: AdminDriver[];
-  page: { nextCursor: string | null };
+  nextCursor?: string | null;
+  page?: { nextCursor: string | null };
+}
+
+export interface AdminCustomer {
+  id: string;
+  fullName: string | null;
+  phone: string;
+  email: string | null;
+  locale: string;
+  rating: number;
+  createdAt: string;
+}
+export interface AdminCustomerDetail extends AdminCustomer {
+  addresses: { id: string; label: string; area: string; street?: string | null; building?: string | null; floor?: string | null; apartment?: string | null; isDefault?: boolean }[];
 }
