@@ -97,7 +97,7 @@ export function OrdersBoard({ storeId }: { storeId: string }) {
         {columns.map((col) => {
           const list = orders.filter((o) => col.statuses.includes(o.status));
           return (
-            <section key={col.key} className="flex flex-col gap-3" aria-labelledby={`col-${col.key}`}>
+            <section key={col.key} className="ms-stagger flex flex-col gap-3" aria-labelledby={`col-${col.key}`}>
               <h2 id={`col-${col.key}`} className="flex items-center gap-2 text-h3 font-semibold">
                 {t(`merchant.orders.${col.key}`)} <Badge tone={ORDER_STATUS_TONE[col.statuses[0]!]}>{list.length}</Badge>
               </h2>
@@ -105,9 +105,11 @@ export function OrdersBoard({ storeId }: { storeId: string }) {
               {list.map((o) => {
                 const busy = action.isPending && action.variables?.id === o.id;
                 return (
-                  <Card key={o.id} className="flex flex-col gap-3">
+                  <Card key={o.id} className={col.key === "new" ? "ms-new-order flex flex-col gap-3" : "flex flex-col gap-3"}>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold" dir="ltr">#{o.number}</span>
+                      <span className="flex items-center gap-2 font-bold" dir="ltr">
+                        {col.key === "new" && <span className="ms-pulse-dot" aria-hidden />}#{o.number}
+                      </span>
                       <span className="tabular-nums font-semibold">{formatMoney(o.totals.total, locale)}</span>
                     </div>
                     <ul className="text-body text-muted">

@@ -46,13 +46,13 @@ export function DashboardView() {
         <ErrorState title={t("common.error")} retryLabel={t("common.retry")} onRetry={() => q.refetch()} />
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="ms-stagger grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard label={t("admin.kpi.gmv")} value={money(q.data.orders.gmv! + q.data.rides.gmv! + q.data.parcels.gmv!)} />
             <StatCard label={t("admin.kpi.commission")} value={money(q.data.orders.commission! + q.data.rides.commission! + q.data.parcels.commission!)} />
             <StatCard label={t("admin.kpi.service.orders")} value={num(q.data.orders.count)} />
             <StatCard label={t("admin.kpi.activeDriversNow")} value={num(q.data.activeDriversNow)} />
           </div>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div className="ms-stagger grid grid-cols-1 gap-4 lg:grid-cols-3">
             {(["orders", "rides", "parcels"] as const).map((k) => {
               const s = q.data[k];
               return (

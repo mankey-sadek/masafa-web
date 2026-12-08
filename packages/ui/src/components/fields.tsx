@@ -74,11 +74,11 @@ export function BarList({ items, format }: { items: { label: string; value: numb
   const max = Math.max(1, ...items.map((i) => i.value));
   return (
     <ul className="flex flex-col gap-1.5">
-      {items.map((i) => (
+      {items.map((i, n) => (
         <li key={i.label} className="grid grid-cols-[6rem_1fr_auto] items-center gap-3 text-label">
           <span className="text-muted tabular-nums">{i.label}</span>
           <span className="h-3 rounded-xs bg-surface-muted">
-            <span className="block h-3 rounded-xs bg-brand" style={{ width: `${(i.value / max) * 100}%` }} />
+            <span className="ms-bar-grow block h-3 rounded-xs bg-brand" style={{ width: `${(i.value / max) * 100}%`, ["--i" as string]: n }} />
           </span>
           <span className="tabular-nums">{format(i.value)}</span>
         </li>

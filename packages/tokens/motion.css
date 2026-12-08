@@ -1,0 +1,105 @@
+/*
+ * أنماط الحركة للوحتين حسب design/motion-guide.md (v0.2).
+ * كل حركة تعمل مرة واحدة عند الحدث، ما عدا النبض للحالة النشطة.
+ * مع prefers-reduced-motion تصبح كلها ظهورًا تدريجيًا 120ms وتتوقف الحركات المتكررة.
+ */
+
+@keyframes ms-screen-enter {
+  from { opacity: 0; transform: translateX(var(--ms-enter-from, -24px)); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ms-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ms-grow-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes ms-flash {
+  0%, 100% { background-color: var(--ms-surface); }
+  50% { background-color: var(--ms-brand-soft); }
+}
+@keyframes ms-pulse-dot {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ms-brand) 55%, transparent); }
+  100% { box-shadow: 0 0 0 10px transparent; }
+}
+@keyframes ms-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* دخول الشاشة: للأمام = من اليسار في RTL، ومن اليمين في LTR */
+[dir="ltr"] { --ms-enter-from: 24px; }
+.ms-screen-enter {
+  animation: ms-screen-enter var(--ms-motion-slow) var(--ms-ease-decelerate) both;
+}
+
+/* القوائم والبطاقات: ارتفاع 14px بتتابع 45ms لأول 10 عناصر */
+.ms-stagger > * {
+  animation: ms-rise 320ms var(--ms-ease-decelerate) both;
+}
+.ms-stagger > :nth-child(2) { animation-delay: calc(var(--ms-motion-stagger) * 1); }
+.ms-stagger > :nth-child(3) { animation-delay: calc(var(--ms-motion-stagger) * 2); }
+.ms-stagger > :nth-child(4) { animation-delay: calc(var(--ms-motion-stagger) * 3); }
+.ms-stagger > :nth-child(5) { animation-delay: calc(var(--ms-motion-stagger) * 4); }
+.ms-stagger > :nth-child(6) { animation-delay: calc(var(--ms-motion-stagger) * 5); }
+.ms-stagger > :nth-child(7) { animation-delay: calc(var(--ms-motion-stagger) * 6); }
+.ms-stagger > :nth-child(8) { animation-delay: calc(var(--ms-motion-stagger) * 7); }
+.ms-stagger > :nth-child(9) { animation-delay: calc(var(--ms-motion-stagger) * 8); }
+.ms-stagger > :nth-child(n + 10) { animation-delay: calc(var(--ms-motion-stagger) * 9); }
+
+/* الرسوم: الأعمدة تكبر من البداية 600ms بتتابع 40ms (--i يمرره المكوّن) */
+.ms-bar-grow {
+  transform-origin: right;
+  animation: ms-grow-x 600ms var(--ms-ease-decelerate) both;
+  animation-delay: calc(min(var(--i, 0), 9) * 40ms);
+}
+[dir="ltr"] .ms-bar-grow { transform-origin: left; }
+
+/* طلب جديد عند التاجر: وميض برتقالي فاتح كل 2400ms ونقطة نابضة حتى القبول أو الرفض */
+.ms-new-order {
+  animation: ms-flash 2400ms var(--ms-ease-standard) infinite;
+}
+.ms-pulse-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: var(--ms-brand);
+  animation: ms-pulse-dot var(--ms-motion-pulse) var(--ms-ease-standard) infinite;
+}
+
+/* الضغط: scale 0.97 في 100ms، والرجوع spring 240ms */
+.ms-press {
+  transition:
+    transform var(--ms-motion-base) var(--ms-ease-spring),
+    translate var(--ms-motion-fast) var(--ms-ease-standard),
+    background-color var(--ms-motion-fast) var(--ms-ease-standard),
+    box-shadow var(--ms-motion-fast) var(--ms-ease-standard);
+}
+.ms-press:active {
+  transform: scale(0.97);
+  transition-duration: var(--ms-motion-instant);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-screen-enter,
+  .ms-stagger > *,
+  .ms-bar-grow {
+    animation: ms-fade 120ms linear both;
+    animation-delay: 0s;
+    transform: none;
+  }
+  .ms-new-order,
+  .ms-pulse-dot {
+    animation: none;
+  }
+  .ms-new-order { background-color: var(--ms-brand-soft); }
+  .ms-press,
+  .ms-press:active {
+    transform: none;
+    translate: none;
+    transition: none;
+  }
+}

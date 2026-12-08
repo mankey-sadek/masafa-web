@@ -147,7 +147,7 @@ export function DriversView() {
       ) : q.data.items.length === 0 ? (
         <Card><EmptyState title={t("common.empty")} /></Card>
       ) : (
-        <div className="flex flex-col gap-3">{q.data.items.map((d) => <DriverCard key={d.id} d={d} />)}</div>
+        <div className="ms-stagger flex flex-col gap-3">{q.data.items.map((d) => <DriverCard key={d.id} d={d} />)}</div>
       )}
       <nav className="flex items-center justify-between text-label text-muted" aria-label="pagination">
         <span>{t("common.page", { page: stack.length })}</span>
