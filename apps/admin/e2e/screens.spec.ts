@@ -42,6 +42,20 @@ test("reports render store and driver tables", async ({ page }) => {
   await page.goto("/reports");
   await expect(page.getByRole("heading", { name: "أداء المتاجر" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "أداء المناديب" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "مشويات أبو علي" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "محمود سامي" })).toBeVisible();
+  await expect(page.getByText("قيد البناء")).toHaveCount(0);
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "تصدير المتاجر (Excel)" }).click();
+  expect((await download).suggestedFilename()).toMatch(/^stores-/);
+});
+
+test("settings shows the delivery commission and links", async ({ page }) => {
+  await page.goto("/settings");
+  await expect(page.getByRole("heading", { name: "إعدادات المنصة" })).toBeVisible();
+  await expect(page.getByText("نسبة المنصة من رسوم التوصيل")).toBeVisible();
+  await expect(page.getByRole("link", { name: /التسعير/ }).last()).toBeVisible();
+  await expect(page.getByText("قيد البناء")).toHaveCount(0);
 });
 
 test("zones: invalid GeoJSON is rejected", async ({ page }) => {

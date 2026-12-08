@@ -168,7 +168,14 @@
       "deliveryFees": "Delivery fees",
       "cash": "Cash collected",
       "avgJob": "Avg. job (min)",
-      "exportsSoon": "Excel export is still being built on the server"
+      "exporting": "Preparing…",
+      "exportFailed": "Export failed, try again",
+      "export": {
+        "ORDERS": "Export orders (Excel)",
+        "SETTLEMENTS": "Export settlements (Excel)",
+        "STORES": "Export stores (Excel)",
+        "DRIVERS": "Export drivers (Excel)"
+      }
     },
     "zones": {
       "name": "Zone",
@@ -451,6 +458,21 @@
       "send": "Send",
       "replyHint": "The user gets a push notification; your name isn't shown.",
       "closedHint": "The ticket is closed. Reopen it to reply."
+    },
+    "settings": {
+      "platform": "Platform settings",
+      "account": "Your account",
+      "role": "Role",
+      "language": "Language",
+      "environment": "Environment",
+      "live": "Live data",
+      "elsewhere": "Settings in other sections",
+      "hint": {
+        "pricing": "Ride fares and parcel rates",
+        "zones": "Service zones and delivery fees",
+        "roles": "Admin team and permissions",
+        "marketing": "Campaigns and notification templates"
+      }
     }
   },
   "merchant": {
@@ -612,6 +634,9 @@
       "toastUnavailable": "“{name}” is unavailable now",
       "toastHidden": "Category “{name}” hidden",
       "toastShown": "Category “{name}” shown"
+    },
+    "switcher": {
+      "label": "Store"
     }
   },
   "orders": {

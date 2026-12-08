@@ -15,7 +15,7 @@ import { Settlements } from "./settlements";
 const MAX_BPS = 5000;
 
 /** نسبة المنصة من رسوم التوصيل (تسري على ما يُسلَّم بعد التغيير). */
-function DeliveryCommission() {
+export function DeliveryCommission() {
   const t = useTranslations();
   const { api, mock } = useApi();
   const qc = useQueryClient();
