@@ -18,7 +18,20 @@
     "page": "Page {page}",
     "all": "All",
     "mockMode": "Sample data mode",
-    "refresh": "Refresh"
+    "refresh": "Refresh",
+    "from": "From",
+    "to": "To",
+    "apply": "Apply",
+    "add": "Add",
+    "edit": "Edit",
+    "saved": "Saved",
+    "active": "Active",
+    "inactive": "Off",
+    "yes": "Yes",
+    "no": "No",
+    "egp": "EGP",
+    "percent": "%",
+    "notAvailable": "Not available yet"
   },
   "auth": {
     "title": "Sign in",
@@ -63,7 +76,125 @@
       "activeDrivers": "Drivers online",
       "revenueToday": "Revenue today",
       "avgDelivery": "Avg. delivery time",
-      "sample": "Sample figures until the reporting service is ready"
+      "sample": "Sample figures until the reporting service is ready",
+      "service": {
+        "orders": "Orders",
+        "rides": "Rides",
+        "parcels": "Parcels"
+      },
+      "count": "Count",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "cancellationRate": "Cancellation rate",
+      "gmv": "GMV",
+      "commission": "Commission",
+      "avgMinutes": "Avg. duration (min)",
+      "activeDriversNow": "Drivers on a job now",
+      "daily": "Daily activity"
+    },
+    "pricing": {
+      "rides": "Ride pricing",
+      "ridesHint": "Rules are never edited: a new rule for the same zone and vehicle ends the previous one from its start date.",
+      "parcels": "Parcel rates",
+      "parcelsHint": "Fee = max(minimum, base + per km × distance).",
+      "zone": "Zone",
+      "vehicle": "Vehicle",
+      "baseFare": "Base fare",
+      "perKm": "Per km",
+      "perMinute": "Per minute",
+      "minimumFare": "Minimum fare",
+      "bookingFee": "Booking fee",
+      "cancellationFee": "Cancellation fee after arrival",
+      "commission": "Platform commission",
+      "surge": "Surge multiplier",
+      "validFrom": "Starts",
+      "validTo": "Ends",
+      "newRule": "New fare rule",
+      "baseFee": "Base fee",
+      "minimumFee": "Minimum fee",
+      "noZones": "No zones yet. Draw a zone first on the Zones page."
+    },
+    "marketing": {
+      "campaigns": "Push campaigns",
+      "newCampaign": "New campaign",
+      "title": "Title",
+      "body": "Message",
+      "audience": "Audience",
+      "scheduledAt": "Send at (optional)",
+      "sendNow": "Send",
+      "schedule": "Schedule",
+      "sent": "Sent",
+      "scheduled": "Scheduled",
+      "recipients": "Recipients",
+      "templates": "Notification templates",
+      "templatesHint": "Variables: '{number}' order number, '{amount}' amount, '{minutes}' minutes.",
+      "key": "Template",
+      "titleAr": "Arabic title",
+      "titleEn": "English title",
+      "bodyAr": "Arabic text",
+      "bodyEn": "English text",
+      "pushNote": "Push delivery needs Firebase to be connected. Until then messages only appear in the in-app inbox."
+    },
+    "reports": {
+      "stores": "Store performance",
+      "drivers": "Driver performance",
+      "store": "Store",
+      "driver": "Driver",
+      "orders": "Orders",
+      "completed": "Completed",
+      "cancellationRate": "Cancellation rate",
+      "sales": "Sales",
+      "discounts": "Discounts",
+      "commission": "Commission",
+      "net": "Net",
+      "avgPrep": "Avg. prep (min)",
+      "trips": "Jobs",
+      "rides": "Rides",
+      "parcels": "Parcels",
+      "cancelledAfter": "Cancelled after assignment",
+      "gmv": "GMV",
+      "deliveryFees": "Delivery fees",
+      "cash": "Cash collected",
+      "avgJob": "Avg. job (min)",
+      "exportsSoon": "Excel export is still being built on the server"
+    },
+    "zones": {
+      "name": "Zone",
+      "nameAr": "Arabic name",
+      "nameEn": "English name",
+      "deliveryBaseFee": "Base delivery fee",
+      "deliveryPerKm": "Fee per km",
+      "boundary": "Boundary (GeoJSON)",
+      "boundaryHint": "Draw the zone on geojson.io and paste the Polygon or MultiPolygon here. In-dashboard map drawing comes once a Google Maps key is set.",
+      "invalidJson": "Invalid GeoJSON: must be a Polygon or MultiPolygon",
+      "newZone": "New zone",
+      "editZone": "Edit zone",
+      "overlap": "Invalid boundary or overlaps another zone"
+    },
+    "merchants": {
+      "newStore": "Add a store",
+      "newStoreHint": "The store is linked to its owner's mobile number; they sign into the merchant dashboard with that number and an OTP.",
+      "ownerPhone": "Owner mobile",
+      "nameAr": "Store name (Arabic)",
+      "nameEn": "Store name (English)",
+      "type": "Type",
+      "phone": "Store phone",
+      "lat": "Latitude",
+      "lng": "Longitude",
+      "address": "Address",
+      "commission": "Commission",
+      "created": "Store created",
+      "storeId": "Store ID",
+      "commissionTitle": "Change a store's commission",
+      "commissionHint": "Applies to new orders only.",
+      "types": {
+        "RESTAURANT": "Restaurant",
+        "GROCERY": "Grocery",
+        "PHARMACY": "Pharmacy",
+        "CAFE": "Café",
+        "OTHER": "Other"
+      },
+      "outsideZones": "Store location is outside every zone"
     }
   },
   "merchant": {
@@ -89,6 +220,18 @@
       "rejectReason": "Reject reason",
       "noStore": "No store is linked to this account",
       "assigned": "Driver on the way"
+    },
+    "reports": {
+      "summary": "Sales summary",
+      "orders": "Orders",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "sales": "Sales",
+      "commission": "Platform commission",
+      "net": "Net payable",
+      "avgPrep": "Avg. prep time",
+      "daily": "Daily sales",
+      "minutes": "{n} min"
     }
   },
   "orders": {
@@ -128,5 +271,20 @@
     "searchNumber": "Search by order number",
     "from": "From",
     "to": "To"
+  },
+  "vehicle": {
+    "ECONOMY_CAR": "Economy car",
+    "PREMIUM_CAR": "Premium car",
+    "MOTORCYCLE": "Motorcycle"
+  },
+  "parcelSize": {
+    "SMALL": "Small",
+    "MEDIUM": "Medium",
+    "LARGE": "Large"
+  },
+  "appKind": {
+    "CUSTOMER": "Customer app",
+    "DRIVER": "Driver app",
+    "MERCHANT": "Merchant dashboard"
   }
 }

@@ -1,6 +1,20 @@
-import type { OrderStatus } from "./schema";
+import type { FareRuleInput, OrderStatus } from "./schema";
 
-export type { Me, OrderStatus, Paths, TokenPair } from "./schema";
+export type {
+  Campaign,
+  DayPoint,
+  DriverReport,
+  FareRuleInput,
+  Me,
+  OrderStatus,
+  Paths,
+  ServiceKpi,
+  StoreInput,
+  StoreReport,
+  Template,
+  TokenPair,
+  ZoneInput,
+} from "./schema";
 
 export const ORDER_STATUSES = [
   "AWAITING_PAYMENT",
@@ -64,4 +78,34 @@ export interface ApiErrorBody {
   code: string;
   message: string;
   details?: Record<string, unknown>;
+}
+
+export type VehicleType = "ECONOMY_CAR" | "PREMIUM_CAR" | "MOTORCYCLE";
+export type ParcelSize = "SMALL" | "MEDIUM" | "LARGE";
+
+/** قاعدة تسعير مشوار كما ترجعها GET /admin/fare-rules */
+export interface FareRule extends Required<Omit<FareRuleInput, "validFrom">> {
+  id: string;
+  validFrom: string;
+  validTo: string | null;
+}
+
+/** سعر حجم طرد كما ترجعه GET /admin/parcel-rates */
+export interface ParcelRate {
+  size: ParcelSize;
+  baseFee: number;
+  perKm: number;
+  minimumFee: number;
+  updatedAt: string;
+}
+
+/** منطقة كما ترجعها GET /admin/zones */
+export interface ZoneSummary {
+  id: string;
+  nameAr: string;
+  nameEn: string;
+  isActive?: boolean;
+  deliveryBaseFee?: number;
+  deliveryPerKm?: number;
+  boundary?: { type: string; coordinates: unknown };
 }
