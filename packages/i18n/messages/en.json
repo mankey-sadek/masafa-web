@@ -276,6 +276,22 @@
       "avgPrep": "Avg. prep time",
       "daily": "Daily sales",
       "minutes": "{n} min"
+    },
+    "statement": {
+      "balance": "Store balance due",
+      "hint": "Every movement on the store wallet: order earnings after commission, refunds and payouts.",
+      "time": "Time",
+      "type": "Movement",
+      "amount": "Amount",
+      "balanceAfter": "Balance after",
+      "kind": {
+        "ORDER_SETTLEMENT": "Order earnings",
+        "REFUND": "Refund",
+        "WALLET_PAYMENT": "Wallet payment",
+        "WALLET_PAYMENT_REVERSAL": "Wallet payment reversal",
+        "CARD_PAYMENT": "Card payment",
+        "PAYOUT": "Payout"
+      }
     }
   },
   "orders": {
