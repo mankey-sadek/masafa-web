@@ -50,11 +50,24 @@ test("reports render store and driver tables", async ({ page }) => {
   expect((await download).suggestedFilename()).toMatch(/^stores-/);
 });
 
-test("settings shows the delivery commission and links", async ({ page }) => {
+test("settings: edit a platform setting, see fixed rules, undo", async ({ page }) => {
   await page.goto("/settings");
-  await expect(page.getByRole("heading", { name: "إعدادات المنصة" })).toBeVisible();
-  await expect(page.getByText("نسبة المنصة من رسوم التوصيل")).toBeVisible();
-  await expect(page.getByRole("link", { name: /التسعير/ }).last()).toBeVisible();
+  const finance = page.getByRole("region", { name: "المالية" });
+  const field = finance.getByLabel("نسبة المنصة من رسوم التوصيل (٪)");
+  await expect(field).toHaveValue("10");
+  await field.fill("80");
+  await finance.getByRole("form", { name: "نسبة المنصة من رسوم التوصيل" }).getByRole("button", { name: "حفظ" }).click();
+  await expect(finance.getByText(/القيمة لازم تكون بين/)).toBeVisible();
+  await field.fill("12.5");
+  await finance.getByRole("form", { name: "نسبة المنصة من رسوم التوصيل" }).getByRole("button", { name: "حفظ" }).click();
+  await expect(page.getByText("تم حفظ «نسبة المنصة من رسوم التوصيل»")).toBeVisible();
+  await expect(finance.getByText(/الافتراضي/)).toBeVisible();
+  await page.getByRole("button", { name: "تراجع" }).click();
+  await expect(field).toHaveValue("10");
+  const dispatch = page.getByRole("region", { name: "الإسناد (ثابت)" });
+  await expect(dispatch.getByText("٦٠ ثانية")).toBeVisible();
+  await expect(dispatch.getByText("ثابت", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "المناطق ورسوم التوصيل" })).toBeVisible();
   await expect(page.getByText("قيد البناء")).toHaveCount(0);
 });
 

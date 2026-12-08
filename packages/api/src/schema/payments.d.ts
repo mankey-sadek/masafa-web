@@ -577,6 +577,163 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * (إدارة/دعم) كل إعدادات المنصة لصفحة الإعدادات
+         * @description كل إعداد فيه key, group (FINANCE|DRIVERS|SUPPORT|LEGAL|DISPATCH|ORDERS|ACCOUNTS), type (int|text|list), labelAr, value, default, editable, وحسب النوع unit (bps|piasters|seconds|minutes|days|meters), min/max, hint, owner. editable=false = قاعدة ثابتة في النظام تتعرض للقراءة بس. managedElsewhere فيه مسارات الإعدادات اللي ليها شاشاتها (المناطق ورسوم التوصيل، تسعير المشاوير ورسوم الإلغاء، أسعار الطرود، عمولة المتجر، قوالب الإشعارات).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            settings?: components["schemas"]["PlatformSetting"][];
+                            managedElsewhere?: {
+                                [key: string]: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/settings/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * (إدارة) تعديل إعداد
+         * @description DELIVERY_COMMISSION_BPS (0-5000)، DRIVER_CASH_DEBT_LIMIT بالقروش (تغييره يوقف أو يرجّع مهام الكاش للمناديب فورًا)، PAYOUT_MIN_AMOUNT بالقروش، SUPPORT_PHONE، SUPPORT_WHATSAPP (+20…)، SUPPORT_EMAIL، TERMS_URL وPRIVACY_URL (https). القيمة '' تمسح النص. 400 INVALID_SETTING_VALUE، 404 SETTING_NOT_FOUND، 409 SETTING_NOT_EDITABLE.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        value: number | string;
+                    };
+                };
+            };
+            responses: {
+                /** @description الإعداد بعد التعديل */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PlatformSetting"];
+                    };
+                };
+                /** @description INVALID_SETTING_VALUE */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Forbidden"];
+                /** @description SETTING_NOT_EDITABLE */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app-config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * إعدادات عامة للتطبيقات (من غير تسجيل دخول)
+         * @description بيانات التواصل مع الدعم وروابط الشروط والخصوصية. القيم غير المضبوطة null. كاش 5 دقايق.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            support?: {
+                                phone?: string | null;
+                                whatsapp?: string | null;
+                                email?: string | null;
+                            };
+                            legal?: {
+                                termsUrl?: string | null;
+                                privacyUrl?: string | null;
+                            };
+                            ratingWindowDays?: number;
+                            accountDeletionGraceDays?: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/wallets/drivers/{driverId}/cash-remittance": {
         parameters: {
             query?: never;
@@ -745,6 +902,27 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        PlatformSetting: {
+            key?: string;
+            /** @enum {string} */
+            group?: "FINANCE" | "DRIVERS" | "SUPPORT" | "LEGAL" | "DISPATCH" | "ORDERS" | "ACCOUNTS";
+            /** @enum {string} */
+            type?: "int" | "text" | "list";
+            labelAr?: string;
+            value?: number | string | number[];
+            default?: number | string | number[];
+            editable?: boolean;
+            unit?: string;
+            min?: number;
+            max?: number;
+            hint?: string;
+            /** @description الخدمة اللي فيها القاعدة الثابتة */
+            owner?: string;
+            /** Format: date-time */
+            updatedAt?: string | null;
+            /** Format: uuid */
+            updatedBy?: string | null;
+        };
         Payment: {
             /** Format: uuid */
             id?: string;

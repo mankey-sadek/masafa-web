@@ -218,6 +218,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rides/{rideId}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rideId: components["parameters"]["RideId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * (عميل) تقييم السائق بعد انتهاء المشوار
+         * @description مرة واحدة خلال 7 أيام من الانتهاء. 409 بكود NOT_FINISHED أو ALREADY_RATED أو RATING_WINDOW_CLOSED. الرد هو المشوار بعد التقييم وفيه rating { driverRating, comment, ratedAt }، وrating=null يعني لسه ما اتقيّمش (اعرض شاشة التقييم).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    rideId: components["parameters"]["RideId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        driverRating: number;
+                        comment?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                409: components["responses"]["Conflict"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rides/{rideId}/destination": {
         parameters: {
             query?: never;
@@ -505,12 +554,16 @@ export interface components {
             estimatedFare?: components["schemas"]["Money"];
             finalFare?: components["schemas"]["Money"];
             cancellationFee?: components["schemas"]["Money"];
+            /** @description null قبل الإسناد. البطاقة بتتجاب من users أول ما حد يقرا المشوار بعد الإسناد، ولو users مش متاح الحقول تفضل null وتتملى في القراءة الجاية */
             driver?: {
                 id?: string;
-                name?: string;
-                rating?: number;
-                vehicle?: string;
-                plateNumber?: string;
+                name?: string | null;
+                phone?: string | null;
+                rating?: number | null;
+                /** @example Toyota Corolla أبيض */
+                vehicle?: string | null;
+                vehicleColor?: string | null;
+                plateNumber?: string | null;
             } | null;
             trackingChannel?: string;
         };

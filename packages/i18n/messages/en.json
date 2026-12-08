@@ -175,7 +175,9 @@
         "SETTLEMENTS": "Export settlements (Excel)",
         "STORES": "Export stores (Excel)",
         "DRIVERS": "Export drivers (Excel)"
-      }
+      },
+      "cancelledByDriver": "Cancelled by driver",
+      "cancelledByCustomer": "Cancelled by customer"
     },
     "zones": {
       "name": "Zone",
@@ -460,18 +462,41 @@
       "closedHint": "The ticket is closed. Reopen it to reply."
     },
     "settings": {
-      "platform": "Platform settings",
       "account": "Your account",
       "role": "Role",
       "language": "Language",
       "environment": "Environment",
       "live": "Live data",
       "elsewhere": "Settings in other sections",
-      "hint": {
-        "pricing": "Ride fares and parcel rates",
-        "zones": "Service zones and delivery fees",
-        "roles": "Admin team and permissions",
-        "marketing": "Campaigns and notification templates"
+      "readOnly": "Your role is read-only; admins can edit.",
+      "fixed": "Fixed",
+      "default": "Default: {value}",
+      "saved": "Saved “{label}”",
+      "invalid": "Invalid value",
+      "notEditable": "This setting can't be edited",
+      "range": "Value must be between {min} and {max}",
+      "pounds": "EGP",
+      "group": {
+        "FINANCE": "Finance",
+        "DRIVERS": "Drivers",
+        "SUPPORT": "Support contacts",
+        "LEGAL": "Terms & privacy",
+        "DISPATCH": "Dispatch (fixed)",
+        "ORDERS": "Orders (fixed)",
+        "ACCOUNTS": "Accounts (fixed)"
+      },
+      "unit": {
+        "seconds": "{n} s",
+        "minutes": "{n} min",
+        "days": "{n} days",
+        "meters": "{n} m"
+      },
+      "managed": {
+        "zonesAndDeliveryFees": "Zones and delivery fees",
+        "fareRulesAndRideCancelFee": "Ride fares and cancel fee",
+        "parcelRates": "Parcel rates",
+        "storeCommission": "Per-store commission",
+        "notificationTemplates": "Notification templates"
       }
     }
   },

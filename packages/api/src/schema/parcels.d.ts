@@ -216,6 +216,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/parcels/{parcelId}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                parcelId: components["parameters"]["ParcelId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * (المرسل) تقييم المندوب بعد التسليم
+         * @description مرة واحدة خلال 7 أيام من الانتهاء. 409 بكود NOT_FINISHED أو ALREADY_RATED أو RATING_WINDOW_CLOSED. الرد هو الطرد بعد التقييم وفيه rating { driverRating, comment, ratedAt }، وrating=null يعني لسه ما اتقيّمش (اعرض شاشة التقييم).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    parcelId: components["parameters"]["ParcelId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        driverRating: number;
+                        comment?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                409: components["responses"]["Conflict"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/parcels/{parcelId}/resend-code": {
         parameters: {
             query?: never;

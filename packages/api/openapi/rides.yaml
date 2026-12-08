@@ -47,6 +47,13 @@ paths:
       summary: إلغاء. مجاني قبل وصول السائق، ورسوم ثابتة بعد DRIVER_ARRIVED. الرد يحتوي cancellationFee
       requestBody: { content: { application/json: { schema: { type: object, properties: { reason: { type: string } } } } } }
       responses: { '200': { description: OK }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
+  /rides/{rideId}/rating:
+    parameters: [{ $ref: '#/components/parameters/RideId' }]
+    post:
+      summary: (عميل) تقييم السائق بعد انتهاء المشوار
+      description: "مرة واحدة خلال 7 أيام من الانتهاء. 409 بكود NOT_FINISHED أو ALREADY_RATED أو RATING_WINDOW_CLOSED. الرد هو المشوار بعد التقييم وفيه rating { driverRating, comment, ratedAt }، وrating=null يعني لسه ما اتقيّمش (اعرض شاشة التقييم)."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [driverRating], properties: { driverRating: { type: integer, minimum: 1, maximum: 5 }, comment: { type: string, maxLength: 500 } } } } } }
+      responses: { '201': { description: Created }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
   /rides/{rideId}/destination:
     parameters: [{ $ref: '#/components/parameters/RideId' }]
     put:
@@ -101,7 +108,7 @@ components:
         estimatedFare: { $ref: './_common.yaml#/components/schemas/Money' }
         finalFare: { $ref: './_common.yaml#/components/schemas/Money' }
         cancellationFee: { $ref: './_common.yaml#/components/schemas/Money' }
-        driver: { type: object, nullable: true, properties: { id: { type: string }, name: { type: string }, rating: { type: number }, vehicle: { type: string }, plateNumber: { type: string } } }
+        driver: { type: object, nullable: true, description: "null قبل الإسناد. البطاقة بتتجاب من users أول ما حد يقرا المشوار بعد الإسناد، ولو users مش متاح الحقول تفضل null وتتملى في القراءة الجاية", properties: { id: { type: string }, name: { type: string, nullable: true }, phone: { type: string, nullable: true }, rating: { type: number, nullable: true }, vehicle: { type: string, nullable: true, example: Toyota Corolla أبيض }, vehicleColor: { type: string, nullable: true }, plateNumber: { type: string, nullable: true } } }
         trackingChannel: { type: string }
     FareRule:
       type: object

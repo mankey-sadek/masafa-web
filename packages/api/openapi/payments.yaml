@@ -88,6 +88,44 @@ paths:
       security: [{ bearer: [] }]
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [bps], properties: { bps: { type: integer, minimum: 0, maximum: 5000, example: 1000 } } } } } }
       responses: { '200': { description: OK }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' } }
+  /admin/settings:
+    get:
+      summary: (إدارة/دعم) كل إعدادات المنصة لصفحة الإعدادات
+      description: "كل إعداد فيه key, group (FINANCE|DRIVERS|SUPPORT|LEGAL|DISPATCH|ORDERS|ACCOUNTS), type (int|text|list), labelAr, value, default, editable, وحسب النوع unit (bps|piasters|seconds|minutes|days|meters), min/max, hint, owner. editable=false = قاعدة ثابتة في النظام تتعرض للقراءة بس. managedElsewhere فيه مسارات الإعدادات اللي ليها شاشاتها (المناطق ورسوم التوصيل، تسعير المشاوير ورسوم الإلغاء، أسعار الطرود، عمولة المتجر، قوالب الإشعارات)."
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  settings: { type: array, items: { $ref: '#/components/schemas/PlatformSetting' } }
+                  managedElsewhere: { type: object, additionalProperties: { type: string } }
+  /admin/settings/{key}:
+    put:
+      summary: (إدارة) تعديل إعداد
+      description: "DELIVERY_COMMISSION_BPS (0-5000)، DRIVER_CASH_DEBT_LIMIT بالقروش (تغييره يوقف أو يرجّع مهام الكاش للمناديب فورًا)، PAYOUT_MIN_AMOUNT بالقروش، SUPPORT_PHONE، SUPPORT_WHATSAPP (+20…)، SUPPORT_EMAIL، TERMS_URL وPRIVACY_URL (https). القيمة '' تمسح النص. 400 INVALID_SETTING_VALUE، 404 SETTING_NOT_FOUND، 409 SETTING_NOT_EDITABLE."
+      parameters: [{ name: key, in: path, required: true, schema: { type: string, example: SUPPORT_WHATSAPP } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [value], properties: { value: { oneOf: [{ type: integer }, { type: string }] } } } } } }
+      responses: { '200': { description: الإعداد بعد التعديل, content: { application/json: { schema: { $ref: '#/components/schemas/PlatformSetting' } } } }, '400': { description: INVALID_SETTING_VALUE }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' }, '409': { description: SETTING_NOT_EDITABLE } }
+  /app-config:
+    get:
+      summary: إعدادات عامة للتطبيقات (من غير تسجيل دخول)
+      description: "بيانات التواصل مع الدعم وروابط الشروط والخصوصية. القيم غير المضبوطة null. كاش 5 دقايق."
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  support: { type: object, properties: { phone: { type: string, nullable: true }, whatsapp: { type: string, nullable: true }, email: { type: string, nullable: true } } }
+                  legal: { type: object, properties: { termsUrl: { type: string, nullable: true }, privacyUrl: { type: string, nullable: true } } }
+                  ratingWindowDays: { type: integer }
+                  accountDeletionGraceDays: { type: integer }
   /admin/wallets/drivers/{driverId}/cash-remittance:
     post:
       summary: (إدارة) تسجيل توريد نقدية من المندوب (يخفض مديونيته)
@@ -124,6 +162,23 @@ components:
   securitySchemes:
     bearer: { type: http, scheme: bearer, bearerFormat: JWT }
   schemas:
+    PlatformSetting:
+      type: object
+      properties:
+        key: { type: string }
+        group: { type: string, enum: [FINANCE, DRIVERS, SUPPORT, LEGAL, DISPATCH, ORDERS, ACCOUNTS] }
+        type: { type: string, enum: [int, text, list] }
+        labelAr: { type: string }
+        value: { oneOf: [{ type: integer }, { type: string }, { type: array, items: { type: integer } }] }
+        default: { oneOf: [{ type: integer }, { type: string }, { type: array, items: { type: integer } }] }
+        editable: { type: boolean }
+        unit: { type: string }
+        min: { type: integer }
+        max: { type: integer }
+        hint: { type: string }
+        owner: { type: string, description: الخدمة اللي فيها القاعدة الثابتة }
+        updatedAt: { type: string, format: date-time, nullable: true }
+        updatedBy: { type: string, format: uuid, nullable: true }
     Payment:
       type: object
       properties:

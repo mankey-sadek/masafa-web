@@ -71,7 +71,7 @@ export const adminMocks = {
   async drivers(): Promise<CursorPage<DriverReport>> {
     await wait();
     return {
-      items: [{ driverId: "driver-1", trips: 64, orders: 40, rides: 18, parcels: 6, cancelledAfterAssignment: 2, gmv: 920_000, deliveryFees: 118_000, cashCollected: 410_000, avgJobMinutes: 24 }],
+      items: [{ driverId: "driver-1", trips: 64, orders: 40, rides: 18, parcels: 6, cancelledAfterAssignment: 2, cancelledByDriver: 1, cancelledByCustomer: 1, gmv: 920_000, deliveryFees: 118_000, cashCollected: 410_000, avgJobMinutes: 24 }],
       nextCursor: null,
     };
   },

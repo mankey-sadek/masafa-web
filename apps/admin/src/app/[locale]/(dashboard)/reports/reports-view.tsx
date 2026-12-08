@@ -93,6 +93,8 @@ export function ReportsView() {
     { id: "rides", header: t("admin.reports.rides"), cell: ({ row }) => num(row.original.rides) },
     { id: "parcels", header: t("admin.reports.parcels"), cell: ({ row }) => num(row.original.parcels) },
     { id: "cancelled", header: t("admin.reports.cancelledAfter"), cell: ({ row }) => num(row.original.cancelledAfterAssignment) },
+    { id: "byDriver", header: t("admin.reports.cancelledByDriver"), cell: ({ row }) => num(row.original.cancelledByDriver) },
+    { id: "byCustomer", header: t("admin.reports.cancelledByCustomer"), cell: ({ row }) => num(row.original.cancelledByCustomer) },
     { id: "gmv", header: t("admin.reports.gmv"), cell: ({ row }) => money(row.original.gmv) },
     { id: "fees", header: t("admin.reports.deliveryFees"), cell: ({ row }) => money(row.original.deliveryFees) },
     { id: "cash", header: t("admin.reports.cash"), cell: ({ row }) => money(row.original.cashCollected) },
