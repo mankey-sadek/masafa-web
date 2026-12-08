@@ -793,7 +793,10 @@
         "4": "الخميس",
         "5": "الجمعة",
         "6": "السبت"
-      }
+      },
+      "etaPromise": "وعد التوصيل (دقيقة)",
+      "etaPromiseHint": "فاضي = بدون وعد",
+      "etaRange": "وعد التوصيل من ٥ إلى ١٨٠ دقيقة"
     },
     "menu": {
       "products": "الأصناف ({n})",
@@ -833,7 +836,27 @@
       "toastAvailable": "«{name}» متوفر الآن",
       "toastUnavailable": "«{name}» غير متوفر الآن",
       "toastHidden": "تم إخفاء قسم «{name}»",
-      "toastShown": "تم إظهار قسم «{name}»"
+      "toastShown": "تم إظهار قسم «{name}»",
+      "salePrice": "سعر العرض",
+      "salePriceHint": "فاضي = بدون عرض",
+      "saleEndsAt": "ينتهي العرض (اختياري)",
+      "salePriceInvalid": "سعر العرض لازم يكون أقل من السعر الأصلي",
+      "saleEndsPast": "تاريخ انتهاء العرض لازم يكون في المستقبل",
+      "onSale": "عرض",
+      "unit": "الوحدة (للبقالة)",
+      "noUnit": "بدون",
+      "unitAmount": "الكمية في العبوة",
+      "unitAmountInvalid": "الكمية رقم صحيح أكبر من صفر",
+      "units": {
+        "PIECE": "قطعة",
+        "KG": "كيلو",
+        "G": "جرام",
+        "L": "لتر",
+        "ML": "مللي",
+        "PACK": "عبوة"
+      },
+      "categoryImage": "صورة القسم",
+      "removeImage": "إزالة الصورة"
     },
     "switcher": {
       "label": "المتجر",
