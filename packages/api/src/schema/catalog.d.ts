@@ -208,7 +208,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** (تاجر) تعديل بيانات المتجر أو الإغلاق المؤقت */
+        /**
+         * (تاجر) تعديل بيانات المتجر أو الإغلاق المؤقت
+         * @description status يقبل ACTIVE/PAUSED بس، ولمتجر منشور (مسودة أو مقفول = 409 STORE_NOT_PUBLISHED). logoKey/coverKey من uploads/image-url.
+         */
         patch: {
             parameters: {
                 query?: never;
@@ -224,6 +227,10 @@ export interface paths {
                         isOpenOverride?: boolean | null;
                         avgPrepMinutes?: number;
                         minOrderAmount?: components["schemas"]["Money"];
+                        logoKey?: string;
+                        coverKey?: string;
+                        /** @enum {string} */
+                        status?: "ACTIVE" | "PAUSED";
                     };
                 };
             };
@@ -236,6 +243,13 @@ export interface paths {
                     content?: never;
                 };
                 403: components["responses"]["Forbidden"];
+                /** @description STORE_NOT_PUBLISHED */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
             };
         };
         trace?: never;
@@ -368,6 +382,96 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/merchant/stores/{storeId}/categories/{categoryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreId"];
+                categoryId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * (تاجر) حذف القسم
+         * @description أصناف القسم ما بتتمسحش، بتظهر تحت أخرى لحد ما تتنقل لقسم تاني.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    storeId: components["parameters"]["StoreId"];
+                    categoryId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description تم */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description CATEGORY_NOT_FOUND */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /**
+         * (تاجر) تعديل اسم القسم أو ترتيبه أو إخفاؤه
+         * @description isActive=false يخفي القسم وأصنافه من منيو العميل، والأصناف تفضل موجودة.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    storeId: components["parameters"]["StoreId"];
+                    categoryId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        nameAr?: string;
+                        nameEn?: string;
+                        sortOrder?: number;
+                        isActive?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description { id, storeId, nameAr, nameEn, sortOrder, isActive } */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description CATEGORY_NOT_FOUND */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         trace?: never;
     };
     "/merchant/stores/{storeId}/products": {

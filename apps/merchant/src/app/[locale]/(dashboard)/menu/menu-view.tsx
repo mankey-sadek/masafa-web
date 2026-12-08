@@ -50,6 +50,70 @@ function NewCategory({ storeId }: { storeId: string }) {
   );
 }
 
+/** رأس القسم: إعادة تسمية، إخفاء/إظهار، حذف (الأصناف تنتقل لـ«بدون قسم»). */
+function CategoryHeader({ storeId, cat, count }: { storeId: string; cat: Category; count: number }) {
+  const t = useTranslations("merchant.menu");
+  const c = useTranslations("common");
+  const { api, mock } = useApi();
+  const qc = useQueryClient();
+  const [editing, setEditing] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const [v, setV] = useState({ nameAr: cat.nameAr, nameEn: cat.nameEn });
+  const done = () => void qc.invalidateQueries({ queryKey: ["merchant", "menu", storeId] });
+  const path = { storeId, categoryId: cat.id };
+  const patch = useMutation({
+    mutationFn: async (body: { nameAr?: string; nameEn?: string; isActive?: boolean }) =>
+      mock ? catalogMocks.updateCategory(cat.id, body) : unwrap(await api.PATCH("/merchant/stores/{storeId}/categories/{categoryId}", { params: { path }, body })),
+    onSuccess: () => {
+      setEditing(false);
+      done();
+    },
+  });
+  const del = useMutation({
+    mutationFn: async () =>
+      mock ? catalogMocks.deleteCategory(cat.id) : unwrap(await api.DELETE("/merchant/stores/{storeId}/categories/{categoryId}", { params: { path } })),
+    onSuccess: done,
+  });
+  const busy = patch.isPending || del.isPending;
+  const save = (e: FormEvent) => {
+    e.preventDefault();
+    if (v.nameAr.trim() && v.nameEn.trim()) patch.mutate({ nameAr: v.nameAr.trim(), nameEn: v.nameEn.trim() });
+  };
+
+  if (editing)
+    return (
+      <form className="flex flex-wrap items-end gap-2" onSubmit={save} aria-label={t("editCategory")}>
+        <Input label={t("categoryAr")} value={v.nameAr} onChange={(e) => setV((s) => ({ ...s, nameAr: e.target.value }))} />
+        <Input label={t("categoryEn")} dir="ltr" value={v.nameEn} onChange={(e) => setV((s) => ({ ...s, nameEn: e.target.value }))} />
+        <Button type="submit" size="sm" disabled={busy || !v.nameAr.trim() || !v.nameEn.trim()}>{c("save")}</Button>
+        <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>{c("cancel")}</Button>
+      </form>
+    );
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h2 className="flex items-center gap-2 text-h3 font-semibold">
+        {cat.nameAr}
+        {!cat.isActive && <Badge tone="neutral">{t("hiddenCategory")}</Badge>}
+        <Badge tone="neutral">{count}</Badge>
+      </h2>
+      <div className="flex flex-wrap items-center gap-1">
+        <Button size="sm" variant="ghost" disabled={busy} onClick={() => setEditing(true)}>{t("rename")}</Button>
+        <Button size="sm" variant="ghost" disabled={busy} onClick={() => patch.mutate({ isActive: !cat.isActive })}>{cat.isActive ? t("hide") : t("show")}</Button>
+        {confirm ? (
+          <>
+            <span className="text-caption text-muted">{t("deleteCategoryHint")}</span>
+            <Button size="sm" variant="danger" disabled={busy} onClick={() => del.mutate()}>{t("confirmDelete")}</Button>
+            <Button size="sm" variant="ghost" onClick={() => setConfirm(false)}>{c("cancel")}</Button>
+          </>
+        ) : (
+          <Button size="sm" variant="ghost" disabled={busy} onClick={() => setConfirm(true)}>{t("deleteCategory")}</Button>
+        )}
+        {(patch.isError || del.isError) && <span role="alert" className="text-caption text-danger">{c("error")}</span>}
+      </div>
+    </div>
+  );
+}
+
 /** نموذج إضافة/تعديل منتج. مجموعات الإضافات الحالية تُحفظ كما هي (تعديلها من تطبيق لاحق). */
 function ProductForm({ storeId, categories, product, onDone }: { storeId: string; categories: Category[]; product?: Product; onDone: () => void }) {
   const t = useTranslations("merchant.menu");
@@ -229,11 +293,14 @@ export function MenuView({ storeId }: { storeId: string }) {
       ) : (
         groups.map((g) => (
           <Card key={g.cat?.id ?? "none"} className="flex flex-col gap-2">
-            <h2 className="flex items-center gap-2 text-h3 font-semibold">
-              {g.cat ? g.cat.nameAr : t("noCategory")}
-              {g.cat && !g.cat.isActive && <Badge tone="neutral">{t("hiddenCategory")}</Badge>}
-              <Badge tone="neutral">{g.items.length}</Badge>
-            </h2>
+            {g.cat ? (
+              <CategoryHeader storeId={storeId} cat={g.cat} count={g.items.length} />
+            ) : (
+              <h2 className="flex items-center gap-2 text-h3 font-semibold">
+                {t("noCategory")}
+                <Badge tone="neutral">{g.items.length}</Badge>
+              </h2>
+            )}
             {g.items.length === 0 ? (
               <p className="text-label text-muted">{t("emptyCategory")}</p>
             ) : (

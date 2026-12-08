@@ -542,7 +542,13 @@
       "emptyCategory": "No items in this category",
       "hiddenCategory": "Hidden",
       "imageTooBig": "Image is larger than 5 MB",
-      "imageType": "Unsupported image type"
+      "imageType": "Unsupported image type",
+      "rename": "Rename",
+      "hide": "Hide",
+      "show": "Show",
+      "deleteCategory": "Delete category",
+      "deleteCategoryHint": "Items stay and move to “No category”.",
+      "editCategory": "Edit category"
     }
   },
   "orders": {

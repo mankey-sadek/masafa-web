@@ -367,10 +367,497 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/support/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** تذاكر الدعم بتاعتي */
+        get: {
+            parameters: {
+                query?: {
+                    status?: components["schemas"]["TicketStatus"];
+                    app?: "CUSTOMER" | "DRIVER" | "MERCHANT";
+                    cursor?: components["parameters"]["Cursor"];
+                    limit?: components["parameters"]["Limit"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TicketPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * فتح تذكرة دعم (اختياريًا مربوطة بطلب أو مشوار أو طرد)
+         * @description حد أقصى 5 تذاكر مفتوحة لكل حساب، وبعدها 409 TOO_MANY_OPEN_TICKETS.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        app: "CUSTOMER" | "DRIVER" | "MERCHANT";
+                        category: components["schemas"]["TicketCategory"];
+                        subject: string;
+                        /** @description أول رسالة */
+                        body: string;
+                        /** @enum {string} */
+                        jobType?: "order" | "ride" | "parcel";
+                        /** Format: uuid */
+                        jobId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Ticket"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/support/tickets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * التذكرة مع رسائلها
+         * @description للتحديث الدوري ابعت after = معرّف آخر رسالة عندك، فيرجع الجديد بس.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    after?: number;
+                };
+                header?: never;
+                path: {
+                    id: components["parameters"]["TicketId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TicketDetail"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/support/tickets/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** رسالة جديدة في التذكرة (ترجّعها OPEN) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["TicketId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MessageBody"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TicketMessage"];
+                    };
+                };
+                /** @description TICKET_CLOSED */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/support/tickets/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** قفل التذكرة */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["TicketId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Ticket"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/support/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** (دعم/إدارة) طابور التذاكر */
+        get: {
+            parameters: {
+                query?: {
+                    status?: components["schemas"]["TicketStatus"];
+                    category?: components["schemas"]["TicketCategory"];
+                    app?: "CUSTOMER" | "DRIVER" | "MERCHANT";
+                    /** @description me أو معرّف موظف */
+                    assignedTo?: string;
+                    accountId?: string;
+                    /** @description رقم التذكرة أو جزء من العنوان */
+                    q?: string;
+                    cursor?: components["parameters"]["Cursor"];
+                    limit?: components["parameters"]["Limit"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TicketPage"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/support/tickets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** (دعم/إدارة) التذكرة مع رسائلها */
+        get: {
+            parameters: {
+                query?: {
+                    after?: number;
+                };
+                header?: never;
+                path: {
+                    id: components["parameters"]["TicketId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TicketDetail"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/support/tickets/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * (دعم) رد على العميل، يبعتله push ويحوّل الحالة PENDING_USER
+         * @description لو التذكرة مش مسندة لحد بتتسند للي رد.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["TicketId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MessageBody"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TicketMessage"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/support/tickets/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** (دعم) تغيير حالة التذكرة */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["TicketId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "OPEN" | "RESOLVED" | "CLOSED";
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Ticket"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/support/tickets/{id}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** (دعم) إسناد التذكرة لموظف */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["TicketId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description معرّف الموظف أو me */
+                        agentId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Ticket"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * @description PENDING_USER = الدعم رد ومستني العميل
+         * @enum {string}
+         */
+        TicketStatus: "OPEN" | "PENDING_USER" | "RESOLVED" | "CLOSED";
+        /** @enum {string} */
+        TicketCategory: "ORDER" | "RIDE" | "PARCEL" | "PAYMENT" | "ACCOUNT" | "OTHER";
+        MessageBody: {
+            body: string;
+        };
+        Ticket: {
+            /** Format: uuid */
+            id?: string;
+            number?: number;
+            /** Format: uuid */
+            accountId?: string;
+            /** @enum {string} */
+            app?: "CUSTOMER" | "DRIVER" | "MERCHANT";
+            category?: components["schemas"]["TicketCategory"];
+            subject?: string;
+            /** @enum {string|null} */
+            jobType?: "order" | "ride" | "parcel" | null;
+            /** Format: uuid */
+            jobId?: string | null;
+            status?: components["schemas"]["TicketStatus"];
+            /** Format: uuid */
+            assignedTo?: string | null;
+            /** Format: date-time */
+            lastMessageAt?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            resolvedAt?: string | null;
+        };
+        TicketMessage: {
+            id?: number;
+            /** @enum {string} */
+            authorRole?: "USER" | "AGENT";
+            /**
+             * Format: uuid
+             * @description null لرسائل الدعم (اسم الموظف مش بيظهر للعميل)
+             */
+            authorId?: string | null;
+            body?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        TicketDetail: components["schemas"]["Ticket"] & {
+            messages?: components["schemas"]["TicketMessage"][];
+        };
+        TicketPage: {
+            items?: components["schemas"]["Ticket"][];
+            nextCursor?: string | null;
+        };
         Inbox: {
             items: {
                 id: number;
@@ -449,6 +936,7 @@ export interface components {
         };
     };
     parameters: {
+        TicketId: string;
         Cursor: string;
         Limit: number;
     };
