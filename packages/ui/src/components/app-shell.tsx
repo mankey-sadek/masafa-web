@@ -1,5 +1,6 @@
 "use client";
 
+import { Menu } from "lucide-react";
 import { useState, type ComponentType, type ReactNode } from "react";
 import { cn } from "../lib/cn";
 import { Button } from "./button";
@@ -84,7 +85,7 @@ export function AppShell({ title, nav, activeHref, Link, menuLabel, headerEnd, c
       <div className="lg:ps-64">
         <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-surface/90 px-4 backdrop-blur lg:px-8">
           <Button variant="ghost" size="icon" className="lg:hidden" aria-label={menuLabel} aria-expanded={open} onClick={() => setOpen(true)}>
-            <span aria-hidden className="text-xl">☰</span>
+            <Menu aria-hidden size={22} strokeWidth={1.8} />
           </Button>
           <span className="lg:hidden"><Brand title={title} compact /></span>
           <div className="ms-auto flex items-center gap-2">{headerEnd}</div>

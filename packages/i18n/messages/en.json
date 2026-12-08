@@ -195,6 +195,50 @@
         "OTHER": "Other"
       },
       "outsideZones": "Store location is outside every zone"
+    },
+    "drivers": {
+      "status": {
+        "PENDING_DOCUMENTS": "Waiting for documents",
+        "UNDER_REVIEW": "Under review",
+        "APPROVED": "Approved",
+        "REJECTED": "Rejected",
+        "SUSPENDED": "Suspended"
+      },
+      "docType": {
+        "NATIONAL_ID_FRONT": "National ID (front)",
+        "NATIONAL_ID_BACK": "National ID (back)",
+        "DRIVING_LICENSE": "Driving license",
+        "VEHICLE_LICENSE": "Vehicle license",
+        "CRIMINAL_RECORD": "Criminal record",
+        "PERSONAL_PHOTO": "Personal photo"
+      },
+      "docStatus": {
+        "PENDING": "Pending",
+        "APPROVED": "Accepted",
+        "REJECTED": "Rejected"
+      },
+      "filter": "Filter by status",
+      "name": "Name",
+      "phone": "Mobile",
+      "services": "Services",
+      "rating": "Rating",
+      "vehicle": "Vehicle",
+      "plate": "Plate",
+      "documents": "Documents",
+      "missing": "Missing documents",
+      "review": "Review",
+      "approve": "Approve driver",
+      "reject": "Reject driver",
+      "suspend": "Suspend driver",
+      "reason": "Reason (required to reject or suspend)",
+      "reasonRequired": "Write the reason",
+      "acceptDoc": "Accept",
+      "rejectDoc": "Reject",
+      "note": "Note",
+      "noPreview": "Viewing the document image needs a link from the server (not available yet)",
+      "view": "View",
+      "notReady": "Driver isn't under review or documents are incomplete",
+      "rejectionReason": "Previous rejection reason"
     }
   },
   "merchant": {

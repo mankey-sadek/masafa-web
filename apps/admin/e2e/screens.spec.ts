@@ -70,3 +70,19 @@ test("merchants: add a store", async ({ page }) => {
   await page.getByRole("button", { name: "إضافة" }).click();
   await expect(page.getByText("تم إنشاء المتجر")).toBeVisible();
 });
+
+test("drivers: approve a driver under review", async ({ page }) => {
+  await page.goto("/drivers");
+  await expect(page.getByText("محمد علي")).toBeVisible();
+  await page.getByRole("button", { name: "اعتماد المندوب" }).click();
+  await expect(page.getByText("محمد علي")).toHaveCount(0);
+  await page.getByLabel("تصفية بالحالة").selectOption("APPROVED");
+  await expect(page.getByText("محمد علي")).toBeVisible();
+});
+
+test("drivers: rejecting needs a reason", async ({ page }) => {
+  await page.goto("/drivers");
+  await expect(page.getByText("محمد علي")).toBeVisible();
+  await page.getByRole("button", { name: "رفض المندوب" }).click();
+  await expect(page.getByText("اكتب سبب القرار")).toBeVisible();
+});

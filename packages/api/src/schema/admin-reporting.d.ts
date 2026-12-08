@@ -13,14 +13,15 @@ export interface paths {
         };
         /**
          * مؤشرات لوحة الإدارة
-         * @description الأيام بتوقيت القاهرة، والمدى شامل وأقصاه سنة. gmv وcommission للمكتمل فقط. activeDriversNow = مناديب على مهمة مفتوحة الآن. area غير متاح بعد (400 AREA_FILTER_NOT_AVAILABLE).
+         * @description الأيام بتوقيت القاهرة، والمدى شامل وأقصاه سنة. gmv وcommission للمكتمل فقط. activeDriversNow = مناديب على مهمة مفتوحة الآن. zoneId يفلتر بمنطقة نقطة الاستلام (المهام الجديدة تأخذ منطقتها خلال دقيقة تقريبًا).
          */
         get: {
             parameters: {
                 query: {
                     from: string;
                     to: string;
-                    area?: string;
+                    /** @description منطقة الخدمة من catalog حسب نقطة الاستلام */
+                    zoneId?: string;
                 };
                 header?: never;
                 path?: never;
@@ -66,6 +67,7 @@ export interface paths {
                 query: {
                     from: string;
                     to: string;
+                    zoneId?: string;
                     cursor?: components["parameters"]["Cursor"];
                     limit?: components["parameters"]["Limit"];
                 };
@@ -110,6 +112,7 @@ export interface paths {
                 query: {
                     from: string;
                     to: string;
+                    zoneId?: string;
                     cursor?: components["parameters"]["Cursor"];
                     limit?: components["parameters"]["Limit"];
                 };
@@ -317,6 +320,10 @@ export interface components {
             cancellationRate?: number;
             gmv?: components["schemas"]["Money"];
             commission?: components["schemas"]["Money"];
+            /** @description نسبة المنصة من رسوم التوصيل */
+            deliveryCut?: components["schemas"]["Money"];
+            /** @description صافي إيراد المنصة = commission + deliveryCut - خصومات المنصة (من قيود payments) */
+            platformRevenue?: components["schemas"]["Money"];
             avgDeliveryMinutes?: number | null;
         };
         DayPoint: {
@@ -350,6 +357,8 @@ export interface components {
             gmv?: components["schemas"]["Money"];
             /** @description رسوم توصيل الطلبات + رسوم الطرود (قبل نسبة المنصة) */
             deliveryFees?: components["schemas"]["Money"];
+            /** @description ما استحقه المندوب بعد نسبة المنصة */
+            earnings?: components["schemas"]["Money"];
             cashCollected?: components["schemas"]["Money"];
             avgJobMinutes?: number | null;
         };

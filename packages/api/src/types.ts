@@ -109,3 +109,43 @@ export interface ZoneSummary {
   deliveryPerKm?: number;
   boundary?: { type: string; coordinates: unknown };
 }
+
+/**
+ * لون شارة كل حالة طلب، موحد بين الويب والموبايل (design/handoff-gaps.md القسم 5).
+ */
+export const ORDER_STATUS_TONE = {
+  AWAITING_PAYMENT: "info",
+  PENDING: "info",
+  ACCEPTED: "warning",
+  READY: "success",
+  ASSIGNED: "brand",
+  PICKED_UP: "brand",
+  DELIVERED: "success",
+  CANCELLED: "danger",
+  REJECTED: "danger",
+  ITEM_UNAVAILABLE: "danger",
+} as const satisfies Record<OrderStatus, "info" | "warning" | "success" | "brand" | "danger">;
+
+export type DriverStatus = "PENDING_DOCUMENTS" | "UNDER_REVIEW" | "APPROVED" | "REJECTED" | "SUSPENDED";
+export type DocumentType = "NATIONAL_ID_FRONT" | "NATIONAL_ID_BACK" | "DRIVING_LICENSE" | "VEHICLE_LICENSE" | "CRIMINAL_RECORD" | "PERSONAL_PHOTO";
+
+/** مندوب كما ترجعه GET /admin/drivers (دالة view في users/drivers.service.ts) */
+export interface AdminDriver {
+  id: string;
+  fullName: string | null;
+  phone: string;
+  status: DriverStatus;
+  serviceTypes: string[];
+  rating: number;
+  cashDebtLimit?: number;
+  rejectionReason: string | null;
+  vehicle: { type?: string; make?: string; model?: string; color?: string; plateNumber?: string } | null;
+  documents: { id: string; type: DocumentType; status: "PENDING" | "APPROVED" | "REJECTED"; reviewNote: string | null; url?: string }[];
+  missingDocuments: DocumentType[];
+}
+
+/** /admin/drivers يرجع nextCursor داخل page (يختلف عن باقي القوائم) */
+export interface AdminDriversPage {
+  items: AdminDriver[];
+  page: { nextCursor: string | null };
+}

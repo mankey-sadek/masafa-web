@@ -1,10 +1,11 @@
 "use client";
 
-import { unwrap, type CursorPage, type OrderStatus, type OrderView, type RejectReason } from "@masafa/api";
+import { ORDER_STATUS_TONE, unwrap, type CursorPage, type OrderStatus, type OrderView, type RejectReason } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
 import { Badge, Button, Card, EmptyState, ErrorState, LoadingState } from "@masafa/ui";
 import { formatMoney } from "@masafa/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Bell, BellRing } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { useNewOrderAlert } from "@/lib/use-new-order-alert";
@@ -12,11 +13,11 @@ import { mockStoreOrders } from "./mock-store-orders";
 
 type ColumnKey = "new" | "preparing" | "ready" | "pickedUp";
 
-const columns: { key: ColumnKey; statuses: OrderStatus[]; tone: "info" | "warning" | "success" | "neutral" }[] = [
-  { key: "new", statuses: ["PENDING"], tone: "info" },
-  { key: "preparing", statuses: ["ACCEPTED", "ITEM_UNAVAILABLE"], tone: "warning" },
-  { key: "ready", statuses: ["READY"], tone: "success" },
-  { key: "pickedUp", statuses: ["ASSIGNED", "PICKED_UP"], tone: "neutral" },
+const columns: { key: ColumnKey; statuses: OrderStatus[] }[] = [
+  { key: "new", statuses: ["PENDING"] },
+  { key: "preparing", statuses: ["ACCEPTED", "ITEM_UNAVAILABLE"] },
+  { key: "ready", statuses: ["READY"] },
+  { key: "pickedUp", statuses: ["ASSIGNED", "PICKED_UP"] },
 ];
 
 const prepOptions = [10, 15, 20, 30, 45, 60];
@@ -87,7 +88,8 @@ export function OrdersBoard({ storeId }: { storeId: string }) {
             setAlertsOn(true);
           }}
         >
-          🔔 {alertsOn ? t("merchant.orders.alertsOn") : t("merchant.orders.enableAlerts")}
+          {alertsOn ? <BellRing aria-hidden size={18} strokeWidth={1.8} /> : <Bell aria-hidden size={18} strokeWidth={1.8} />}
+          {alertsOn ? t("merchant.orders.alertsOn") : t("merchant.orders.enableAlerts")}
         </Button>
         {action.isError && <span role="alert" className="text-label text-danger">{t("common.error")}</span>}
       </div>
@@ -97,7 +99,7 @@ export function OrdersBoard({ storeId }: { storeId: string }) {
           return (
             <section key={col.key} className="flex flex-col gap-3" aria-labelledby={`col-${col.key}`}>
               <h2 id={`col-${col.key}`} className="flex items-center gap-2 text-h3 font-semibold">
-                {t(`merchant.orders.${col.key}`)} <Badge tone={col.tone}>{list.length}</Badge>
+                {t(`merchant.orders.${col.key}`)} <Badge tone={ORDER_STATUS_TONE[col.statuses[0]!]}>{list.length}</Badge>
               </h2>
               {list.length === 0 && <EmptyState title={t("common.empty")} />}
               {list.map((o) => {
@@ -119,7 +121,7 @@ export function OrdersBoard({ storeId }: { storeId: string }) {
                     <div className="flex flex-wrap gap-2 text-caption">
                       <Badge>{t(`orders.payment.${o.paymentMethod}`)}</Badge>
                       {o.status === "ITEM_UNAVAILABLE" && <Badge tone="danger">{t("orders.status.ITEM_UNAVAILABLE")}</Badge>}
-                      {o.status === "ASSIGNED" && <Badge tone="info">{t("merchant.orders.assigned")}</Badge>}
+                      {o.status === "ASSIGNED" && <Badge tone="brand">{t("merchant.orders.assigned")}</Badge>}
                       {o.estimatedReadyAt && o.status === "ACCEPTED" && (
                         <Badge tone="warning">{t("orders.readyBy", { time: timeFmt.format(new Date(o.estimatedReadyAt)) })}</Badge>
                       )}

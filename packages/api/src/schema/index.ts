@@ -3,11 +3,13 @@ import type { paths as CatalogPaths, components as CatalogComponents } from "./c
 import type { paths as RidesPaths, components as RidesComponents } from "./rides";
 import type { paths as ParcelsPaths } from "./parcels";
 import type { paths as NotificationsPaths, components as NotificationsComponents } from "./notifications";
+import type { paths as UsersPaths } from "./users";
+import type { paths as PaymentsPaths } from "./payments";
 import type { paths as ReportingPaths, components as ReportingComponents } from "./admin-reporting";
 import type { paths as OrdersPaths, components as OrdersComponents } from "./orders";
 
 /** كل مسارات الخدمات المستخدمة في اللوحتين (المسارات نسبية لـ /v1). */
-export type Paths = AuthPaths & OrdersPaths & CatalogPaths & RidesPaths & ParcelsPaths & NotificationsPaths & ReportingPaths;
+export type Paths = AuthPaths & OrdersPaths & CatalogPaths & RidesPaths & ParcelsPaths & NotificationsPaths & ReportingPaths & UsersPaths & PaymentsPaths;
 
 export type TokenPair = AuthComponents["schemas"]["TokenPair"];
 export type Me = AuthComponents["schemas"]["Me"];

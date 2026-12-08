@@ -6,8 +6,8 @@ paths:
   /admin/dashboard:
     get:
       summary: مؤشرات لوحة الإدارة
-      description: "الأيام بتوقيت القاهرة، والمدى شامل وأقصاه سنة. gmv وcommission للمكتمل فقط. activeDriversNow = مناديب على مهمة مفتوحة الآن. area غير متاح بعد (400 AREA_FILTER_NOT_AVAILABLE)."
-      parameters: [{ name: from, in: query, required: true, schema: { type: string, format: date } }, { name: to, in: query, required: true, schema: { type: string, format: date } }, { name: area, in: query, schema: { type: string } }]
+      description: "الأيام بتوقيت القاهرة، والمدى شامل وأقصاه سنة. gmv وcommission للمكتمل فقط. activeDriversNow = مناديب على مهمة مفتوحة الآن. zoneId يفلتر بمنطقة نقطة الاستلام (المهام الجديدة تأخذ منطقتها خلال دقيقة تقريبًا)."
+      parameters: [{ name: from, in: query, required: true, schema: { type: string, format: date } }, { name: to, in: query, required: true, schema: { type: string, format: date } }, { name: zoneId, in: query, schema: { type: string, format: uuid }, description: منطقة الخدمة من catalog حسب نقطة الاستلام }]
       responses:
         '200':
           description: OK
@@ -24,12 +24,12 @@ paths:
   /admin/reports/stores:
     get:
       summary: أداء المتاجر (الأعلى مبيعات أولًا)
-      parameters: [{ name: from, in: query, required: true, schema: { type: string, format: date } }, { name: to, in: query, required: true, schema: { type: string, format: date } }, { $ref: './_common.yaml#/components/parameters/Cursor' }, { $ref: './_common.yaml#/components/parameters/Limit' }]
+      parameters: [{ name: from, in: query, required: true, schema: { type: string, format: date } }, { name: to, in: query, required: true, schema: { type: string, format: date } }, { name: zoneId, in: query, schema: { type: string, format: uuid } }, { $ref: './_common.yaml#/components/parameters/Cursor' }, { $ref: './_common.yaml#/components/parameters/Limit' }]
       responses: { '200': { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/StoreReport' } }, nextCursor: { type: string, nullable: true } } } } } } }
   /admin/reports/drivers:
     get:
       summary: أداء المناديب ونقديتهم (الأكثر رحلات أولًا)
-      parameters: [{ name: from, in: query, required: true, schema: { type: string, format: date } }, { name: to, in: query, required: true, schema: { type: string, format: date } }, { $ref: './_common.yaml#/components/parameters/Cursor' }, { $ref: './_common.yaml#/components/parameters/Limit' }]
+      parameters: [{ name: from, in: query, required: true, schema: { type: string, format: date } }, { name: to, in: query, required: true, schema: { type: string, format: date } }, { name: zoneId, in: query, schema: { type: string, format: uuid } }, { $ref: './_common.yaml#/components/parameters/Cursor' }, { $ref: './_common.yaml#/components/parameters/Limit' }]
       responses: { '200': { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/DriverReport' } }, nextCursor: { type: string, nullable: true } } } } } } }
   /merchant/reports/summary:
     get:
@@ -66,6 +66,8 @@ components:
         cancellationRate: { type: number }
         gmv: { $ref: './_common.yaml#/components/schemas/Money' }
         commission: { $ref: './_common.yaml#/components/schemas/Money' }
+        deliveryCut: { $ref: './_common.yaml#/components/schemas/Money', description: "نسبة المنصة من رسوم التوصيل" }
+        platformRevenue: { $ref: './_common.yaml#/components/schemas/Money', description: "صافي إيراد المنصة = commission + deliveryCut - خصومات المنصة (من قيود payments)" }
         avgDeliveryMinutes: { type: number, nullable: true }
     DayPoint:
       type: object
@@ -95,6 +97,7 @@ components:
         cancelledAfterAssignment: { type: integer }
         gmv: { $ref: './_common.yaml#/components/schemas/Money' }
         deliveryFees: { $ref: './_common.yaml#/components/schemas/Money', description: "رسوم توصيل الطلبات + رسوم الطرود (قبل نسبة المنصة)" }
+        earnings: { $ref: './_common.yaml#/components/schemas/Money', description: "ما استحقه المندوب بعد نسبة المنصة" }
         cashCollected: { $ref: './_common.yaml#/components/schemas/Money' }
         avgJobMinutes: { type: number, nullable: true }
     ExportJob:

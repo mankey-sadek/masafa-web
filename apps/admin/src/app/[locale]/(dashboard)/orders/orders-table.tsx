@@ -1,27 +1,14 @@
 "use client";
 
-import { ORDER_STATUSES, unwrap, type CursorPage, type OrderStatus, type OrderView } from "@masafa/api";
+import { ORDER_STATUS_TONE, ORDER_STATUSES, unwrap, type CursorPage, type OrderStatus, type OrderView } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
-import { Badge, type BadgeProps, DataTable } from "@masafa/ui";
+import { Badge, DataTable } from "@masafa/ui";
 import { formatMoney } from "@masafa/utils";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { fetchMockOrders, type OrdersQuery } from "./mock-orders";
-
-export const statusTone: Record<OrderStatus, NonNullable<BadgeProps["tone"]>> = {
-  AWAITING_PAYMENT: "neutral",
-  PENDING: "info",
-  ACCEPTED: "warning",
-  ITEM_UNAVAILABLE: "danger",
-  REJECTED: "danger",
-  READY: "success",
-  ASSIGNED: "info",
-  PICKED_UP: "warning",
-  DELIVERED: "success",
-  CANCELLED: "danger",
-};
 
 const PAGE_SIZE = 20;
 
@@ -52,7 +39,7 @@ export function OrdersTable() {
   const dateFmt = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-EG", { dateStyle: "short", timeStyle: "short" });
   const columns: ColumnDef<OrderView>[] = [
     { accessorKey: "number", header: t("orders.number"), cell: ({ row }) => <span dir="ltr">#{row.original.number}</span> },
-    { accessorKey: "status", header: t("orders.status_"), cell: ({ row }) => <Badge tone={statusTone[row.original.status]}>{t(`orders.status.${row.original.status}`)}</Badge> },
+    { accessorKey: "status", header: t("orders.status_"), cell: ({ row }) => <Badge tone={ORDER_STATUS_TONE[row.original.status]}>{t(`orders.status.${row.original.status}`)}</Badge> },
     { accessorKey: "paymentMethod", header: t("orders.paymentMethod"), cell: ({ row }) => t(`orders.payment.${row.original.paymentMethod}`) },
     { id: "total", header: t("orders.total"), cell: ({ row }) => <span className="tabular-nums">{formatMoney(row.original.totals.total, locale)}</span> },
     { accessorKey: "createdAt", header: t("orders.time"), cell: ({ row }) => dateFmt.format(new Date(row.original.createdAt)) },
