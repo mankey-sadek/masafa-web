@@ -157,8 +157,9 @@ export function StoresList() {
         data={list.data?.items ?? []}
         getRowId={(r) => r.id}
         isLoading={list.isPending}
-        error={list.isError}
+        error={list.isError && list.error}
         onRetry={() => list.refetch()}
+        onClearFilters={search || status ? () => { setSearch(""); setStatus(""); setCursors([undefined]); } : undefined}
         labels={labels}
         pagination={{
           page: cursors.length,

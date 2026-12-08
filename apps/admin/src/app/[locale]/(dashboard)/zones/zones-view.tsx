@@ -109,7 +109,7 @@ export function ZonesView() {
       {zones.isPending ? (
         <LoadingState label={t("common.loading")} />
       ) : zones.isError ? (
-        <ErrorState title={t("common.error")} retryLabel={t("common.retry")} onRetry={() => zones.refetch()} />
+        <ErrorState title={t("common.error")} retryLabel={t("common.retry")} onRetry={() => zones.refetch()} error={zones.error} />
       ) : zones.data.length === 0 ? (
         <Card><EmptyState title={t("common.empty")} /></Card>
       ) : (

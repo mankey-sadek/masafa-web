@@ -9,7 +9,7 @@ import {
 } from "@tanstack/react-table";
 import { cn } from "../lib/cn";
 import { Button } from "./button";
-import { EmptyState, ErrorState, LoadingState } from "./state";
+import { EmptyState, ErrorState, LoadingState, NoResultsState } from "./state";
 
 /**
  * جدول بيانات يعمل بالترقيم والفرز من الخادم فقط (قاعدة: لا تحميل لكل البيانات).
@@ -33,8 +33,11 @@ export interface DataTableProps<T> {
   sorting?: SortingState;
   onSortingChange?: (sorting: SortingState) => void;
   isLoading?: boolean;
-  error?: boolean;
+  /** true أو كائن الخطأ (لعرض رمزه، و403 تعرض «بلا صلاحية»). */
+  error?: unknown;
   onRetry?: () => void;
+  /** يظهر «مسح الفلاتر» لما الجدول فاضي والفلاتر مفعّلة. */
+  onClearFilters?: () => void;
   labels: {
     loading: string;
     empty: string;
@@ -56,6 +59,7 @@ export function DataTable<T>({
   isLoading,
   error,
   onRetry,
+  onClearFilters,
   labels,
   getRowId,
 }: DataTableProps<T>) {
@@ -122,11 +126,11 @@ export function DataTable<T>({
           </tbody>
         </table>
         {isLoading ? (
-          <LoadingState label={labels.loading} />
+          <LoadingState label={labels.loading} rows={5} columns={Math.min(columns.length, 6)} />
         ) : error ? (
-          <ErrorState title={labels.error} retryLabel={labels.retry} onRetry={onRetry} />
+          <ErrorState title={labels.error} retryLabel={labels.retry} onRetry={onRetry} error={error === true ? undefined : error} />
         ) : data.length === 0 ? (
-          <EmptyState title={labels.empty} />
+          onClearFilters ? <NoResultsState onClear={onClearFilters} /> : <EmptyState title={labels.empty} />
         ) : null}
       </div>
       <nav className={cn("flex items-center justify-between gap-2 text-body text-muted")} aria-label="pagination">

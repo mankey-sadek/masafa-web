@@ -83,7 +83,7 @@ function CustomerDetail({ id, onClose }: { id: string; onClose: () => void }) {
       {q.isPending ? (
         <LoadingState label={c("loading")} />
       ) : q.isError ? (
-        <ErrorState title={c("error")} retryLabel={c("retry")} onRetry={() => q.refetch()} />
+        <ErrorState title={c("error")} retryLabel={c("retry")} onRetry={() => q.refetch()} error={q.error} />
       ) : (
         <>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-body">
@@ -162,7 +162,7 @@ export function CustomersView() {
           data={list.data?.items ?? []}
           getRowId={(r) => r.id}
           isLoading={list.isPending}
-          error={list.isError}
+          error={list.isError && list.error}
           onRetry={() => list.refetch()}
           labels={labels}
           pagination={{

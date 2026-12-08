@@ -75,7 +75,7 @@ export function Templates() {
       {list.isPending ? (
         <LoadingState label={t("common.loading")} />
       ) : list.isError ? (
-        <ErrorState title={t("common.error")} retryLabel={t("common.retry")} onRetry={() => list.refetch()} />
+        <ErrorState title={t("common.error")} retryLabel={t("common.retry")} onRetry={() => list.refetch()} error={list.error} />
       ) : (
         <div className="flex flex-col gap-3">{list.data.map((tpl) => <TemplateEditor key={tpl.key} tpl={tpl} />)}</div>
       )}

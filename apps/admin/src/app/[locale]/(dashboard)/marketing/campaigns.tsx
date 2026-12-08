@@ -73,7 +73,7 @@ export function Campaigns() {
           {list.isPending ? (
             <LoadingState label={t("common.loading")} />
           ) : list.isError ? (
-            <ErrorState title={t("common.error")} retryLabel={t("common.retry")} onRetry={() => list.refetch()} />
+            <ErrorState title={t("common.error")} retryLabel={t("common.retry")} onRetry={() => list.refetch()} error={list.error} />
           ) : list.data.length === 0 ? (
             <Card><EmptyState title={t("common.empty")} /></Card>
           ) : (

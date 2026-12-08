@@ -39,7 +39,7 @@ export function SummaryView({ storeId }: { storeId: string }) {
       {q.isPending ? (
         <LoadingState label={c("loading")} />
       ) : q.isError ? (
-        <ErrorState title={c("error")} retryLabel={c("retry")} onRetry={() => q.refetch()} />
+        <ErrorState title={c("error")} retryLabel={c("retry")} onRetry={() => q.refetch()} error={q.error} />
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">

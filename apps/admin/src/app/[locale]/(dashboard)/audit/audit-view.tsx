@@ -134,8 +134,9 @@ export function AuditView() {
         data={query.data?.items ?? []}
         getRowId={(r) => String(r.id)}
         isLoading={query.isPending}
-        error={query.isError}
+        error={query.isError && query.error}
         onRetry={() => query.refetch()}
+        onClearFilters={Object.values(f).some(Boolean) ? () => { setF({ target: "", service: "", method: "", from: "", to: "" }); setCursors([undefined]); } : undefined}
         labels={labels}
         pagination={{
           page: cursors.length,

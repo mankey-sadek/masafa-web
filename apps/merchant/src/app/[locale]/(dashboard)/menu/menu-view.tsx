@@ -207,7 +207,7 @@ export function MenuView({ storeId }: { storeId: string }) {
   const q = useMenu(storeId);
   const [adding, setAdding] = useState(false);
   if (q.isPending) return <LoadingState label={c("loading")} />;
-  if (q.isError) return <ErrorState title={c("error")} retryLabel={c("retry")} onRetry={() => q.refetch()} />;
+  if (q.isError) return <ErrorState title={c("error")} retryLabel={c("retry")} onRetry={() => q.refetch()} error={q.error} />;
   const { categories, products } = q.data;
   const groups: { cat: Category | null; items: Product[] }[] = [
     ...categories.map((cat) => ({ cat, items: products.filter((p) => p.categoryId === cat.id) })),

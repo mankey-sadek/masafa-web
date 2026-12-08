@@ -100,7 +100,7 @@ export function ReportsView() {
           data={stores.data?.items ?? []}
           getRowId={(r) => r.storeId!}
           isLoading={stores.isPending}
-          error={stores.isError}
+          error={stores.isError && stores.error}
           onRetry={() => stores.refetch()}
           labels={labels}
           pagination={{ page: sc.page, canPrev: sc.page > 1, canNext: !!stores.data?.nextCursor, onPrev: sc.prev, onNext: () => stores.data?.nextCursor && sc.next(stores.data.nextCursor) }}
@@ -113,7 +113,7 @@ export function ReportsView() {
           data={drivers.data?.items ?? []}
           getRowId={(r) => r.driverId!}
           isLoading={drivers.isPending}
-          error={drivers.isError}
+          error={drivers.isError && drivers.error}
           onRetry={() => drivers.refetch()}
           labels={labels}
           pagination={{ page: dc.page, canPrev: dc.page > 1, canNext: !!drivers.data?.nextCursor, onPrev: dc.prev, onNext: () => drivers.data?.nextCursor && dc.next(drivers.data.nextCursor) }}

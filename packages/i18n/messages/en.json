@@ -31,7 +31,19 @@
     "no": "No",
     "egp": "EGP",
     "percent": "%",
-    "notAvailable": "Not available yet"
+    "notAvailable": "Not available yet",
+    "states": {
+      "copyDetails": "Copy details",
+      "copied": "Copied",
+      "errorCode": "Error code",
+      "forbidden": "You don't have access to this page",
+      "forbiddenHint": "Ask an admin to grant you the right role.",
+      "undo": "Undo",
+      "dismiss": "Dismiss",
+      "noResults": "No results for these filters",
+      "noResultsHint": "Try changing or clearing the filters.",
+      "clearFilters": "Clear filters"
+    }
   },
   "auth": {
     "title": "Sign in",
@@ -463,7 +475,10 @@
       "alertsOn": "Alerts on",
       "rejectReason": "Reject reason",
       "noStore": "No store is linked to this account",
-      "assigned": "Driver on the way"
+      "assigned": "Driver on the way",
+      "noNew": "No new orders right now",
+      "noNewHint": "You'll hear an alert when an order arrives. Make sure sound works.",
+      "testSound": "Test sound"
     },
     "reports": {
       "summary": "Sales summary",

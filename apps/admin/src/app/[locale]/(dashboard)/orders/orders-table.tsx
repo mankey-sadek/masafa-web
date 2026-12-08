@@ -112,8 +112,9 @@ export function OrdersTable() {
         data={query.data?.items ?? []}
         getRowId={(r) => r.id}
         isLoading={query.isPending}
-        error={query.isError}
+        error={query.isError && query.error}
         onRetry={() => query.refetch()}
+        onClearFilters={status || search || from || to ? () => { setStatus(""); setSearch(""); setFrom(""); setTo(""); setCursors([undefined]); } : undefined}
         pagination={{
           page,
           canPrev: page > 1,
