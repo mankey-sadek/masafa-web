@@ -60,6 +60,8 @@ export interface OrderView {
   driverId: string | null;
   totals: { subtotal: number; deliveryFee: number; serviceFee: number; discount: number; total: number };
   paymentMethod: "CASH" | "CARD" | "WALLET";
+  /** الدفعة الإلكترونية للاسترداد (POST /payments/{paymentId}/refund)؛ null للكاش. قد تغيب عند خادم أقدم. */
+  paymentId?: string | null;
   refundedAmount: number;
   note: string | null;
   items: {

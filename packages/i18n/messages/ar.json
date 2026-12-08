@@ -648,6 +648,27 @@
       "reason": "سبب الرفض",
       "approved": "تمت الموافقة على «{title}»",
       "rejected": "تم رفض «{title}»"
+    },
+    "refund": {
+      "panel": "استرداد وتعويض",
+      "title": "استرداد من الدفعة",
+      "hint": "على حساب إيراد المنصة. للمحفظة فورًا، أو للبطاقة في حدود المدفوع بها.",
+      "amount": "المبلغ (ج.م)",
+      "to": "إلى",
+      "toWallet": "محفظة العميل",
+      "toCard": "البطاقة",
+      "reason": "السبب",
+      "submit": "استرداد",
+      "doneWallet": "تم رد {amount} لمحفظة العميل",
+      "doneCard": "تم رد {amount} للبطاقة",
+      "amountRange": "أدخل مبلغًا أكبر من صفر وحتى {max}",
+      "reasonRequired": "اكتب سبب الاسترداد",
+      "forbidden": "الاسترداد للأدمن فقط",
+      "errors": {
+        "REFUND_EXCEEDS_PAYMENT": "المبلغ أكبر من المتبقي من الدفعة",
+        "REFUND_EXCEEDS_CARD": "المبلغ أكبر من المدفوع بالبطاقة، اختر المحفظة",
+        "PAYMENT_NOT_CAPTURED": "الدفعة لم تكتمل بعد"
+      }
     }
   },
   "merchant": {
@@ -706,7 +727,8 @@
         "PAYOUT": "سحب",
         "PAYOUT_HOLD": "حجز سحب",
         "PAYOUT_RELEASE": "إلغاء حجز سحب"
-      }
+      },
+      "orderRef": "مستحق طلب #{n}"
     },
     "staff": {
       "title": "موظفو المتجر",

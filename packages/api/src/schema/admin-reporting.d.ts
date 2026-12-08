@@ -411,11 +411,14 @@ export interface components {
             platformRevenue?: components["schemas"]["Money"];
             avgDeliveryMinutes?: number | null;
         };
+        /** @description gmv وsales للمكتمل بس. sales = قيمة الأصناف (اعرضها في تقرير المتجر عشان تطابق sales في الملخص). count = كل المهام، completed = المكتملة. */
         DayPoint: {
             /** Format: date */
             day?: string;
             gmv?: components["schemas"]["Money"];
+            sales?: components["schemas"]["Money"];
             count?: number;
+            completed?: number;
         };
         /** @description sales = قيمة الأصناف قبل الخصم (الخصم على المنصة)، net = sales - commission */
         StoreReport: {

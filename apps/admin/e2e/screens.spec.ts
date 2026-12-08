@@ -261,3 +261,17 @@ test("orders: wallet credit for an order", async ({ page }) => {
   await expect(page.getByText(/تمت إضافة/)).toBeVisible();
   await expect(panel).toHaveCount(0);
 });
+
+test("orders: refund a card payment to the card", async ({ page }) => {
+  await page.goto("/orders");
+  await page.getByRole("button", { name: "تعويض #10001" }).click();
+  const form = page.getByRole("form", { name: "استرداد من الدفعة" });
+  await form.getByLabel("المبلغ (ج.م)").fill("100000");
+  await form.getByLabel("السبب").fill("صنف ناقص");
+  await form.getByRole("button", { name: "استرداد" }).click();
+  await expect(form.getByRole("alert")).toContainText("أدخل مبلغًا أكبر من صفر");
+  await form.getByLabel("المبلغ (ج.م)").fill("30");
+  await form.getByLabel("إلى").selectOption("card");
+  await form.getByRole("button", { name: "استرداد" }).click();
+  await expect(page.getByText(/تم رد .* للبطاقة/)).toBeVisible();
+});

@@ -20,8 +20,8 @@ security: [{ bearer: [] }]
 paths:
   /orders/quote:
     post:
-      summary: حساب السلة قبل التأكيد (نفس شكل /checkouts من غير الدفع)
-      description: "مجموع كل متجر (أصناف + توصيل + خصم) والإجمالي. الأسعار من catalog على الخادم."
+      summary: حساب السلة قبل التأكيد (نفس شكل /checkouts من غير الدفع)، وزرار "تطبيق" للكود
+      description: "مجموع كل متجر (أصناف + توصيل + خصم) والإجمالي. الأسعار من catalog على الخادم. كل متجر بياخد أفضل عرض تلقائي شغال. الكود (offerCode) بيتطبق على متجر واحد بس (الأكبر خصمًا) بدل عرضه التلقائي. offerCode في الرد: null لو مفيش كود، أو { status: APPLIED } أو سبب الرفض { status, message, minOrderAmount? }: INVALID_CODE | EXPIRED | OTHER_STORE | BELOW_MIN_ORDER | NOT_APPLICABLE | OFFER_LIMIT_REACHED | OFFER_ALREADY_USED | FIRST_ORDER_ONLY."
       requestBody:
         required: true
         content:
@@ -31,6 +31,7 @@ paths:
               required: [addressId, stores]
               properties:
                 addressId: { type: string, format: uuid }
+                offerCode: { type: string, maxLength: 40 }
                 stores:
                   type: array
                   minItems: 1
@@ -50,8 +51,9 @@ paths:
               schema:
                 type: object
                 properties:
-                  stores: { type: array, items: { allOf: [{ type: object, properties: { storeId: { type: string, format: uuid } } }, { $ref: '#/components/schemas/Totals' }] } }
+                  stores: { type: array, items: { allOf: [{ type: object, properties: { storeId: { type: string, format: uuid }, offer: { $ref: '#/components/schemas/AppliedOffer' } } }, { $ref: '#/components/schemas/Totals' }] } }
                   total: { $ref: './_common.yaml#/components/schemas/Money' }
+                  offerCode: { type: object, nullable: true, properties: { status: { type: string }, message: { type: string }, minOrderAmount: { type: integer } } }
         '400': { $ref: './_common.yaml#/components/responses/BadRequest' }
   /checkouts:
     post:
@@ -61,7 +63,9 @@ paths:
         useWallet=true يخصم من المحفظة أولًا والباقي بـ remainderMethod (CASH أو CARD).
         تكرار نفس Idempotency-Key يعيد نفس الـ checkout ونفس الطلبات.
         بالكاش فقط: الطلبات PENDING فورًا. بالمحفظة: تُخصم فورًا والطلبات PENDING. بالبطاقة: AWAITING_PAYMENT حتى يكمل العميل paymentAction.redirectUrl.
-        أخطاء: 400 IDEMPOTENCY_KEY_REQUIRED | DUPLICATE_STORE | OFFERS_NOT_AVAILABLE | OUT_OF_SERVICE_AREA | BELOW_MIN_ORDER، 404 العنوان، 409 STORE_CLOSED | PRODUCTS_UNAVAILABLE | INSUFFICIENT_WALLET.
+        العروض زي /orders/quote بالظبط. كود مكتوب وما اتطبقش = خطأ (العميل يشيله أو يصلّحه): 400 INVALID_CODE | EXPIRED | OTHER_STORE | BELOW_MIN_ORDER (details.minOrderAmount) | NOT_APPLICABLE، 409 OFFER_LIMIT_REACHED | OFFER_ALREADY_USED | FIRST_ORDER_ONLY.
+        attribution: الطلب جه من بنر أو إعلان (آخر ضغطة في الجلسة) علشان تقارير الشركاء.
+        أخطاء تانية: 400 IDEMPOTENCY_KEY_REQUIRED | DUPLICATE_STORE | OUT_OF_SERVICE_AREA | BELOW_MIN_ORDER، 404 العنوان، 409 STORE_CLOSED | PRODUCTS_UNAVAILABLE | INSUFFICIENT_WALLET.
       parameters: [{ $ref: './_common.yaml#/components/parameters/IdempotencyKey' }]
       requestBody:
         required: true
@@ -75,7 +79,8 @@ paths:
                 useWallet: { type: boolean, default: false }
                 remainderMethod: { type: string, enum: [CASH, CARD] }
                 savedCardId: { type: string, format: uuid }
-                offerCode: { type: string }
+                offerCode: { type: string, maxLength: 40 }
+                attribution: { type: object, required: [type, id], properties: { type: { type: string, enum: [BANNER, AD] }, id: { type: string, format: uuid, description: bannerId أو adCampaignId } } }
                 stores:
                   type: array
                   minItems: 1
@@ -104,6 +109,12 @@ paths:
                   orders: { type: array, items: { $ref: '#/components/schemas/Order' } }
         '400': { $ref: './_common.yaml#/components/responses/BadRequest' }
         '409': { $ref: './_common.yaml#/components/responses/Conflict' }
+  /orders/coupon-usage:
+    get:
+      summary: (عميل) كام مرة استخدم كل عرض (لصفحة الكوبونات C15 مع GET /coupons من catalog)
+      security: [{ bearer: [] }]
+      parameters: [{ name: offerIds, in: query, required: true, description: مفصولة بفاصلة, schema: { type: string } }]
+      responses: { '200': { description: "[{ offerId, used }]. الطلبات الملغية والمرفوضة ما بتتحسبش. used >= perUserLimit = مستخدم (اعرضه باهت)" } }
   /orders:
     get:
       summary: طلباتي (عميل)
@@ -239,6 +250,10 @@ components:
         serviceFee: { $ref: './_common.yaml#/components/schemas/Money' }
         discount: { $ref: './_common.yaml#/components/schemas/Money' }
         total: { $ref: './_common.yaml#/components/schemas/Money' }
+    AppliedOffer:
+      type: object
+      nullable: true
+      properties: { offerId: { type: string, format: uuid }, code: { type: string, nullable: true }, type: { type: string, enum: [PERCENT, FIXED, FREE_DELIVERY, BOGO] }, titleAr: { type: string }, titleEn: { type: string }, discount: { type: integer } }
     Order:
       type: object
       description: شكل الطلب في كل الردود (عميل، تاجر، مندوب، إدارة).
@@ -249,9 +264,12 @@ components:
         storeId: { type: string, format: uuid }
         customerId: { type: string, format: uuid }
         driverId: { type: string, format: uuid, nullable: true }
+        driver: { type: object, nullable: true, description: "في GET /orders/{id} بس: null قبل الإسناد. بطاقة المندوب من users (نفس شكل driver في المشاوير). لو users مش متاح الحقول غير id بتطلع null", properties: { id: { type: string }, name: { type: string, nullable: true }, phone: { type: string, nullable: true }, rating: { type: number, nullable: true }, vehicle: { type: string, nullable: true }, vehicleColor: { type: string, nullable: true }, plateNumber: { type: string, nullable: true } } }
         checkoutId: { type: string, format: uuid }
         totals: { $ref: '#/components/schemas/Totals' }
+        offer: { type: object, nullable: true, description: العرض أو الكود اللي اتطبق, properties: { offerId: { type: string, format: uuid }, code: { type: string, nullable: true }, type: { type: string, enum: [PERCENT, FIXED, FREE_DELIVERY, BOGO] } } }
         paymentMethod: { $ref: './_common.yaml#/components/schemas/PaymentMethod' }
+        paymentId: { type: string, format: uuid, nullable: true, description: 'للاسترداد من الأدمن: POST /payments/{paymentId}/refund. null للكاش' }
         walletAmount: { $ref: './_common.yaml#/components/schemas/Money' }
         paidAmount: { $ref: './_common.yaml#/components/schemas/Money' }
         refundedAmount: { $ref: './_common.yaml#/components/schemas/Money' }

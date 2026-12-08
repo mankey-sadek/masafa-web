@@ -378,6 +378,8 @@ export interface paths {
                 query?: {
                     as?: "CUSTOMER" | "DRIVER" | "STORE";
                     storeId?: string;
+                    /** @description الافتراضي MAIN للتاجر (الرصيد يمشي متصل) وALL لغيره */
+                    purpose?: "ALL" | "MAIN" | "PAYOUT_HOLD" | "CASH_DEBT" | "AD_DEBT";
                     cursor?: components["parameters"]["Cursor"];
                     limit?: components["parameters"]["Limit"];
                 };
@@ -997,8 +999,14 @@ export interface components {
             cashDebtLimit?: components["schemas"]["Money"];
             canReceiveCashJobs?: boolean;
         };
+        /** @description بترتيب القيد (الأحدث أولًا). balanceAfter = رصيد المحفظة الفرعية purpose بعد الحركة */
         WalletEntry: {
-            id?: number;
+            /** @description رقم تسلسلي (bigint كنص) */
+            id?: string;
+            /** @enum {string} */
+            purpose?: "MAIN" | "PAYOUT_HOLD" | "CASH_DEBT" | "AD_DEBT";
+            /** @description رقم الطلب المعروض (لمستحقات الطلبات من 2026-12-08)، اعرضه بدل referenceId */
+            referenceNumber?: number | null;
             /** @enum {string} */
             direction?: "DEBIT" | "CREDIT";
             amount?: components["schemas"]["Money"];

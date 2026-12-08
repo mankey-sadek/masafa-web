@@ -19,6 +19,8 @@ export interface WalletTx {
   kind: string;
   referenceType: string;
   referenceId: string;
+  /** رقم الطلب المعروض (من 2026-12-08)؛ null للحركات القديمة. */
+  referenceNumber?: number | null;
   description: string | null;
   createdAt: string;
 }
@@ -56,8 +58,14 @@ export function StatementView({ storeId }: { storeId: string }) {
       header: t("merchant.statement.type"),
       cell: ({ row }) => (
         <span className="flex flex-col">
-          <span>{kind(row.original.kind)}</span>
-          {row.original.referenceType === "ORDER" && <span className="text-caption text-muted" dir="ltr">#{row.original.referenceId}</span>}
+          <span>
+            {row.original.kind === "ORDER_SETTLEMENT" && row.original.referenceNumber != null
+              ? t("merchant.statement.orderRef", { n: row.original.referenceNumber })
+              : kind(row.original.kind)}
+          </span>
+          {row.original.referenceType === "ORDER" && row.original.referenceNumber == null && (
+            <span className="text-caption text-muted" dir="ltr" title={row.original.referenceId}>#{row.original.referenceId.slice(0, 8)}</span>
+          )}
         </span>
       ),
     },
