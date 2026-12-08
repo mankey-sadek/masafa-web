@@ -1,6 +1,15 @@
 import type { FareRuleInput, OrderStatus } from "./schema";
 
 export type {
+  AdCampaign,
+  AdPlacement,
+  AdPlacementKey,
+  Banner,
+  BannerInput,
+  BannerPlacement,
+  Offer,
+  OfferInput,
+  OfferType,
   Campaign,
   DayPoint,
   DriverReport,

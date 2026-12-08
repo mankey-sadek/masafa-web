@@ -9,12 +9,13 @@ import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { StoresList } from "./stores-list";
 
-const TYPES = ["RESTAURANT", "GROCERY", "PHARMACY", "CAFE", "OTHER"] as const;
+const TYPES = ["RESTAURANT", "GROCERY", "PHARMACY", "COFFEE", "SWEETS", "BAKERY", "OTHER"] as const;
+type StoreType = (typeof TYPES)[number];
 
 function NewStore() {
   const t = useTranslations();
   const { api, mock } = useApi();
-  const [v, setV] = useState({ ownerPhone: "", nameAr: "", nameEn: "", type: "RESTAURANT", phone: "", lat: "", lng: "", addressText: "", commission: "15" });
+  const [v, setV] = useState({ ownerPhone: "", nameAr: "", nameEn: "", type: "RESTAURANT" as StoreType, phone: "", lat: "", lng: "", addressText: "", commission: "15" });
   const [error, setError] = useState<string>();
   const [createdId, setCreatedId] = useState<string>();
   const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV((s) => ({ ...s, [k]: e.target.value }));

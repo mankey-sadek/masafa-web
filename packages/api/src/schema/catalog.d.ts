@@ -1028,7 +1028,7 @@ export interface paths {
         put?: never;
         /**
          * (داخلي، orders فقط) تسعير سلة متجر واحد
-         * @description غير مكشوف على الـ ingress. يتحقق أن المتجر نشط ومفتوح والأصناف متاحة والحد الأدنى للطلب، ويحسب رسوم التوصيل = الأعلى بين منطقة المتجر ومنطقة العنوان. يعيد لقطة المتجر (منها commissionBps) والأسطر والإجمالي.
+         * @description غير مكشوف على الـ ingress. يتحقق أن المتجر نشط ومفتوح والأصناف متاحة والحد الأدنى للطلب، ويحسب رسوم التوصيل = الأعلى بين منطقة المتجر ومنطقة العنوان. سعر الصنف = salePrice لو ساري. يعيد لقطة المتجر (منها commissionBps) والأسطر والإجمالي، وoffers { auto, code, codeStatus, codeMinOrderAmount? }: auto أفضل عرض تلقائي، code نتيجة offerCode (APPLIED | INVALID_CODE | EXPIRED | OTHER_STORE | BELOW_MIN_ORDER | NOT_APPLICABLE). كل واحد { offerId, storeId, code, type, discount, platformSharePct, usageLimit, perUserLimit, firstOrderOnly, titleAr, titleEn }. orders يختار ويطبّق حدود الاستخدام.
          */
         post: {
             parameters: {
@@ -1043,12 +1043,13 @@ export interface paths {
                         /** Format: uuid */
                         storeId: string;
                         dropoff: components["schemas"]["GeoPoint"];
-                        lines: {
+                        items: {
                             /** Format: uuid */
                             productId: string;
                             quantity: number;
                             optionIds?: string[];
                         }[];
+                        offerCode?: string;
                     };
                 };
             };
@@ -1082,16 +1083,390 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/offers": {
+    "/home": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
+        /**
+         * الرئيسية C03b في نداء واحد
+         * @description الأقسام، بنرات HOME_TOP (أقصى 5، بنر الشريك في الخانة 3)، عروض اليوم (أول 10)، كارت «مميز لك» (إعلان أو null)، وبلوك البقالة. الظهور بيتعد على الخادم، والتطبيق يبعت الضغطات بس.
+         */
+        get: {
+            parameters: {
+                query: {
+                    lat: components["parameters"]["Lat"];
+                    lng: components["parameters"]["Lng"];
+                    /** @description true لو العميل جديد (مفيش طلبات): بيظهرله بنرات audience=NEW_USERS */
+                    newUser?: components["parameters"]["NewUser"];
+                };
+                header?: {
+                    "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            storeTypes?: components["schemas"]["StoreType"][];
+                            banners?: components["schemas"]["PublicBanner"][];
+                            deals?: components["schemas"]["Deal"][];
+                            featured?: components["schemas"]["FeaturedCard"];
+                            grocery?: {
+                                store?: components["schemas"]["StoreCard"];
+                                etaPromiseMinutes?: number | null;
+                                categories?: components["schemas"]["GroceryCategory"][];
+                                products?: components["schemas"]["GroceryProduct"][];
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** أقسام المتاجر (مطاعم، البقالة، صيدليات...). القيمة key هي stores.type وفلتر nearby?type= */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StoreType"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/banners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** البنرات الشغالة لمكان، حسب منطقة العميل والجمهور */
+        get: {
+            parameters: {
+                query: {
+                    placement?: components["schemas"]["BannerPlacement"];
+                    lat: components["parameters"]["Lat"];
+                    lng: components["parameters"]["Lng"];
+                    /** @description true لو العميل جديد (مفيش طلبات): بيظهرله بنرات audience=NEW_USERS */
+                    newUser?: components["parameters"]["NewUser"];
+                };
+                header?: {
+                    "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicBanner"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/banners/{bannerId}/click": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bannerId: string;
+            };
+            cookie?: never;
+        };
         get?: never;
         put?: never;
-        /** (تاجر أو إدارة) إنشاء عرض أو كوبون */
+        /** تسجيل ضغطة على بنر (ولو إعلان، بيتحسب على الحملة) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    bannerId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ads/{campaignId}/click": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** تسجيل ضغطة على إعلان (adCampaignId في مميز لك وقائمة المتاجر والبحث). الحملات بالضغطة بتتخصم منها */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    campaignId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/deals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** عروض اليوم (العروض التلقائية في المتاجر القريبة + العامة)، الأقوى الأول */
+        get: {
+            parameters: {
+                query: {
+                    lat: components["parameters"]["Lat"];
+                    lng: components["parameters"]["Lng"];
+                    /** @description FREE_DELIVERY لتبويب "توصيل مجاني" */
+                    type?: components["schemas"]["OfferType"];
+                };
+                header?: {
+                    "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Deal"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/coupons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * صفحة الكوبونات C15
+         * @description الأكواد العامة الشغالة في المتاجر القريبة + العامة، واللي خلصت من أقل من 14 يوم بـ status ENDED (تتعرض باهتة) في آخر القائمة. التطبيق يجرب الكود بـ POST /orders/quote مع offerCode.
+         */
+        get: {
+            parameters: {
+                query: {
+                    lat: components["parameters"]["Lat"];
+                    lng: components["parameters"]["Lng"];
+                };
+                header?: {
+                    "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Coupon"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/grocery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** قسم البقالة C14 (أقرب سوبر ماركت شغال) */
+        get: {
+            parameters: {
+                query: {
+                    lat: components["parameters"]["Lat"];
+                    lng: components["parameters"]["Lng"];
+                };
+                header?: {
+                    "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description store=null لو مفيش بقالة قريبة. أصناف القسم كاملة من GET /stores/{storeId}/menu */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            store?: (components["schemas"]["StoreCard"] & {
+                                isOpen?: boolean;
+                            }) | null;
+                            etaPromiseMinutes?: number | null;
+                            categories?: components["schemas"]["GroceryCategory"][];
+                            deals?: components["schemas"]["GroceryProduct"][];
+                            banners?: components["schemas"]["PublicBanner"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** (إدارة) كل العروض والأكواد */
+        get: {
+            parameters: {
+                query?: {
+                    storeId?: string;
+                    status?: "DRAFT" | "PENDING" | "ACTIVE" | "REJECTED";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Offer"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** (إدارة) عرض أو كود. بينزل ACTIVE على طول (أو DRAFT مع draft=true) */
         post: {
             parameters: {
                 query?: never;
@@ -1101,11 +1476,217 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["Offer"];
+                    "application/json": components["schemas"]["OfferInput"];
                 };
             };
             responses: {
                 /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Offer"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                /** @description OFFER_CODE_TAKEN */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/offers/{offerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offerId: components["parameters"]["OfferId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** (إدارة) حذف عرض */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    offerId: components["parameters"]["OfferId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** (إدارة) تعديل عرض */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    offerId: components["parameters"]["OfferId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OfferInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Offer"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/admin/offers/{offerId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offerId: components["parameters"]["OfferId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** (إدارة) الموافقة على عرض تاجر */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    offerId: components["parameters"]["OfferId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description NOT_PENDING */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/offers/{offerId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offerId: components["parameters"]["OfferId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** (إدارة) رفض عرض تاجر */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    offerId: components["parameters"]["OfferId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Reason"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description NOT_PENDING */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/offers/image-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** (إدارة) رابط رفع صورة عرض */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ImageUpload"];
+                };
+            };
+            responses: {
+                /** @description { uploadUrl, key, expiresInS } */
                 201: {
                     headers: {
                         [name: string]: unknown;
@@ -1120,16 +1701,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/offers/validate": {
+    "/admin/banners": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** (إدارة) البنرات (A16) */
+        get: {
+            parameters: {
+                query?: {
+                    placement?: components["schemas"]["BannerPlacement"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Banner"][];
+                    };
+                };
+            };
+        };
         put?: never;
-        /** التحقق من كوبون وحساب الخصم (يستدعيها orders أيضًا داخليًا) */
+        /** (إدارة) بنر جديد. status=ACTIVE نشر (أقصى 5 شغالة في نفس الوقت لكل مكان، وإلا 409 PLACEMENT_FULL)، DRAFT مسودة */
         post: {
             parameters: {
                 query?: never;
@@ -1139,11 +1742,376 @@ export interface paths {
             };
             requestBody: {
                 content: {
+                    "application/json": components["schemas"]["BannerInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Banner"];
+                    };
+                };
+                /** @description PLACEMENT_FULL */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/banners/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** (إدارة) كروت A16 */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            activeBanners?: number;
+                            impressions?: number;
+                            clicks?: number;
+                            /** @description نسبة مئوية */
+                            ctr?: number;
+                            orders?: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/banners/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** (إدارة) ترتيب البنرات (سحب وإفلات)، ids بالترتيب الجديد */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
                     "application/json": {
-                        code: string;
+                        ids: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/banners/{bannerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bannerId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** (إدارة) حذف بنر */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    bannerId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** (إدارة) تعديل بنر (أو نشر/إيقاف بـ status) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    bannerId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BannerInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Banner"];
+                    };
+                };
+                /** @description PLACEMENT_FULL */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/admin/banners/image-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** (إدارة) رابط رفع صورة بنر */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ImageUpload"];
+                };
+            };
+            responses: {
+                /** @description { uploadUrl, key, expiresInS } */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/ad-placements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** (إدارة) أماكن الإعلانات بسعرها وامتلائها (A17) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdPlacement"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/ad-placements/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: components["schemas"]["AdPlacementKey"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** (إدارة) سعر وسعة مكان */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: components["schemas"]["AdPlacementKey"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        price?: components["schemas"]["Money"];
+                        capacity?: number;
+                        isActive?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/ad-campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** (إدارة) حملات الشركاء */
+        get: {
+            parameters: {
+                query?: {
+                    storeId?: string;
+                    status?: "PENDING" | "APPROVED" | "REJECTED" | "ENDED";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdCampaign"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/ad-campaigns/{campaignId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: components["parameters"]["CampaignId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * (إدارة) موافقة. الميزانية كلها بتتخصم من مستحقات التاجر (ad_campaign.charged)، والباقي يرجع لما تخلص
+         * @description BANNER_SLOT لازم bannerId لبنر sponsorStoreId بتاعه = متجر الحملة (400 BANNER_REQUIRED). 409 PLACEMENT_FULL لو الحملات الموافق عليها في نفس المدة = capacity.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    campaignId: components["parameters"]["CampaignId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
                         /** Format: uuid */
-                        storeId: string;
-                        subtotal: components["schemas"]["Money"];
+                        bannerId?: string;
                     };
                 };
             };
@@ -1154,12 +2122,337 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            valid?: boolean;
-                            discount?: components["schemas"]["Money"];
-                            freeDelivery?: boolean;
-                            reason?: string;
-                        };
+                        "application/json": components["schemas"]["AdCampaign"];
+                    };
+                };
+                /** @description NOT_PENDING | PLACEMENT_FULL | CAMPAIGN_EXPIRED */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/ad-campaigns/{campaignId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: components["parameters"]["CampaignId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** (إدارة) رفض */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    campaignId: components["parameters"]["CampaignId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Reason"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/ad-campaigns/{campaignId}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: components["parameters"]["CampaignId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** (إدارة) إنهاء بدري: المصروف لحد النهارده والباقي يرجع للتاجر (ad_campaign.settled). الحملات بتتقفل لوحدها لما الوقت أو الميزانية تخلص */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    campaignId: components["parameters"]["CampaignId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merchant/ad-placements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** (تاجر) أماكن الإعلانات وأسعارها */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdPlacement"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merchant/stores/{storeId}/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreId"];
+            };
+            cookie?: never;
+        };
+        /** (تاجر) عروض المتجر بحالاتها (M07) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    storeId: components["parameters"]["StoreId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Offer"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** (تاجر) عرض جديد. بيتبعت PENDING لمراجعة الإدارة، وعلى حساب التاجر بالكامل (storeId وplatformSharePct بيتجاهلوا) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    storeId: components["parameters"]["StoreId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OfferInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Offer"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merchant/stores/{storeId}/offers/{offerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreId"];
+                offerId: components["parameters"]["OfferId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** (تاجر) حذف */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    storeId: components["parameters"]["StoreId"];
+                    offerId: components["parameters"]["OfferId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** (تاجر) تعديل، بيرجع PENDING */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    storeId: components["parameters"]["StoreId"];
+                    offerId: components["parameters"]["OfferId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OfferInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/merchant/stores/{storeId}/ad-campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreId"];
+            };
+            cookie?: never;
+        };
+        /** (تاجر) حملاته وأداؤها */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    storeId: components["parameters"]["StoreId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdCampaign"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * (تاجر) "روّج لمتجرك" - بيتبعت للمراجعة
+         * @description بالوقت (PER_DAY/PER_WEEK): الميزانية = السعر × عدد الأيام/الأسابيع (الكسر وحدة كاملة). بالضغطة: budget مطلوب (400 BUDGET_REQUIRED).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    storeId: components["parameters"]["StoreId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        placement: components["schemas"]["AdPlacementKey"];
+                        /** Format: date-time */
+                        startsAt: string;
+                        /** Format: date-time */
+                        endsAt: string;
+                        budget?: components["schemas"]["Money"];
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdCampaign"];
                     };
                 };
             };
@@ -1200,13 +2493,24 @@ export interface components {
             distanceM?: number;
             etaMinutes?: number;
             deliveryFee?: components["schemas"]["Money"];
+            /** @description وعد التوصيل (البقالة: 20) */
+            etaPromiseMinutes?: number | null;
+            offer?: components["schemas"]["OfferBadge"];
+            /** @description إعلان (STORE_LIST_TOP / SEARCH_TOP): بيطلع فوق وعليه «إعلان» */
+            sponsored?: boolean;
+            /**
+             * Format: uuid
+             * @description ابعت POST /ads/{id}/click لما يضغط
+             */
+            adCampaignId?: string | null;
         };
         StoreInput: {
             /** @description موبايل صاحب المتجر. auth يمنحه MERCHANT_OWNER عبر الحدث store.created، ويدخل لوحة التاجر بـ OTP */
             ownerPhone: string;
             nameAr: string;
             nameEn: string;
-            type: string;
+            /** @enum {string} */
+            type: "RESTAURANT" | "GROCERY" | "PHARMACY" | "SWEETS" | "COFFEE" | "BAKERY" | "OTHER";
             phone: string;
             location: components["schemas"]["GeoPoint"];
             addressText: string;
@@ -1220,6 +2524,17 @@ export interface components {
                 opensAt?: string;
                 closesAt?: string;
             }[];
+            /** @description شرايح العروض فوق المنيو (C04b): خصم المتجر، توصيل مجاني، والأكواد العامة */
+            offers?: (components["schemas"]["OfferBadge"] & {
+                title?: string;
+                /** @enum {string} */
+                scope?: "ALL" | "CATEGORIES" | "ITEMS";
+                categoryIds?: string[];
+                productIds?: string[];
+                firstOrderOnly?: boolean;
+                /** Format: date-time */
+                endsAt?: string;
+            })[];
         };
         ProductInput: {
             /** Format: uuid */
@@ -1230,6 +2545,17 @@ export interface components {
             descriptionEn?: string;
             imageKey?: string;
             price: components["schemas"]["Money"];
+            /** @description سعر بعد خصم التاجر (أقل من price، وإلا 400 INVALID_SALE_PRICE) */
+            salePrice?: components["schemas"]["Money"] | null;
+            /** Format: date-time */
+            saleEndsAt?: string | null;
+            /**
+             * @description البقالة
+             * @enum {string|null}
+             */
+            unit?: "PIECE" | "KG" | "G" | "L" | "ML" | "PACK" | null;
+            /** @example 500 */
+            unitAmount?: number | null;
             isAvailable?: boolean;
             optionGroups?: {
                 nameAr: string;
@@ -1247,6 +2573,9 @@ export interface components {
             /** Format: uuid */
             id?: string;
             imageUrl?: string;
+            /** @description في المنيو: price = سعر البيع الحالي، oldPrice = قبل خصم التاجر (يتشطب) */
+            oldPrice?: components["schemas"]["Money"] | null;
+            offer?: components["schemas"]["OfferBadge"];
         };
         MenuCategory: {
             /** Format: uuid */
@@ -1254,22 +2583,270 @@ export interface components {
             name?: string;
             products?: components["schemas"]["Product"][];
         };
-        Offer: {
+        /**
+         * @description BOGO = 1+1
+         * @enum {string}
+         */
+        OfferType: "PERCENT" | "FIXED" | "FREE_DELIVERY" | "BOGO";
+        /** @description شارة: PERCENT "خصم value/100 %"، FIXED "خصم X ج"، FREE_DELIVERY "توصيل مجاني"، BOGO "1+1". code موجود لو كوبون */
+        OfferBadge: {
             /** Format: uuid */
+            offerId?: string;
+            type?: components["schemas"]["OfferType"];
+            value?: number;
+            maxDiscount?: number | null;
+            minOrderAmount?: number;
+            code?: string | null;
+        } | null;
+        OfferInput: {
+            /**
+             * Format: uuid
+             * @description الإدارة فقط. فاضي = عرض عام (لازم scope=ALL وplatformSharePct=100)
+             */
             storeId?: string | null;
-            code?: string;
-            /** @enum {string} */
-            type: "PERCENT" | "FIXED" | "FREE_DELIVERY";
-            /** @description bps للنسبة أو قروش للمبلغ */
-            value: number;
-            maxDiscount?: components["schemas"]["Money"];
-            minOrderAmount?: components["schemas"]["Money"];
-            usageLimit?: number;
-            perUserLimit?: number;
+            /** @description كوبون (بيتخزن حروف كبيرة). فاضي = عرض تلقائي */
+            code?: string | null;
+            type: components["schemas"]["OfferType"];
+            /** @description PERCENT: bps (2000 = 20%). FIXED: قروش. FREE_DELIVERY/BOGO: مش مطلوب */
+            value?: number;
+            maxDiscount?: number | null;
+            /** @description على الأصناف قبل التوصيل */
+            minOrderAmount?: number;
+            /**
+             * @description BOGO لازم CATEGORIES أو ITEMS
+             * @enum {string}
+             */
+            scope?: "ALL" | "CATEGORIES" | "ITEMS";
+            categoryIds?: string[];
+            productIds?: string[];
+            usageLimit?: number | null;
+            perUserLimit?: number | null;
+            /** @description الإدارة فقط: نصيب المنصة من الخصم %، الباقي على التاجر (merchantSharePct) */
+            platformSharePct?: number;
+            firstOrderOnly?: boolean;
+            /** @description الكود يظهر في صفحة الكوبونات */
+            isPublic?: boolean;
             /** Format: date-time */
             startsAt: string;
             /** Format: date-time */
             endsAt: string;
+            /** @description true = DRAFT */
+            draft?: boolean;
+            titleAr: string;
+            titleEn: string;
+            imageKey?: string | null;
+        };
+        Offer: components["schemas"]["OfferInput"] & {
+            /** Format: uuid */
+            id?: string;
+            /**
+             * @description SCHEDULED/ENDED من التواريخ
+             * @enum {string}
+             */
+            status?: "DRAFT" | "PENDING" | "ACTIVE" | "SCHEDULED" | "ENDED" | "REJECTED";
+            merchantSharePct?: number;
+            rejectionReason?: string | null;
+            imageUrl?: string | null;
+            storeName?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        Reason: {
+            reason: string;
+        };
+        ImageUpload: {
+            /** @enum {string} */
+            contentType: "image/jpeg" | "image/png" | "image/webp";
+        };
+        StoreType: {
+            /** @example GROCERY */
+            key?: string;
+            name?: string;
+        };
+        StoreCard: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            type?: string;
+            rating?: number;
+            distanceM?: number;
+            logoUrl?: string | null;
+            coverUrl?: string | null;
+        } | null;
+        Deal: components["schemas"]["OfferBadge"] & {
+            title?: string;
+            scope?: string;
+            firstOrderOnly?: boolean;
+            /** Format: date-time */
+            endsAt?: string;
+            /** @description صورة العرض أو غلاف المتجر */
+            imageUrl?: string | null;
+            store?: components["schemas"]["StoreCard"];
+        };
+        Coupon: components["schemas"]["OfferBadge"] & {
+            title?: string;
+            /** @enum {string} */
+            status?: "ACTIVE" | "ENDED";
+            perUserLimit?: number | null;
+            firstOrderOnly?: boolean;
+            /** Format: date-time */
+            startsAt?: string;
+            /** Format: date-time */
+            endsAt?: string;
+            store?: {
+                id?: string;
+                name?: string;
+                logoUrl?: string | null;
+            } | null;
+        };
+        /** @description كارت «مميز لك»: دايمًا إعلان (لازم «إعلان»). null لو مفيش حملة */
+        FeaturedCard: {
+            /** Format: uuid */
+            adCampaignId?: string;
+            sponsored?: boolean;
+            store?: components["schemas"]["StoreCard"];
+            offer?: components["schemas"]["OfferBadge"];
+        } | null;
+        GroceryCategory: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            imageUrl?: string | null;
+        };
+        GroceryProduct: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            storeId?: string;
+            /** Format: uuid */
+            categoryId?: string | null;
+            name?: string;
+            imageUrl?: string | null;
+            price?: number;
+            oldPrice?: number | null;
+            /** @enum {string|null} */
+            unit?: "PIECE" | "KG" | "G" | "L" | "ML" | "PACK" | null;
+            unitAmount?: number | null;
+            offer?: components["schemas"]["OfferBadge"];
+        };
+        /** @enum {string} */
+        BannerPlacement: "HOME_TOP" | "GROCERY_TOP" | "RESTAURANTS_TOP";
+        BannerInput: {
+            placement: components["schemas"]["BannerPlacement"];
+            kickerAr?: string | null;
+            kickerEn?: string | null;
+            titleAr: string;
+            titleEn: string;
+            subtitleAr?: string | null;
+            subtitleEn?: string | null;
+            ctaTextAr?: string | null;
+            ctaTextEn?: string | null;
+            /**
+             * @description masafa://store/<id> | masafa://grocery | masafa://offers | https://...
+             * @example masafa://store/<id>
+             */
+            deepLink?: string | null;
+            /**
+             * @description IMAGE لازم imageKey
+             * @enum {string}
+             */
+            style?: "MINT" | "LIME" | "DARK" | "IMAGE";
+            imageKey?: string | null;
+            /** @description فاضي = كل المناطق */
+            zoneIds?: string[];
+            /** @enum {string} */
+            audience?: "ALL" | "NEW_USERS";
+            /**
+             * Format: uuid
+             * @description بنر شريك (عليه «إعلان»)
+             */
+            sponsorStoreId?: string | null;
+            sortOrder?: number;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            /**
+             * @description ACTIVE = نشر
+             * @enum {string}
+             */
+            status?: "DRAFT" | "ACTIVE";
+        };
+        Banner: components["schemas"]["BannerInput"] & {
+            /** Format: uuid */
+            id?: string;
+            imageUrl?: string | null;
+            /** @enum {string} */
+            state?: "DRAFT" | "LIVE" | "SCHEDULED" | "ENDED";
+            impressions?: number;
+            clicks?: number;
+            /** @description طلبات جت من البنر (attribution في order.created) */
+            orders?: number;
+            /** @description نسبة مئوية */
+            ctr?: number;
+        };
+        PublicBanner: {
+            /** Format: uuid */
+            id?: string;
+            placement?: components["schemas"]["BannerPlacement"];
+            kicker?: string | null;
+            title?: string;
+            subtitle?: string | null;
+            ctaText?: string | null;
+            deepLink?: string | null;
+            /** @enum {string} */
+            style?: "MINT" | "LIME" | "DARK" | "IMAGE";
+            imageUrl?: string | null;
+            /** @description اعرض «إعلان» */
+            sponsored?: boolean;
+            /** Format: uuid */
+            adCampaignId?: string | null;
+        };
+        /**
+         * @description مميز لك / أول البحث / البنر رقم 3 / أول قائمة المتاجر
+         * @enum {string}
+         */
+        AdPlacementKey: "FEATURED_CARD" | "SEARCH_TOP" | "BANNER_SLOT" | "STORE_LIST_TOP";
+        AdPlacement: {
+            key?: components["schemas"]["AdPlacementKey"];
+            /** @enum {string} */
+            pricing?: "PER_DAY" | "PER_CLICK" | "PER_WEEK";
+            /** @description قروش لكل وحدة */
+            price?: number;
+            capacity?: number;
+            /** @description الحملات الشغالة دلوقتي */
+            used?: number;
+            isActive?: boolean;
+        };
+        AdCampaign: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            storeId?: string;
+            storeName?: string | null;
+            placement?: components["schemas"]["AdPlacementKey"];
+            /** @enum {string} */
+            pricing?: "PER_DAY" | "PER_CLICK" | "PER_WEEK";
+            unitPrice?: number;
+            budget?: number;
+            spent?: number;
+            /** Format: date-time */
+            startsAt?: string;
+            /** Format: date-time */
+            endsAt?: string;
+            /**
+             * @description APPROVED = موافق ولسه ما بدأش
+             * @enum {string}
+             */
+            status?: "PENDING" | "APPROVED" | "ACTIVE" | "EXHAUSTED" | "ENDED" | "REJECTED";
+            rejectionReason?: string | null;
+            /** Format: uuid */
+            bannerId?: string | null;
+            impressions?: number;
+            clicks?: number;
+            orders?: number;
+            /** Format: date-time */
+            createdAt?: string;
         };
         /**
          * @description المبلغ بالقروش (1 جنيه = 100). لا أرقام عشرية للمال.
@@ -1327,6 +2904,12 @@ export interface components {
     };
     parameters: {
         StoreId: string;
+        OfferId: string;
+        CampaignId: string;
+        Lat: number;
+        Lng: number;
+        /** @description true لو العميل جديد (مفيش طلبات): بيظهرله بنرات audience=NEW_USERS */
+        NewUser: "true" | "false";
         Cursor: string;
         Limit: number;
         AcceptLanguage: "ar" | "en";

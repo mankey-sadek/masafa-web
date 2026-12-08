@@ -176,29 +176,210 @@ paths:
   /internal/price-cart:
     post:
       summary: (داخلي، orders فقط) تسعير سلة متجر واحد
-      description: غير مكشوف على الـ ingress. يتحقق أن المتجر نشط ومفتوح والأصناف متاحة والحد الأدنى للطلب، ويحسب رسوم التوصيل = الأعلى بين منطقة المتجر ومنطقة العنوان. يعيد لقطة المتجر (منها commissionBps) والأسطر والإجمالي.
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [storeId, dropoff, lines], properties: { storeId: { type: string, format: uuid }, dropoff: { $ref: './_common.yaml#/components/schemas/GeoPoint' }, lines: { type: array, minItems: 1, items: { type: object, required: [productId, quantity], properties: { productId: { type: string, format: uuid }, quantity: { type: integer, minimum: 1 }, optionIds: { type: array, items: { type: string, format: uuid } } } } } } } } } }
+      description: "غير مكشوف على الـ ingress. يتحقق أن المتجر نشط ومفتوح والأصناف متاحة والحد الأدنى للطلب، ويحسب رسوم التوصيل = الأعلى بين منطقة المتجر ومنطقة العنوان. سعر الصنف = salePrice لو ساري. يعيد لقطة المتجر (منها commissionBps) والأسطر والإجمالي، وoffers { auto, code, codeStatus, codeMinOrderAmount? }: auto أفضل عرض تلقائي، code نتيجة offerCode (APPLIED | INVALID_CODE | EXPIRED | OTHER_STORE | BELOW_MIN_ORDER | NOT_APPLICABLE). كل واحد { offerId, storeId, code, type, discount, platformSharePct, usageLimit, perUserLimit, firstOrderOnly, titleAr, titleEn }. orders يختار ويطبّق حدود الاستخدام."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [storeId, dropoff, items], properties: { storeId: { type: string, format: uuid }, dropoff: { $ref: './_common.yaml#/components/schemas/GeoPoint' }, items: { type: array, minItems: 1, items: { type: object, required: [productId, quantity], properties: { productId: { type: string, format: uuid }, quantity: { type: integer, minimum: 1 }, optionIds: { type: array, items: { type: string, format: uuid } } } } }, offerCode: { type: string, maxLength: 40 } } } } } }
       responses:
         '200': { description: OK }
         '400': { description: 'OUT_OF_SERVICE_AREA | PRODUCT_NOT_FOUND | INVALID_OPTIONS | BELOW_MIN_ORDER' }
         '409': { description: 'STORE_UNAVAILABLE | STORE_CLOSED | PRODUCTS_UNAVAILABLE' }
-  /offers:
-    post:
-      summary: (تاجر أو إدارة) إنشاء عرض أو كوبون
+  /home:
+    get:
+      summary: الرئيسية C03b في نداء واحد
+      description: "الأقسام، بنرات HOME_TOP (أقصى 5، بنر الشريك في الخانة 3)، عروض اليوم (أول 10)، كارت «مميز لك» (إعلان أو null)، وبلوك البقالة. الظهور بيتعد على الخادم، والتطبيق يبعت الضغطات بس."
+      parameters: [{ $ref: '#/components/parameters/Lat' }, { $ref: '#/components/parameters/Lng' }, { $ref: '#/components/parameters/NewUser' }, { $ref: './_common.yaml#/components/parameters/AcceptLanguage' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  storeTypes: { type: array, items: { $ref: '#/components/schemas/StoreType' } }
+                  banners: { type: array, items: { $ref: '#/components/schemas/PublicBanner' } }
+                  deals: { type: array, items: { $ref: '#/components/schemas/Deal' } }
+                  featured: { $ref: '#/components/schemas/FeaturedCard' }
+                  grocery: { type: object, properties: { store: { $ref: '#/components/schemas/StoreCard' }, etaPromiseMinutes: { type: integer, nullable: true }, categories: { type: array, items: { $ref: '#/components/schemas/GroceryCategory' } }, products: { type: array, items: { $ref: '#/components/schemas/GroceryProduct' } } } }
+  /store-types:
+    get:
+      summary: أقسام المتاجر (مطاعم، البقالة، صيدليات...). القيمة key هي stores.type وفلتر nearby?type=
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/StoreType' } } } } } }
+  /banners:
+    get:
+      summary: البنرات الشغالة لمكان، حسب منطقة العميل والجمهور
+      parameters: [{ name: placement, in: query, schema: { $ref: '#/components/schemas/BannerPlacement' } }, { $ref: '#/components/parameters/Lat' }, { $ref: '#/components/parameters/Lng' }, { $ref: '#/components/parameters/NewUser' }, { $ref: './_common.yaml#/components/parameters/AcceptLanguage' }]
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/PublicBanner' } } } } } }
+  /banners/{bannerId}/click:
+    parameters: [{ name: bannerId, in: path, required: true, schema: { type: string, format: uuid } }]
+    post: { summary: تسجيل ضغطة على بنر (ولو إعلان، بيتحسب على الحملة), security: [], responses: { '204': { description: No Content }, '404': { $ref: './_common.yaml#/components/responses/NotFound' } } }
+  /ads/{campaignId}/click:
+    parameters: [{ name: campaignId, in: path, required: true, schema: { type: string, format: uuid } }]
+    post: { summary: "تسجيل ضغطة على إعلان (adCampaignId في مميز لك وقائمة المتاجر والبحث). الحملات بالضغطة بتتخصم منها", security: [], responses: { '204': { description: No Content }, '404': { $ref: './_common.yaml#/components/responses/NotFound' } } }
+  /deals:
+    get:
+      summary: عروض اليوم (العروض التلقائية في المتاجر القريبة + العامة)، الأقوى الأول
+      parameters: [{ $ref: '#/components/parameters/Lat' }, { $ref: '#/components/parameters/Lng' }, { name: type, in: query, description: 'FREE_DELIVERY لتبويب "توصيل مجاني"', schema: { $ref: '#/components/schemas/OfferType' } }, { $ref: './_common.yaml#/components/parameters/AcceptLanguage' }]
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Deal' } } } } } }
+  /coupons:
+    get:
+      summary: صفحة الكوبونات C15
+      description: "الأكواد العامة الشغالة في المتاجر القريبة + العامة، واللي خلصت من أقل من 14 يوم بـ status ENDED (تتعرض باهتة) في آخر القائمة. التطبيق يجرب الكود بـ POST /orders/quote مع offerCode."
+      parameters: [{ $ref: '#/components/parameters/Lat' }, { $ref: '#/components/parameters/Lng' }, { $ref: './_common.yaml#/components/parameters/AcceptLanguage' }]
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Coupon' } } } } } }
+  /grocery:
+    get:
+      summary: قسم البقالة C14 (أقرب سوبر ماركت شغال)
+      parameters: [{ $ref: '#/components/parameters/Lat' }, { $ref: '#/components/parameters/Lng' }, { $ref: './_common.yaml#/components/parameters/AcceptLanguage' }]
+      responses:
+        '200':
+          description: "store=null لو مفيش بقالة قريبة. أصناف القسم كاملة من GET /stores/{storeId}/menu"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  store: { allOf: [{ $ref: '#/components/schemas/StoreCard' }, { type: object, properties: { isOpen: { type: boolean } } }], nullable: true }
+                  etaPromiseMinutes: { type: integer, nullable: true }
+                  categories: { type: array, maxItems: 8, items: { $ref: '#/components/schemas/GroceryCategory' } }
+                  deals: { type: array, items: { $ref: '#/components/schemas/GroceryProduct' } }
+                  banners: { type: array, items: { $ref: '#/components/schemas/PublicBanner' } }
+  /admin/offers:
+    get:
+      summary: (إدارة) كل العروض والأكواد
       security: [{ bearer: [] }]
-      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Offer' } } } }
-      responses: { '201': { description: Created } }
-  /offers/validate:
+      parameters: [{ name: storeId, in: query, schema: { type: string, format: uuid } }, { name: status, in: query, schema: { type: string, enum: [DRAFT, PENDING, ACTIVE, REJECTED] } }]
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Offer' } } } } } }
     post:
-      summary: التحقق من كوبون وحساب الخصم (يستدعيها orders أيضًا داخليًا)
+      summary: (إدارة) عرض أو كود. بينزل ACTIVE على طول (أو DRAFT مع draft=true)
       security: [{ bearer: [] }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [code, storeId, subtotal], properties: { code: { type: string }, storeId: { type: string, format: uuid }, subtotal: { $ref: './_common.yaml#/components/schemas/Money' } } } } } }
-      responses: { '200': { description: OK, content: { application/json: { schema: { type: object, properties: { valid: { type: boolean }, discount: { $ref: './_common.yaml#/components/schemas/Money' }, freeDelivery: { type: boolean }, reason: { type: string } } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/OfferInput' } } } }
+      responses: { '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Offer' } } } }, '400': { $ref: './_common.yaml#/components/responses/BadRequest' }, '409': { description: OFFER_CODE_TAKEN } }
+  /admin/offers/{offerId}:
+    parameters: [{ $ref: '#/components/parameters/OfferId' }]
+    patch:
+      summary: (إدارة) تعديل عرض
+      security: [{ bearer: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/OfferInput' } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Offer' } } } } }
+    delete: { summary: (إدارة) حذف عرض, security: [{ bearer: [] }], responses: { '204': { description: No Content } } }
+  /admin/offers/{offerId}/approve:
+    parameters: [{ $ref: '#/components/parameters/OfferId' }]
+    post: { summary: (إدارة) الموافقة على عرض تاجر, security: [{ bearer: [] }], responses: { '200': { description: OK }, '409': { description: NOT_PENDING } } }
+  /admin/offers/{offerId}/reject:
+    parameters: [{ $ref: '#/components/parameters/OfferId' }]
+    post: { summary: (إدارة) رفض عرض تاجر, security: [{ bearer: [] }], requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Reason' } } } }, responses: { '200': { description: OK }, '409': { description: NOT_PENDING } } }
+  /admin/offers/image-url:
+    post: { summary: (إدارة) رابط رفع صورة عرض, security: [{ bearer: [] }], requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ImageUpload' } } } }, responses: { '201': { description: "{ uploadUrl, key, expiresInS }" } } }
+  /admin/banners:
+    get:
+      summary: (إدارة) البنرات (A16)
+      security: [{ bearer: [] }]
+      parameters: [{ name: placement, in: query, schema: { $ref: '#/components/schemas/BannerPlacement' } }]
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Banner' } } } } } }
+    post:
+      summary: (إدارة) بنر جديد. status=ACTIVE نشر (أقصى 5 شغالة في نفس الوقت لكل مكان، وإلا 409 PLACEMENT_FULL)، DRAFT مسودة
+      security: [{ bearer: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/BannerInput' } } } }
+      responses: { '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Banner' } } } }, '409': { description: PLACEMENT_FULL } }
+  /admin/banners/stats:
+    get:
+      summary: (إدارة) كروت A16
+      security: [{ bearer: [] }]
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: object, properties: { activeBanners: { type: integer }, impressions: { type: integer }, clicks: { type: integer }, ctr: { type: number, description: نسبة مئوية }, orders: { type: integer } } } } } } }
+  /admin/banners/order:
+    put:
+      summary: (إدارة) ترتيب البنرات (سحب وإفلات)، ids بالترتيب الجديد
+      security: [{ bearer: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [ids], properties: { ids: { type: array, items: { type: string, format: uuid } } } } } } }
+      responses: { '200': { description: OK } }
+  /admin/banners/{bannerId}:
+    parameters: [{ name: bannerId, in: path, required: true, schema: { type: string, format: uuid } }]
+    patch:
+      summary: (إدارة) تعديل بنر (أو نشر/إيقاف بـ status)
+      security: [{ bearer: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/BannerInput' } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Banner' } } } }, '409': { description: PLACEMENT_FULL } }
+    delete: { summary: (إدارة) حذف بنر, security: [{ bearer: [] }], responses: { '204': { description: No Content } } }
+  /admin/banners/image-url:
+    post: { summary: (إدارة) رابط رفع صورة بنر, security: [{ bearer: [] }], requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ImageUpload' } } } }, responses: { '201': { description: "{ uploadUrl, key, expiresInS }" } } }
+  /admin/ad-placements:
+    get:
+      summary: (إدارة) أماكن الإعلانات بسعرها وامتلائها (A17)
+      security: [{ bearer: [] }]
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/AdPlacement' } } } } } }
+  /admin/ad-placements/{key}:
+    parameters: [{ name: key, in: path, required: true, schema: { $ref: '#/components/schemas/AdPlacementKey' } }]
+    put:
+      summary: (إدارة) سعر وسعة مكان
+      security: [{ bearer: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { price: { $ref: './_common.yaml#/components/schemas/Money' }, capacity: { type: integer, minimum: 1, maximum: 50 }, isActive: { type: boolean } } } } } }
+      responses: { '200': { description: OK } }
+  /admin/ad-campaigns:
+    get:
+      summary: (إدارة) حملات الشركاء
+      security: [{ bearer: [] }]
+      parameters: [{ name: storeId, in: query, schema: { type: string, format: uuid } }, { name: status, in: query, schema: { type: string, enum: [PENDING, APPROVED, REJECTED, ENDED] } }]
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/AdCampaign' } } } } } }
+  /admin/ad-campaigns/{campaignId}/approve:
+    parameters: [{ $ref: '#/components/parameters/CampaignId' }]
+    post:
+      summary: (إدارة) موافقة. الميزانية كلها بتتخصم من مستحقات التاجر (ad_campaign.charged)، والباقي يرجع لما تخلص
+      description: "BANNER_SLOT لازم bannerId لبنر sponsorStoreId بتاعه = متجر الحملة (400 BANNER_REQUIRED). 409 PLACEMENT_FULL لو الحملات الموافق عليها في نفس المدة = capacity."
+      security: [{ bearer: [] }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { bannerId: { type: string, format: uuid } } } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/AdCampaign' } } } }, '409': { description: 'NOT_PENDING | PLACEMENT_FULL | CAMPAIGN_EXPIRED' } }
+  /admin/ad-campaigns/{campaignId}/reject:
+    parameters: [{ $ref: '#/components/parameters/CampaignId' }]
+    post: { summary: (إدارة) رفض, security: [{ bearer: [] }], requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Reason' } } } }, responses: { '200': { description: OK } } }
+  /admin/ad-campaigns/{campaignId}/end:
+    parameters: [{ $ref: '#/components/parameters/CampaignId' }]
+    post: { summary: "(إدارة) إنهاء بدري: المصروف لحد النهارده والباقي يرجع للتاجر (ad_campaign.settled). الحملات بتتقفل لوحدها لما الوقت أو الميزانية تخلص", security: [{ bearer: [] }], responses: { '200': { description: OK } } }
+  /merchant/ad-placements:
+    get:
+      summary: (تاجر) أماكن الإعلانات وأسعارها
+      security: [{ bearer: [] }]
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/AdPlacement' } } } } } }
+  /merchant/stores/{storeId}/offers:
+    parameters: [{ $ref: '#/components/parameters/StoreId' }]
+    get:
+      summary: (تاجر) عروض المتجر بحالاتها (M07)
+      security: [{ bearer: [] }]
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Offer' } } } } } }
+    post:
+      summary: (تاجر) عرض جديد. بيتبعت PENDING لمراجعة الإدارة، وعلى حساب التاجر بالكامل (storeId وplatformSharePct بيتجاهلوا)
+      security: [{ bearer: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/OfferInput' } } } }
+      responses: { '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Offer' } } } } }
+  /merchant/stores/{storeId}/offers/{offerId}:
+    parameters: [{ $ref: '#/components/parameters/StoreId' }, { $ref: '#/components/parameters/OfferId' }]
+    patch:
+      summary: (تاجر) تعديل، بيرجع PENDING
+      security: [{ bearer: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/OfferInput' } } } }
+      responses: { '200': { description: OK } }
+    delete: { summary: (تاجر) حذف, security: [{ bearer: [] }], responses: { '204': { description: No Content } } }
+  /merchant/stores/{storeId}/ad-campaigns:
+    parameters: [{ $ref: '#/components/parameters/StoreId' }]
+    get:
+      summary: (تاجر) حملاته وأداؤها
+      security: [{ bearer: [] }]
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/AdCampaign' } } } } } }
+    post:
+      summary: (تاجر) "روّج لمتجرك" - بيتبعت للمراجعة
+      description: "بالوقت (PER_DAY/PER_WEEK): الميزانية = السعر × عدد الأيام/الأسابيع (الكسر وحدة كاملة). بالضغطة: budget مطلوب (400 BUDGET_REQUIRED)."
+      security: [{ bearer: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [placement, startsAt, endsAt], properties: { placement: { $ref: '#/components/schemas/AdPlacementKey' }, startsAt: { type: string, format: date-time }, endsAt: { type: string, format: date-time }, budget: { $ref: './_common.yaml#/components/schemas/Money' } } } } } }
+      responses: { '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/AdCampaign' } } } } }
 components:
   securitySchemes:
     bearer: { type: http, scheme: bearer, bearerFormat: JWT }
   parameters:
     StoreId: { name: storeId, in: path, required: true, schema: { type: string, format: uuid } }
+    OfferId: { name: offerId, in: path, required: true, schema: { type: string, format: uuid } }
+    CampaignId: { name: campaignId, in: path, required: true, schema: { type: string, format: uuid } }
+    Lat: { name: lat, in: query, required: true, schema: { type: number } }
+    Lng: { name: lng, in: query, required: true, schema: { type: number } }
+    NewUser: { name: newUser, in: query, description: 'true لو العميل جديد (مفيش طلبات): بيظهرله بنرات audience=NEW_USERS', schema: { type: string, enum: ['true', 'false'] } }
   schemas:
     ZoneInput:
       type: object
@@ -225,6 +406,10 @@ components:
         distanceM: { type: integer }
         etaMinutes: { type: integer }
         deliveryFee: { $ref: './_common.yaml#/components/schemas/Money' }
+        etaPromiseMinutes: { type: integer, nullable: true, description: 'وعد التوصيل (البقالة: 20)' }
+        offer: { $ref: '#/components/schemas/OfferBadge' }
+        sponsored: { type: boolean, description: 'إعلان (STORE_LIST_TOP / SEARCH_TOP): بيطلع فوق وعليه «إعلان»' }
+        adCampaignId: { type: string, format: uuid, nullable: true, description: 'ابعت POST /ads/{id}/click لما يضغط' }
     StoreInput:
       type: object
       required: [ownerPhone, nameAr, nameEn, type, phone, location, addressText, commissionBps]
@@ -232,7 +417,7 @@ components:
         ownerPhone: { type: string, pattern: '^\+20(10|11|12|15)[0-9]{8}$', description: 'موبايل صاحب المتجر. auth يمنحه MERCHANT_OWNER عبر الحدث store.created، ويدخل لوحة التاجر بـ OTP' }
         nameAr: { type: string }
         nameEn: { type: string }
-        type: { type: string }
+        type: { type: string, enum: [RESTAURANT, GROCERY, PHARMACY, SWEETS, COFFEE, BAKERY, OTHER] }
         phone: { type: string }
         location: { $ref: './_common.yaml#/components/schemas/GeoPoint' }
         addressText: { type: string }
@@ -245,6 +430,7 @@ components:
             coverUrl: { type: string }
             minOrderAmount: { $ref: './_common.yaml#/components/schemas/Money' }
             hours: { type: array, items: { type: object, properties: { dayOfWeek: { type: integer }, opensAt: { type: string }, closesAt: { type: string } } } }
+            offers: { type: array, description: 'شرايح العروض فوق المنيو (C04b): خصم المتجر، توصيل مجاني، والأكواد العامة', items: { allOf: [{ $ref: '#/components/schemas/OfferBadge' }, { type: object, properties: { title: { type: string }, scope: { type: string, enum: [ALL, CATEGORIES, ITEMS] }, categoryIds: { type: array, items: { type: string } }, productIds: { type: array, items: { type: string } }, firstOrderOnly: { type: boolean }, endsAt: { type: string, format: date-time } } }] } }
     ProductInput:
       type: object
       required: [nameAr, nameEn, price]
@@ -256,6 +442,10 @@ components:
         descriptionEn: { type: string }
         imageKey: { type: string }
         price: { $ref: './_common.yaml#/components/schemas/Money' }
+        salePrice: { allOf: [{ $ref: './_common.yaml#/components/schemas/Money' }], nullable: true, description: 'سعر بعد خصم التاجر (أقل من price، وإلا 400 INVALID_SALE_PRICE)' }
+        saleEndsAt: { type: string, format: date-time, nullable: true }
+        unit: { type: string, enum: [PIECE, KG, G, L, ML, PACK], nullable: true, description: البقالة }
+        unitAmount: { type: integer, nullable: true, example: 500 }
         isAvailable: { type: boolean }
         optionGroups:
           type: array
@@ -271,24 +461,169 @@ components:
     Product:
       allOf:
         - { $ref: '#/components/schemas/ProductInput' }
-        - { type: object, properties: { id: { type: string, format: uuid }, imageUrl: { type: string } } }
+        - { type: object, properties: { id: { type: string, format: uuid }, imageUrl: { type: string }, oldPrice: { allOf: [{ $ref: './_common.yaml#/components/schemas/Money' }], nullable: true, description: 'في المنيو: price = سعر البيع الحالي، oldPrice = قبل خصم التاجر (يتشطب)' }, offer: { $ref: '#/components/schemas/OfferBadge' } } }
     MenuCategory:
       type: object
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
         products: { type: array, items: { $ref: '#/components/schemas/Product' } }
-    Offer:
+    OfferType: { type: string, enum: [PERCENT, FIXED, FREE_DELIVERY, BOGO], description: 'BOGO = 1+1' }
+    OfferBadge:
       type: object
-      required: [type, value, startsAt, endsAt]
+      nullable: true
+      description: 'شارة: PERCENT "خصم value/100 %"، FIXED "خصم X ج"، FREE_DELIVERY "توصيل مجاني"، BOGO "1+1". code موجود لو كوبون'
+      properties: { offerId: { type: string, format: uuid }, type: { $ref: '#/components/schemas/OfferType' }, value: { type: integer }, maxDiscount: { type: integer, nullable: true }, minOrderAmount: { type: integer }, code: { type: string, nullable: true } }
+    OfferInput:
+      type: object
+      required: [type, startsAt, endsAt, titleAr, titleEn]
       properties:
-        storeId: { type: string, format: uuid, nullable: true }
-        code: { type: string }
-        type: { type: string, enum: [PERCENT, FIXED, FREE_DELIVERY] }
-        value: { type: integer, description: "bps للنسبة أو قروش للمبلغ" }
-        maxDiscount: { $ref: './_common.yaml#/components/schemas/Money' }
-        minOrderAmount: { $ref: './_common.yaml#/components/schemas/Money' }
-        usageLimit: { type: integer }
-        perUserLimit: { type: integer }
+        storeId: { type: string, format: uuid, nullable: true, description: 'الإدارة فقط. فاضي = عرض عام (لازم scope=ALL وplatformSharePct=100)' }
+        code: { type: string, pattern: '^[A-Za-z0-9]{3,20}$', nullable: true, description: 'كوبون (بيتخزن حروف كبيرة). فاضي = عرض تلقائي' }
+        type: { $ref: '#/components/schemas/OfferType' }
+        value: { type: integer, description: 'PERCENT: bps (2000 = 20%). FIXED: قروش. FREE_DELIVERY/BOGO: مش مطلوب' }
+        maxDiscount: { type: integer, nullable: true }
+        minOrderAmount: { type: integer, description: 'على الأصناف قبل التوصيل' }
+        scope: { type: string, enum: [ALL, CATEGORIES, ITEMS], description: 'BOGO لازم CATEGORIES أو ITEMS' }
+        categoryIds: { type: array, items: { type: string, format: uuid } }
+        productIds: { type: array, items: { type: string, format: uuid } }
+        usageLimit: { type: integer, nullable: true }
+        perUserLimit: { type: integer, nullable: true }
+        platformSharePct: { type: integer, minimum: 0, maximum: 100, description: 'الإدارة فقط: نصيب المنصة من الخصم %، الباقي على التاجر (merchantSharePct)' }
+        firstOrderOnly: { type: boolean }
+        isPublic: { type: boolean, description: 'الكود يظهر في صفحة الكوبونات' }
         startsAt: { type: string, format: date-time }
         endsAt: { type: string, format: date-time }
+        draft: { type: boolean, description: 'true = DRAFT' }
+        titleAr: { type: string }
+        titleEn: { type: string }
+        imageKey: { type: string, nullable: true }
+    Offer:
+      allOf:
+        - { $ref: '#/components/schemas/OfferInput' }
+        - type: object
+          properties:
+            id: { type: string, format: uuid }
+            status: { type: string, enum: [DRAFT, PENDING, ACTIVE, SCHEDULED, ENDED, REJECTED], description: 'SCHEDULED/ENDED من التواريخ' }
+            merchantSharePct: { type: integer }
+            rejectionReason: { type: string, nullable: true }
+            imageUrl: { type: string, nullable: true }
+            storeName: { type: string, nullable: true }
+            createdAt: { type: string, format: date-time }
+    Reason: { type: object, required: [reason], properties: { reason: { type: string, maxLength: 300 } } }
+    ImageUpload: { type: object, required: [contentType], properties: { contentType: { type: string, enum: [image/jpeg, image/png, image/webp] } } }
+    StoreType: { type: object, properties: { key: { type: string, example: GROCERY }, name: { type: string } } }
+    StoreCard:
+      type: object
+      nullable: true
+      properties: { id: { type: string, format: uuid }, name: { type: string }, type: { type: string }, rating: { type: number }, distanceM: { type: integer }, logoUrl: { type: string, nullable: true }, coverUrl: { type: string, nullable: true } }
+    Deal:
+      allOf:
+        - { $ref: '#/components/schemas/OfferBadge' }
+        - type: object
+          properties: { title: { type: string }, scope: { type: string }, firstOrderOnly: { type: boolean }, endsAt: { type: string, format: date-time }, imageUrl: { type: string, nullable: true, description: 'صورة العرض أو غلاف المتجر' }, store: { $ref: '#/components/schemas/StoreCard' } }
+    Coupon:
+      allOf:
+        - { $ref: '#/components/schemas/OfferBadge' }
+        - type: object
+          properties:
+            title: { type: string }
+            status: { type: string, enum: [ACTIVE, ENDED] }
+            perUserLimit: { type: integer, nullable: true }
+            firstOrderOnly: { type: boolean }
+            startsAt: { type: string, format: date-time }
+            endsAt: { type: string, format: date-time }
+            store: { type: object, nullable: true, properties: { id: { type: string }, name: { type: string }, logoUrl: { type: string, nullable: true } } }
+    FeaturedCard:
+      type: object
+      nullable: true
+      description: 'كارت «مميز لك»: دايمًا إعلان (لازم «إعلان»). null لو مفيش حملة'
+      properties: { adCampaignId: { type: string, format: uuid }, sponsored: { type: boolean }, store: { $ref: '#/components/schemas/StoreCard' }, offer: { $ref: '#/components/schemas/OfferBadge' } }
+    GroceryCategory: { type: object, properties: { id: { type: string, format: uuid }, name: { type: string }, imageUrl: { type: string, nullable: true } } }
+    GroceryProduct:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        storeId: { type: string, format: uuid }
+        categoryId: { type: string, format: uuid, nullable: true }
+        name: { type: string }
+        imageUrl: { type: string, nullable: true }
+        price: { type: integer }
+        oldPrice: { type: integer, nullable: true }
+        unit: { type: string, nullable: true, enum: [PIECE, KG, G, L, ML, PACK] }
+        unitAmount: { type: integer, nullable: true }
+        offer: { $ref: '#/components/schemas/OfferBadge' }
+    BannerPlacement: { type: string, enum: [HOME_TOP, GROCERY_TOP, RESTAURANTS_TOP] }
+    BannerInput:
+      type: object
+      required: [placement, titleAr, titleEn, startsAt, endsAt]
+      properties:
+        placement: { $ref: '#/components/schemas/BannerPlacement' }
+        kickerAr: { type: string, nullable: true }
+        kickerEn: { type: string, nullable: true }
+        titleAr: { type: string }
+        titleEn: { type: string }
+        subtitleAr: { type: string, nullable: true }
+        subtitleEn: { type: string, nullable: true }
+        ctaTextAr: { type: string, nullable: true }
+        ctaTextEn: { type: string, nullable: true }
+        deepLink: { type: string, nullable: true, example: 'masafa://store/<id>', description: 'masafa://store/<id> | masafa://grocery | masafa://offers | https://...' }
+        style: { type: string, enum: [MINT, LIME, DARK, IMAGE], description: 'IMAGE لازم imageKey' }
+        imageKey: { type: string, nullable: true }
+        zoneIds: { type: array, items: { type: string, format: uuid }, description: 'فاضي = كل المناطق' }
+        audience: { type: string, enum: [ALL, NEW_USERS] }
+        sponsorStoreId: { type: string, format: uuid, nullable: true, description: 'بنر شريك (عليه «إعلان»)' }
+        sortOrder: { type: integer }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        status: { type: string, enum: [DRAFT, ACTIVE], description: 'ACTIVE = نشر' }
+    Banner:
+      allOf:
+        - { $ref: '#/components/schemas/BannerInput' }
+        - type: object
+          properties:
+            id: { type: string, format: uuid }
+            imageUrl: { type: string, nullable: true }
+            state: { type: string, enum: [DRAFT, LIVE, SCHEDULED, ENDED] }
+            impressions: { type: integer }
+            clicks: { type: integer }
+            orders: { type: integer, description: 'طلبات جت من البنر (attribution في order.created)' }
+            ctr: { type: number, description: نسبة مئوية }
+    PublicBanner:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        placement: { $ref: '#/components/schemas/BannerPlacement' }
+        kicker: { type: string, nullable: true }
+        title: { type: string }
+        subtitle: { type: string, nullable: true }
+        ctaText: { type: string, nullable: true }
+        deepLink: { type: string, nullable: true }
+        style: { type: string, enum: [MINT, LIME, DARK, IMAGE] }
+        imageUrl: { type: string, nullable: true }
+        sponsored: { type: boolean, description: 'اعرض «إعلان»' }
+        adCampaignId: { type: string, format: uuid, nullable: true }
+    AdPlacementKey: { type: string, enum: [FEATURED_CARD, SEARCH_TOP, BANNER_SLOT, STORE_LIST_TOP], description: 'مميز لك / أول البحث / البنر رقم 3 / أول قائمة المتاجر' }
+    AdPlacement:
+      type: object
+      properties: { key: { $ref: '#/components/schemas/AdPlacementKey' }, pricing: { type: string, enum: [PER_DAY, PER_CLICK, PER_WEEK] }, price: { type: integer, description: قروش لكل وحدة }, capacity: { type: integer }, used: { type: integer, description: الحملات الشغالة دلوقتي }, isActive: { type: boolean } }
+    AdCampaign:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        storeId: { type: string, format: uuid }
+        storeName: { type: string, nullable: true }
+        placement: { $ref: '#/components/schemas/AdPlacementKey' }
+        pricing: { type: string, enum: [PER_DAY, PER_CLICK, PER_WEEK] }
+        unitPrice: { type: integer }
+        budget: { type: integer }
+        spent: { type: integer }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        status: { type: string, enum: [PENDING, APPROVED, ACTIVE, EXHAUSTED, ENDED, REJECTED], description: 'APPROVED = موافق ولسه ما بدأش' }
+        rejectionReason: { type: string, nullable: true }
+        bannerId: { type: string, format: uuid, nullable: true }
+        impressions: { type: integer }
+        clicks: { type: integer }
+        orders: { type: integer }
+        createdAt: { type: string, format: date-time }
