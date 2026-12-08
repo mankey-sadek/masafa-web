@@ -1,0 +1,105 @@
+openapi: 3.0.3
+info: { title: masafa admin-reporting, version: 1.0.0, description: "المؤشرات والتقارير والتصدير وسجل التدقيق. البيانات مبنية من أحداث Kafka في جداول ملخصة." }
+servers: [{ url: /v1 }]
+security: [{ bearer: [] }]
+paths:
+  /admin/dashboard:
+    get:
+      summary: مؤشرات لوحة الإدارة
+      description: "الأيام بتوقيت القاهرة، والمدى شامل وأقصاه سنة. gmv وcommission للمكتمل فقط. activeDriversNow = مناديب على مهمة مفتوحة الآن. area غير متاح بعد (400 AREA_FILTER_NOT_AVAILABLE)."
+      parameters: [{ name: from, in: query, required: true, schema: { type: string, format: date } }, { name: to, in: query, required: true, schema: { type: string, format: date } }, { name: area, in: query, schema: { type: string } }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  orders: { $ref: '#/components/schemas/ServiceKpi' }
+                  rides: { $ref: '#/components/schemas/ServiceKpi' }
+                  parcels: { $ref: '#/components/schemas/ServiceKpi' }
+                  activeDriversNow: { type: integer }
+                  series: { type: array, items: { $ref: '#/components/schemas/DayPoint' } }
+  /admin/reports/stores:
+    get:
+      summary: أداء المتاجر (الأعلى مبيعات أولًا)
+      parameters: [{ name: from, in: query, required: true, schema: { type: string, format: date } }, { name: to, in: query, required: true, schema: { type: string, format: date } }, { $ref: './_common.yaml#/components/parameters/Cursor' }, { $ref: './_common.yaml#/components/parameters/Limit' }]
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/StoreReport' } }, nextCursor: { type: string, nullable: true } } } } } } }
+  /admin/reports/drivers:
+    get:
+      summary: أداء المناديب ونقديتهم (الأكثر رحلات أولًا)
+      parameters: [{ name: from, in: query, required: true, schema: { type: string, format: date } }, { name: to, in: query, required: true, schema: { type: string, format: date } }, { $ref: './_common.yaml#/components/parameters/Cursor' }, { $ref: './_common.yaml#/components/parameters/Limit' }]
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/DriverReport' } }, nextCursor: { type: string, nullable: true } } } } } } }
+  /merchant/reports/summary:
+    get:
+      summary: (صاحب المتجر أو الأدمن) ملخص المبيعات والعمولة لمتجره
+      parameters: [{ name: storeId, in: query, required: true, schema: { type: string, format: uuid } }, { name: from, in: query, required: true, schema: { type: string, format: date } }, { name: to, in: query, required: true, schema: { type: string, format: date } }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { allOf: [{ $ref: '#/components/schemas/StoreReport' }, { type: object, properties: { series: { type: array, items: { $ref: '#/components/schemas/DayPoint' } } } }] } } } }
+        '403': { $ref: './_common.yaml#/components/responses/Forbidden' }
+  /exports:
+    post:
+      summary: "(لم يُبنَ بعد) طلب تصدير تقرير يُنفَّذ في الخلفية"
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [report, format, filters], properties: { report: { type: string, enum: [ORDERS, STORES, DRIVERS, SETTLEMENTS, WALLET_STATEMENT] }, format: { type: string, enum: [XLSX, PDF] }, filters: { type: object } } } } } }
+      responses: { '202': { description: Accepted, content: { application/json: { schema: { $ref: '#/components/schemas/ExportJob' } } } } }
+  /exports/{jobId}:
+    get:
+      summary: حالة التصدير ورابط التحميل الموقّع
+      parameters: [{ name: jobId, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ExportJob' } } } } }
+  /admin/audit-log:
+    get:
+      summary: (لم يُبنَ بعد) سجل التدقيق لإجراءات الإدارة
+      parameters: [{ name: target, in: query, schema: { type: string } }, { $ref: './_common.yaml#/components/parameters/Cursor' }, { $ref: './_common.yaml#/components/parameters/Limit' }]
+      responses: { '200': { description: OK } }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    ServiceKpi:
+      type: object
+      properties:
+        count: { type: integer }
+        completed: { type: integer }
+        cancelled: { type: integer }
+        cancellationRate: { type: number }
+        gmv: { $ref: './_common.yaml#/components/schemas/Money' }
+        commission: { $ref: './_common.yaml#/components/schemas/Money' }
+        avgDeliveryMinutes: { type: number, nullable: true }
+    DayPoint:
+      type: object
+      properties: { day: { type: string, format: date }, gmv: { $ref: './_common.yaml#/components/schemas/Money' }, count: { type: integer } }
+    StoreReport:
+      type: object
+      description: "sales = قيمة الأصناف قبل الخصم (الخصم على المنصة)، net = sales - commission"
+      properties:
+        storeId: { type: string, format: uuid }
+        orders: { type: integer }
+        completed: { type: integer }
+        cancelled: { type: integer }
+        cancellationRate: { type: number }
+        sales: { $ref: './_common.yaml#/components/schemas/Money' }
+        discounts: { $ref: './_common.yaml#/components/schemas/Money' }
+        commission: { $ref: './_common.yaml#/components/schemas/Money' }
+        net: { $ref: './_common.yaml#/components/schemas/Money' }
+        avgPrepMinutes: { type: number, nullable: true }
+    DriverReport:
+      type: object
+      properties:
+        driverId: { type: string, format: uuid }
+        trips: { type: integer }
+        orders: { type: integer }
+        rides: { type: integer }
+        parcels: { type: integer }
+        cancelledAfterAssignment: { type: integer }
+        gmv: { $ref: './_common.yaml#/components/schemas/Money' }
+        deliveryFees: { $ref: './_common.yaml#/components/schemas/Money', description: "رسوم توصيل الطلبات + رسوم الطرود (قبل نسبة المنصة)" }
+        cashCollected: { $ref: './_common.yaml#/components/schemas/Money' }
+        avgJobMinutes: { type: number, nullable: true }
+    ExportJob:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [QUEUED, RUNNING, DONE, FAILED] }
+        downloadUrl: { type: string, nullable: true }

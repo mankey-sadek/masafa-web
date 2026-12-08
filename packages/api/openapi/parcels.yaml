@@ -1,0 +1,104 @@
+openapi: 3.0.3
+info:
+  title: masafa parcels
+  version: 1.0.0
+  description: |
+    الطرود. إذا رفض المستلم أو لم يرد: DELIVERY_FAILED ثم إعادة توصيل واحدة، وبعدها RETURNED للمرسل.
+    عند الإنشاء يُولَّد رمز تسليم من 4 أرقام ويُرسل للمستلم SMS، والتسليم لا يتم إلا بإدخاله (5 محاولات كحد أقصى).
+servers: [{ url: /v1 }]
+security: [{ bearer: [] }]
+paths:
+  /parcels/quote:
+    post:
+      summary: تقدير رسوم الطرد
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [size, pickup, dropoff], properties: { size: { type: string, enum: [SMALL, MEDIUM, LARGE] }, pickup: { $ref: './_common.yaml#/components/schemas/GeoPoint' }, dropoff: { $ref: './_common.yaml#/components/schemas/GeoPoint' } } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { fee: { $ref: './_common.yaml#/components/schemas/Money' }, distanceM: { type: integer }, quoteId: { type: string, description: صالح 5 دقائق }, expiresInS: { type: integer } } } } } }
+        '400': { description: OUT_OF_SERVICE_AREA }
+        '409': { description: NO_PARCEL_RATES }
+  /parcels:
+    post:
+      summary: إنشاء طرد
+      description: 'الكاش فقط حاليًا (400 PAYMENT_METHOD_NOT_AVAILABLE). payer=SENDER يدفع للمندوب عند الاستلام، RECIPIENT عند التسليم. لو رجع الطرد يدفع المرسل الرسوم. 409 QUOTE_EXPIRED | QUOTE_MISMATCH.'
+      parameters: [{ $ref: './_common.yaml#/components/parameters/IdempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CreateParcel' } } } }
+      responses: { '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Parcel' } } } }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
+    get:
+      summary: طرودي
+      parameters: [{ $ref: './_common.yaml#/components/parameters/Cursor' }, { $ref: './_common.yaml#/components/parameters/Limit' }]
+      responses: { '200': { description: OK } }
+  /parcels/{parcelId}:
+    parameters: [{ $ref: '#/components/parameters/ParcelId' }]
+    get: { summary: تفاصيل الطرد, responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Parcel' } } } } } }
+  /parcels/{parcelId}/cancel:
+    parameters: [{ $ref: '#/components/parameters/ParcelId' }]
+    post: { summary: إلغاء قبل الاستلام, responses: { '200': { description: OK }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } } }
+  /parcels/{parcelId}/resend-code:
+    parameters: [{ $ref: '#/components/parameters/ParcelId' }]
+    post: { summary: إعادة إرسال رمز التسليم للمستلم (مرتان كحد أقصى). الرمز الجديد يُبطل القديم, responses: { '202': { description: Accepted }, '429': { $ref: './_common.yaml#/components/responses/TooManyRequests' } } }
+  /driver/parcels/{parcelId}/pickup:
+    parameters: [{ $ref: '#/components/parameters/ParcelId' }]
+    post: { summary: (مندوب) استلام الطرد وبدء التوصيل, responses: { '200': { description: OK }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } } }
+  /driver/parcels/{parcelId}/deliver:
+    parameters: [{ $ref: '#/components/parameters/ParcelId' }]
+    post:
+      summary: (مندوب) التسليم بإدخال رمز المستلم
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string, pattern: '^\d{4}$' }, cashCollected: { $ref: './_common.yaml#/components/schemas/Money' } } } } } }
+      responses:
+        '200': { description: OK }
+        '400': { description: رمز خاطئ, content: { application/json: { schema: { $ref: './_common.yaml#/components/schemas/Error' } } } }
+        '409': { $ref: './_common.yaml#/components/responses/Conflict' }
+        '423': { description: الرمز مقفول بعد 5 محاولات، يلزم تدخل الدعم }
+  /driver/parcels/{parcelId}/delivery-failed:
+    parameters: [{ $ref: '#/components/parameters/ParcelId' }]
+    post:
+      summary: (مندوب) تعذّر التسليم. أول مرة تُجدول إعادة توصيل، والثانية تبدأ الإرجاع للمرسل
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string, enum: [REFUSED, NO_ANSWER, WRONG_ADDRESS, OTHER] }, note: { type: string } } } } } }
+      responses: { '200': { description: "OK — الحالة الجديدة IN_TRANSIT أو RETURNED" }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
+  /driver/parcels/{parcelId}/return:
+    parameters: [{ $ref: '#/components/parameters/ParcelId' }]
+    post:
+      summary: (مندوب) تأكيد تسليم الطرد المرتجع للمرسل
+      description: لو الدفع كان على المستلم، يحصّل المندوب الرسوم من المرسل الآن (cashCollected).
+      requestBody: { content: { application/json: { schema: { type: object, properties: { reason: { type: string }, cashCollected: { $ref: './_common.yaml#/components/schemas/Money' } } } } } }
+      responses: { '200': { description: OK } }
+  /admin/parcel-rates:
+    get: { summary: (إدارة) أسعار الطرود حسب الحجم, security: [{ bearer: [] }], responses: { '200': { description: OK } } }
+  /admin/parcel-rates/{size}:
+    put:
+      summary: (إدارة) ضبط سعر حجم. الرسوم = max(minimumFee, baseFee + perKm × كم)
+      security: [{ bearer: [] }]
+      parameters: [{ name: size, in: path, required: true, schema: { type: string, enum: [SMALL, MEDIUM, LARGE] } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [baseFee, perKm, minimumFee], properties: { baseFee: { $ref: './_common.yaml#/components/schemas/Money' }, perKm: { $ref: './_common.yaml#/components/schemas/Money' }, minimumFee: { $ref: './_common.yaml#/components/schemas/Money' } } } } } }
+      responses: { '200': { description: OK }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' } }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    ParcelId: { name: parcelId, in: path, required: true, schema: { type: string, format: uuid } }
+  schemas:
+    CreateParcel:
+      type: object
+      required: [quoteId, size, description, pickupAddressId, recipient, payer, paymentMethod]
+      properties:
+        quoteId: { type: string }
+        size: { type: string, enum: [SMALL, MEDIUM, LARGE] }
+        description: { type: string }
+        declaredValue: { $ref: './_common.yaml#/components/schemas/Money' }
+        pickupAddressId: { type: string, format: uuid }
+        recipient:
+          type: object
+          required: [name, phone, location, address]
+          properties: { name: { type: string }, phone: { type: string }, location: { $ref: './_common.yaml#/components/schemas/GeoPoint' }, address: { type: string } }
+        payer: { type: string, enum: [SENDER, RECIPIENT] }
+        paymentMethod: { $ref: './_common.yaml#/components/schemas/PaymentMethod' }
+    Parcel:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: integer }
+        status: { type: string, enum: [CREATED, ASSIGNED, PICKED_UP, IN_TRANSIT, DELIVERY_FAILED, DELIVERED, RETURNED, CANCELLED] }
+        fee: { $ref: './_common.yaml#/components/schemas/Money' }
+        deliveryAttempts: { type: integer }
+        driverId: { type: string, nullable: true }
+        trackingChannel: { type: string }

@@ -1,0 +1,115 @@
+openapi: 3.0.3
+info:
+  title: masafa rides
+  version: 1.0.0
+  description: |
+    المشاوير والتسعير. لا رسوم انتظار.
+    الإلغاء مجاني قبل وصول السائق، وبعد وصوله رسوم ثابتة من قاعدة التسعير (cancellationFee).
+    تغيير الوجهة أثناء الرحلة مسموح ويعاد التسعير. بدون سائق خلال 10 دقائق: NO_DRIVER_FOUND. السعر = max(minimumFare, baseFare + perKm×km + perMinute×min) × surge + bookingFee
+    الحالات: REQUESTED → ASSIGNED → DRIVER_ARRIVED → IN_PROGRESS → COMPLETED (ويمكن CANCELLED قبل البدء، وNO_DRIVER_FOUND)
+servers: [{ url: /v1 }]
+security: [{ bearer: [] }]
+paths:
+  /rides/estimate:
+    post:
+      summary: تقدير السعر لكل نوع مركبة
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [pickup, dropoff], properties: { pickup: { $ref: './_common.yaml#/components/schemas/GeoPoint' }, dropoff: { $ref: './_common.yaml#/components/schemas/GeoPoint' } } } } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  distanceM: { type: integer }
+                  durationS: { type: integer }
+                  quoteId: { type: string, description: صالح 5 دقائق ويثبّت السعر }
+                  expiresInS: { type: integer, example: 300 }
+                  options: { type: array, items: { type: object, properties: { vehicleType: { $ref: './_common.yaml#/components/schemas/VehicleType' }, fare: { $ref: './_common.yaml#/components/schemas/Money' }, etaToPickupS: { type: integer } } } }
+  /rides:
+    post:
+      summary: طلب مشوار
+      description: 'paymentMethod CASH أو WALLET (يُخصم عند الانتهاء والباقي كاش). CARD غير متاح بعد. أخطاء: 400 INVALID_QUOTE | VEHICLE_NOT_AVAILABLE | PAYMENT_METHOD_NOT_AVAILABLE، 409 QUOTE_EXPIRED | QUOTE_MISMATCH | ACTIVE_RIDE_EXISTS.'
+      parameters: [{ $ref: './_common.yaml#/components/parameters/IdempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [quoteId, vehicleType, pickup, dropoff, paymentMethod], properties: { quoteId: { type: string }, vehicleType: { $ref: './_common.yaml#/components/schemas/VehicleType' }, pickup: { $ref: '#/components/schemas/Place' }, dropoff: { $ref: '#/components/schemas/Place' }, paymentMethod: { $ref: './_common.yaml#/components/schemas/PaymentMethod' } } } } } }
+      responses: { '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Ride' } } } }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
+    get:
+      summary: مشاويري
+      parameters: [{ $ref: './_common.yaml#/components/parameters/Cursor' }, { $ref: './_common.yaml#/components/parameters/Limit' }]
+      responses: { '200': { description: OK } }
+  /rides/{rideId}:
+    parameters: [{ $ref: '#/components/parameters/RideId' }]
+    get: { summary: تفاصيل المشوار, responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Ride' } } } } } }
+  /rides/{rideId}/cancel:
+    parameters: [{ $ref: '#/components/parameters/RideId' }]
+    post:
+      summary: إلغاء. مجاني قبل وصول السائق، ورسوم ثابتة بعد DRIVER_ARRIVED. الرد يحتوي cancellationFee
+      requestBody: { content: { application/json: { schema: { type: object, properties: { reason: { type: string } } } } } }
+      responses: { '200': { description: OK }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
+  /rides/{rideId}/destination:
+    parameters: [{ $ref: '#/components/parameters/RideId' }]
+    put:
+      summary: تغيير الوجهة (قبل البدء أو أثناء الرحلة) مع إعادة التسعير
+      description: السعر الجديد = المقطوع فعليًا + تقدير الباقي للوجهة الجديدة، بدون تكرار الأجرة الأساسية. السائق يُشعر فورًا.
+      requestBody: { required: true, content: { application/json: { schema: { allOf: [{ $ref: '#/components/schemas/Place' }, { type: object, properties: { currentLocation: { $ref: './_common.yaml#/components/schemas/GeoPoint' } } }] } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Ride' } } } }
+        '400': { description: الوجهة خارج مناطق الخدمة }
+        '409': { $ref: './_common.yaml#/components/responses/Conflict' }
+  /driver/rides/{rideId}/arrived:
+    parameters: [{ $ref: '#/components/parameters/RideId' }]
+    post: { summary: (سائق) وصلت لنقطة الانطلاق, responses: { '200': { description: OK }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } } }
+  /driver/rides/{rideId}/start:
+    parameters: [{ $ref: '#/components/parameters/RideId' }]
+    post: { summary: (سائق) بدء الرحلة, responses: { '200': { description: OK }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } } }
+  /driver/rides/{rideId}/complete:
+    parameters: [{ $ref: '#/components/parameters/RideId' }]
+    post:
+      summary: (سائق) إنهاء الرحلة، والسعر النهائي يُحسب على الخادم من مسار tracking
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Ride' } } } }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
+  /admin/fare-rules:
+    get: { summary: (إدارة) قواعد التسعير الحالية, responses: { '200': { description: OK } } }
+    post:
+      summary: (إدارة) إضافة قاعدة تسعير جديدة (لا تعديل على القديمة، فقط validTo)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/FareRule' } } } }
+      responses: { '201': { description: Created }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' } }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    RideId: { name: rideId, in: path, required: true, schema: { type: string, format: uuid } }
+  schemas:
+    Place:
+      type: object
+      required: [location, address]
+      properties: { location: { $ref: './_common.yaml#/components/schemas/GeoPoint' }, address: { type: string } }
+    Ride:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: integer }
+        status: { type: string, enum: [REQUESTED, ASSIGNED, DRIVER_ARRIVED, IN_PROGRESS, COMPLETED, CANCELLED, NO_DRIVER_FOUND] }
+        vehicleType: { $ref: './_common.yaml#/components/schemas/VehicleType' }
+        pickup: { $ref: '#/components/schemas/Place' }
+        dropoff: { $ref: '#/components/schemas/Place' }
+        estimatedFare: { $ref: './_common.yaml#/components/schemas/Money' }
+        finalFare: { $ref: './_common.yaml#/components/schemas/Money' }
+        cancellationFee: { $ref: './_common.yaml#/components/schemas/Money' }
+        driver: { type: object, nullable: true, properties: { id: { type: string }, name: { type: string }, rating: { type: number }, vehicle: { type: string }, plateNumber: { type: string } } }
+        trackingChannel: { type: string }
+    FareRule:
+      type: object
+      required: [vehicleType, zoneId, baseFare, perKm, perMinute, minimumFare, commissionBps, validFrom]
+      properties:
+        vehicleType: { $ref: './_common.yaml#/components/schemas/VehicleType' }
+        zoneId: { type: string, format: uuid }
+        baseFare: { $ref: './_common.yaml#/components/schemas/Money' }
+        perKm: { $ref: './_common.yaml#/components/schemas/Money' }
+        perMinute: { $ref: './_common.yaml#/components/schemas/Money' }
+        minimumFare: { $ref: './_common.yaml#/components/schemas/Money' }
+        bookingFee: { $ref: './_common.yaml#/components/schemas/Money' }
+        cancellationFee: { $ref: './_common.yaml#/components/schemas/Money' }
+        commissionBps: { type: integer }
+        surgeMultiplierBps: { type: integer, default: 10000 }
+        validFrom: { type: string, format: date-time }

@@ -1,0 +1,62 @@
+# فحص الجودة على كل PR: الأنواع، اختبارات الوحدات، والبناء، ثم Playwright للوحتين
+# (ديسكتوب + موبايل) في وضع البيانات التجريبية. النشر في deploy-dashboards.yml (DevOps).
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [admin, merchant]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build in sample-data mode
+        run: pnpm turbo run build --filter=@masafa/${{ matrix.app }}
+        env:
+          NEXT_PUBLIC_USE_MOCKS: "1"
+      - name: Install Chromium
+        working-directory: apps/${{ matrix.app }}
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Playwright
+        working-directory: apps/${{ matrix.app }}
+        run: pnpm exec playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-${{ matrix.app }}
+          path: apps/${{ matrix.app }}/test-results
+          retention-days: 7

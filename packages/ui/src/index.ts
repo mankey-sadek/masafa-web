@@ -7,3 +7,4 @@ export { StatCard, type StatCardProps } from "./components/stat-card";
 export { EmptyState, ErrorState, LoadingState } from "./components/state";
 export { DataTable, type DataTableProps } from "./components/data-table";
 export { AppShell, type AppShellProps, type NavItem } from "./components/app-shell";
+export { BarList, DateRange, Select, Textarea, type SelectProps, type TextareaProps } from "./components/fields";
