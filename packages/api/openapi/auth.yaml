@@ -86,15 +86,75 @@ paths:
   /auth/account:
     delete:
       summary: حذف الحساب من التطبيق
-      description: يوقف الحساب وكل جلساته فورًا وينشر account.deletion_requested. البيانات الشخصية تُمسح بعد 30 يومًا، والفواتير والقيود المالية تُحفظ 5 سنوات بدون بيانات شخصية. الدخول مجددًا خلال الـ 30 يومًا يلغي الحذف.
+      description: يوقف الحساب وكل جلساته فورًا وينشر account.deletion_requested. البيانات الشخصية تُمسح بعد 30 يومًا، والفواتير والقيود المالية تُحفظ 5 سنوات بدون بيانات شخصية. الدخول مجددًا خلال الـ 30 يومًا يلغي الحذف (account.deletion_cancelled)، وبعدها account.purged لكل الخدمات. واجهة واحدة لكل التطبيقات (عميل/مندوب/تاجر).
       security: [{ bearer: [] }]
       responses:
         '202': { description: تم استلام طلب الحذف, content: { application/json: { schema: { type: object, properties: { purgeAt: { type: string, format: date-time } } } } } }
-        '409': { description: يوجد طلب أو مشوار أو طرد نشط، أو رصيد/مديونية غير مسوّاة }
   /.well-known/jwks.json:
     get:
       summary: المفاتيح العامة للتحقق من JWT (تستخدمها البوابة وباقي الخدمات)
       responses: { '200': { description: JWKS } }
+  /admin/accounts:
+    get:
+      summary: (إدارة/دعم) بحث الحسابات بالرقم أو الإيميل، فلترة بالدور والمتجر والحالة
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: role, in: query, schema: { type: string, enum: [CUSTOMER, DRIVER, MERCHANT_OWNER, MERCHANT_STAFF, ADMIN, SUPPORT] } }
+        - { name: storeId, in: query, schema: { type: string, format: uuid } }
+        - { name: active, in: query, schema: { type: boolean } }
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, maximum: 100 } }
+      responses: { '200': { description: "{ items: [{ id, phone, email, isActive, roles: [{ role, storeId, grantedAt }], createdAt, lastLoginAt, deletionRequestedAt }], nextCursor }" }, '403': { description: Forbidden } }
+  /admin/accounts/{id}:
+    get:
+      summary: (إدارة/دعم) حساب واحد بأدواره وحالته
+      security: [{ bearer: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses: { '200': { description: OK }, '404': { description: Not found } }
+  /admin/accounts/{id}/status:
+    put:
+      summary: (إدارة) حظر أو فك حظر حساب
+      description: الحظر يمنع الدخول والتجديد ويُنهي كل الجلسات فورًا (التوكن القائم يعيش حتى ACCESS_TTL_S بحد أقصى). يُنشر account.status_changed.
+      security: [{ bearer: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [active], properties: { active: { type: boolean }, reason: { type: string } } } } } }
+      responses: { '200': { description: OK }, '409': { description: CANNOT_BLOCK_SELF } }
+  /admin/staff:
+    post:
+      summary: (إدارة) إضافة عضو لفريق الإدارة بالموبايل (ADMIN أو SUPPORT)
+      description: SUPPORT يقرأ ويتابع فقط؛ القرارات (اعتماد مناديب، عمولات، حظر، مالية) للـ ADMIN.
+      security: [{ bearer: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [phone, role], properties: { phone: { type: string }, role: { type: string, enum: [ADMIN, SUPPORT] } } } } } }
+      responses: { '200': { description: الحساب بأدواره } }
+  /admin/staff/{id}/roles/{role}:
+    delete:
+      summary: (إدارة) سحب دور ADMIN أو SUPPORT
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: role, in: path, required: true, schema: { type: string, enum: [ADMIN, SUPPORT] } }
+      responses: { '200': { description: OK }, '409': { description: CANNOT_REVOKE_SELF أو LAST_ADMIN } }
+  /merchant/staff/{storeId}:
+    get:
+      summary: (صاحب المتجر) موظفين المتجر
+      security: [{ bearer: [] }]
+      parameters: [{ name: storeId, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses: { '200': { description: "[{ id, phone, isActive, lastLoginAt, role: MERCHANT_OWNER|MERCHANT_STAFF }]" } }
+    post:
+      summary: (صاحب المتجر) إضافة موظف بالموبايل؛ يدخل لوحة التاجر بـ OTP
+      security: [{ bearer: [] }]
+      parameters: [{ name: storeId, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [phone], properties: { phone: { type: string } } } } } }
+      responses: { '200': { description: OK }, '403': { description: Forbidden } }
+  /merchant/staff/{storeId}/{accountId}:
+    delete:
+      summary: (صاحب المتجر) إزالة موظف
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: storeId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: accountId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses: { '204': { description: Removed } }
 components:
   securitySchemes:
     bearer: { type: http, scheme: bearer, bearerFormat: JWT }

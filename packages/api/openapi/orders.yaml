@@ -158,6 +158,11 @@ paths:
       summary: (إدارة) بحث وتصفية كل الطلبات
       parameters: [{ name: q, in: query, description: رقم الطلب, schema: { type: string, pattern: '^[0-9]{1,12}$' } }, { name: status, in: query, schema: { $ref: '#/components/schemas/OrderStatus' } }, { name: storeId, in: query, schema: { type: string, format: uuid } }, { name: customerId, in: query, schema: { type: string, format: uuid } }, { name: from, in: query, schema: { type: string, format: date } }, { name: to, in: query, description: شامل اليوم كله, schema: { type: string, format: date } }, { $ref: './_common.yaml#/components/parameters/Cursor' }, { $ref: './_common.yaml#/components/parameters/Limit' }]
       responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/OrderPage' } } } } }
+  /driver/orders/active:
+    get:
+      summary: (مندوب) الطلب الجاري المسند لي، لاسترجاعه بعد إعادة تشغيل التطبيق
+      security: [{ bearer: [] }]
+      responses: { '200': { description: "مصفوفة (عادة عنصر واحد أو فاضية): الطلب + store { name, nameEn, phone, address } + customerPhone" } }
 components:
   securitySchemes:
     bearer: { type: http, scheme: bearer, bearerFormat: JWT }

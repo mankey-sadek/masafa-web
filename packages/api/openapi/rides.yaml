@@ -74,6 +74,11 @@ paths:
       summary: (إدارة) إضافة قاعدة تسعير جديدة (لا تعديل على القديمة، فقط validTo)
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/FareRule' } } } }
       responses: { '201': { description: Created }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' } }
+  /driver/rides/active:
+    get:
+      summary: (مندوب) المشوار الجاري، لاسترجاعه بعد إعادة تشغيل التطبيق
+      security: [{ bearer: [] }]
+      responses: { '200': { description: "مصفوفة: المشوار + customerPhone" } }
 components:
   securitySchemes:
     bearer: { type: http, scheme: bearer, bearerFormat: JWT }

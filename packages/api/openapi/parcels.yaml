@@ -71,6 +71,11 @@ paths:
       parameters: [{ name: size, in: path, required: true, schema: { type: string, enum: [SMALL, MEDIUM, LARGE] } }]
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [baseFee, perKm, minimumFee], properties: { baseFee: { $ref: './_common.yaml#/components/schemas/Money' }, perKm: { $ref: './_common.yaml#/components/schemas/Money' }, minimumFee: { $ref: './_common.yaml#/components/schemas/Money' } } } } } }
       responses: { '200': { description: OK }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' } }
+  /driver/parcels/active:
+    get:
+      summary: (مندوب) الطرد الجاري (ومنه الراجع للمرسل)، لاسترجاعه بعد إعادة تشغيل التطبيق
+      security: [{ bearer: [] }]
+      responses: { '200': { description: "مصفوفة: الطرد + senderPhone (recipient.phone موجود أصلًا)" } }
 components:
   securitySchemes:
     bearer: { type: http, scheme: bearer, bearerFormat: JWT }
