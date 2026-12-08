@@ -14,3 +14,10 @@ test("merchant sees the sales summary", async ({ page }) => {
   await expect(page.getByText("صافي المستحق")).toBeVisible();
   await expect(page.getByText("المبيعات اليومية")).toBeVisible();
 });
+
+test("merchant sees the store statement", async ({ page }) => {
+  await page.goto("/statement");
+  await expect(page.getByText("الرصيد المستحق للمتجر")).toBeVisible();
+  await expect(page.getByText("#1047")).toBeVisible();
+  await expect(page.getByText("استرداد", { exact: true })).toBeVisible();
+});
