@@ -28,7 +28,7 @@ function usePatch(storeId: string) {
     mutationFn: async (body: StorePatch) =>
       mock
         ? catalogMocks.patchStore(body)
-        : unwrap(await api.PATCH("/merchant/stores/{storeId}", { params: { path: { storeId } }, body })),
+        : unwrap(await api.PATCH("/merchant/stores/{storeId}", { params: { path: { storeId } }, body: body as never })),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["merchant", "store", storeId] }),
   });
 }
@@ -80,6 +80,7 @@ function Settings({ s }: { s: MerchantStore }) {
   const patch = usePatch(s.id);
   const [prep, setPrep] = useState(String(s.avgPrepMinutes));
   const [min, setMin] = useState(String(s.minOrderAmount / 100));
+  const [eta, setEta] = useState(s.etaPromiseMinutes != null ? String(s.etaPromiseMinutes) : "");
   const [error, setError] = useState<string>();
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -87,8 +88,10 @@ function Settings({ s }: { s: MerchantStore }) {
     const m = parsePounds(min);
     if (!(Number.isInteger(p) && p >= 1 && p <= 180)) return setError(t("prepRange"));
     if (m == null || m < 0) return setError(t("invalidAmount"));
+    const e2 = eta.trim() ? Number(eta) : null;
+    if (e2 != null && !(Number.isInteger(e2) && e2 >= 5 && e2 <= 180)) return setError(t("etaRange"));
     setError(undefined);
-    patch.mutate({ avgPrepMinutes: p, minOrderAmount: m });
+    patch.mutate({ avgPrepMinutes: p, minOrderAmount: m, ...(e2 !== (s.etaPromiseMinutes ?? null) ? { etaPromiseMinutes: e2 } : {}) });
   };
   return (
     <Card>
@@ -97,6 +100,7 @@ function Settings({ s }: { s: MerchantStore }) {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Input label={t("avgPrep")} inputMode="numeric" dir="ltr" value={prep} onChange={(e) => setPrep(e.target.value)} />
           <Input label={`${t("minOrder")} (${c("egp")})`} inputMode="decimal" dir="ltr" value={min} onChange={(e) => setMin(e.target.value)} />
+          <Input label={t("etaPromise")} inputMode="numeric" dir="ltr" placeholder={t("etaPromiseHint")} value={eta} onChange={(e) => setEta(e.target.value)} />
         </div>
         <p className="text-caption text-muted">{t("currentMin", { amount: formatMoney(s.minOrderAmount, locale) })}</p>
         {error && <p role="alert" className="text-label text-danger">{error}</p>}

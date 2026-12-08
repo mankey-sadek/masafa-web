@@ -793,7 +793,10 @@
         "4": "Thursday",
         "5": "Friday",
         "6": "Saturday"
-      }
+      },
+      "etaPromise": "Delivery promise (min)",
+      "etaPromiseHint": "Empty = no promise",
+      "etaRange": "Delivery promise is 5 to 180 minutes"
     },
     "menu": {
       "products": "Items ({n})",
@@ -833,7 +836,27 @@
       "toastAvailable": "“{name}” is available now",
       "toastUnavailable": "“{name}” is unavailable now",
       "toastHidden": "Category “{name}” hidden",
-      "toastShown": "Category “{name}” shown"
+      "toastShown": "Category “{name}” shown",
+      "salePrice": "Sale price",
+      "salePriceHint": "Empty = no sale",
+      "saleEndsAt": "Sale ends (optional)",
+      "salePriceInvalid": "Sale price must be below the regular price",
+      "saleEndsPast": "Sale end must be in the future",
+      "onSale": "Sale",
+      "unit": "Unit (grocery)",
+      "noUnit": "None",
+      "unitAmount": "Amount per pack",
+      "unitAmountInvalid": "Amount must be a whole number above zero",
+      "units": {
+        "PIECE": "Piece",
+        "KG": "kg",
+        "G": "g",
+        "L": "L",
+        "ML": "ml",
+        "PACK": "Pack"
+      },
+      "categoryImage": "Category image",
+      "removeImage": "Remove image"
     },
     "switcher": {
       "label": "Store",

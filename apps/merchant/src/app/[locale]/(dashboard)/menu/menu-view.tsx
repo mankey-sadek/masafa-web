@@ -7,7 +7,13 @@ import { formatMoney, parsePounds } from "@masafa/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
-import { catalogMocks, uploadImage, type Category, type Menu, type Product, type ProductInput } from "@/lib/catalog";
+import { catalogMocks, saleActive, UNITS, uploadImage, type Category, type Menu, type Product, type ProductInput, type Unit } from "@/lib/catalog";
+
+const toLocalInput = (iso?: string | null) => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+};
 
 function useMenu(storeId: string) {
   const { api, mock } = useApi();
@@ -59,14 +65,20 @@ function CategoryHeader({ storeId, cat, count }: { storeId: string; cat: Categor
   const [editing, setEditing] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [v, setV] = useState({ nameAr: cat.nameAr, nameEn: cat.nameEn });
+  const [image, setImage] = useState<{ key: string; previewUrl: string } | null>();
+  const [uploading, setUploading] = useState(false);
+  const [imgError, setImgError] = useState<string>();
   const done = () => void qc.invalidateQueries({ queryKey: ["merchant", "menu", storeId] });
   const path = { storeId, categoryId: cat.id };
   const toast = useToast();
   const patch = useMutation({
-    mutationFn: async ({ undo: _undo, ...body }: { nameAr?: string; nameEn?: string; isActive?: boolean; undo?: boolean }) =>
-      mock ? catalogMocks.updateCategory(cat.id, body) : unwrap(await api.PATCH("/merchant/stores/{storeId}/categories/{categoryId}", { params: { path }, body })),
+    mutationFn: async ({ undo: _undo, ...body }: { nameAr?: string; nameEn?: string; isActive?: boolean; imageKey?: string | null; undo?: boolean }) =>
+      mock
+        ? catalogMocks.updateCategory(cat.id, body, image?.previewUrl)
+        : unwrap(await api.PATCH("/merchant/stores/{storeId}/categories/{categoryId}", { params: { path }, body: body as never })),
     onSuccess: (_, v) => {
       setEditing(false);
+      setImage(undefined);
       done();
       if (v.isActive !== undefined && !v.undo)
         toast({ message: t(v.isActive ? "toastShown" : "toastHidden", { name: cat.nameAr }), onUndo: () => patch.mutate({ isActive: !v.isActive, undo: true }) });
@@ -80,21 +92,45 @@ function CategoryHeader({ storeId, cat, count }: { storeId: string; cat: Categor
   const busy = patch.isPending || del.isPending;
   const save = (e: FormEvent) => {
     e.preventDefault();
-    if (v.nameAr.trim() && v.nameEn.trim()) patch.mutate({ nameAr: v.nameAr.trim(), nameEn: v.nameEn.trim() });
+    if (v.nameAr.trim() && v.nameEn.trim())
+      patch.mutate({ nameAr: v.nameAr.trim(), nameEn: v.nameEn.trim(), ...(image !== undefined ? { imageKey: image?.key ?? null } : {}) });
   };
+  const pick = async (file?: File) => {
+    if (!file) return;
+    setUploading(true);
+    setImgError(undefined);
+    try {
+      setImage(await uploadImage(api, storeId, file, mock));
+    } catch (e) {
+      setImgError(e instanceof Error && e.message === "SIZE" ? t("imageTooBig") : e instanceof Error && e.message === "TYPE" ? t("imageType") : c("error"));
+    } finally {
+      setUploading(false);
+    }
+  };
+  const thumb = image === null ? null : (image?.previewUrl ?? cat.imageUrl);
 
   if (editing)
     return (
       <form className="flex flex-wrap items-end gap-2" onSubmit={save} aria-label={t("editCategory")}>
         <Input label={t("categoryAr")} value={v.nameAr} onChange={(e) => setV((s) => ({ ...s, nameAr: e.target.value }))} />
         <Input label={t("categoryEn")} dir="ltr" value={v.nameEn} onChange={(e) => setV((s) => ({ ...s, nameEn: e.target.value }))} />
-        <Button type="submit" size="sm" disabled={busy || !v.nameAr.trim() || !v.nameEn.trim()}>{c("save")}</Button>
-        <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>{c("cancel")}</Button>
+        <div className="flex items-end gap-2">
+          {thumb ? <img src={thumb} alt="" className="size-11 rounded-md object-cover" /> : <span className="size-11 rounded-md bg-surface-muted" aria-hidden />}
+          <label className="flex flex-col gap-1 text-label font-semibold">
+            {t("categoryImage")}
+            <input type="file" accept="image/jpeg,image/png,image/webp" className="max-w-52 font-normal" onChange={(e) => pick(e.target.files?.[0])} />
+          </label>
+          {thumb && <Button type="button" size="sm" variant="ghost" onClick={() => setImage(null)}>{t("removeImage")}</Button>}
+        </div>
+        <Button type="submit" size="sm" disabled={busy || uploading || !v.nameAr.trim() || !v.nameEn.trim()}>{c("save")}</Button>
+        <Button type="button" size="sm" variant="ghost" onClick={() => { setEditing(false); setImage(undefined); }}>{c("cancel")}</Button>
+        {imgError && <span role="alert" className="w-full text-caption text-danger">{imgError}</span>}
       </form>
     );
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="flex items-center gap-2 text-h3 font-semibold">
+        {cat.imageUrl && <img src={cat.imageUrl} alt="" className="size-8 rounded-md object-cover" />}
         {cat.nameAr}
         {!cat.isActive && <Badge tone="neutral">{t("hiddenCategory")}</Badge>}
         <Badge tone="neutral">{count}</Badge>
@@ -130,6 +166,10 @@ function ProductForm({ storeId, categories, product, onDone }: { storeId: string
     descriptionAr: product?.descriptionAr ?? "",
     descriptionEn: product?.descriptionEn ?? "",
     price: product ? String(product.price / 100) : "",
+    salePrice: product?.salePrice != null ? String(product.salePrice / 100) : "",
+    saleEndsAt: toLocalInput(product?.saleEndsAt),
+    unit: (product?.unit ?? "") as Unit | "",
+    unitAmount: product?.unitAmount != null ? String(product.unitAmount) : "",
     isAvailable: product?.isAvailable ?? true,
   });
   const [image, setImage] = useState<{ key: string; previewUrl: string }>();
@@ -169,6 +209,12 @@ function ProductForm({ storeId, categories, product, onDone }: { storeId: string
     const price = parsePounds(v.price);
     if (!v.nameAr.trim() || !v.nameEn.trim()) return setError(t("bothNames"));
     if (price == null || price <= 0) return setError(t("invalidPrice"));
+    const sale = v.salePrice.trim() ? parsePounds(v.salePrice) : null;
+    if (v.salePrice.trim() && (sale == null || sale <= 0 || sale >= price)) return setError(t("salePriceInvalid"));
+    const saleEndsAt = sale != null && v.saleEndsAt ? new Date(v.saleEndsAt).toISOString() : null;
+    if (saleEndsAt && new Date(saleEndsAt) <= new Date()) return setError(t("saleEndsPast"));
+    const unitAmount = v.unit && v.unitAmount.trim() ? Number(v.unitAmount) : null;
+    if (unitAmount != null && !(Number.isInteger(unitAmount) && unitAmount > 0)) return setError(t("unitAmountInvalid"));
     setError(undefined);
     save.mutate({
       ...(v.categoryId ? { categoryId: v.categoryId } : {}),
@@ -178,6 +224,9 @@ function ProductForm({ storeId, categories, product, onDone }: { storeId: string
       ...(v.descriptionEn.trim() ? { descriptionEn: v.descriptionEn.trim() } : {}),
       ...(image ? { imageKey: image.key } : product?.imageKey ? { imageKey: product.imageKey } : {}),
       price,
+      // null يلغي القيمة القديمة عند التعديل
+      ...(sale != null || product?.salePrice != null ? { salePrice: sale, saleEndsAt } : {}),
+      ...(v.unit || product?.unit ? { unit: v.unit || null, unitAmount: v.unit ? unitAmount : null } : {}),
       isAvailable: v.isAvailable,
       ...(product?.optionGroups?.length ? { optionGroups: product.optionGroups } : {}),
     });
@@ -192,10 +241,17 @@ function ProductForm({ storeId, categories, product, onDone }: { storeId: string
         <Textarea label={t("descriptionAr")} value={v.descriptionAr} onChange={set("descriptionAr")} />
         <Textarea label={t("descriptionEn")} dir="ltr" value={v.descriptionEn} onChange={set("descriptionEn")} />
         <Input label={`${t("price")} (${c("egp")})`} inputMode="decimal" dir="ltr" value={v.price} onChange={set("price")} />
+        <Input label={`${t("salePrice")} (${c("egp")})`} inputMode="decimal" dir="ltr" placeholder={t("salePriceHint")} value={v.salePrice} onChange={set("salePrice")} />
+        <Input type="datetime-local" label={t("saleEndsAt")} disabled={!v.salePrice.trim()} value={v.saleEndsAt} onChange={set("saleEndsAt")} />
         <Select label={t("category")} value={v.categoryId} onChange={set("categoryId")}>
           <option value="">{t("noCategory")}</option>
           {categories.map((cat) => <option key={cat.id} value={cat.id}>{cat.nameAr}</option>)}
         </Select>
+        <Select label={t("unit")} value={v.unit} onChange={set("unit")}>
+          <option value="">{t("noUnit")}</option>
+          {UNITS.map((u) => <option key={u} value={u}>{t(`units.${u}`)}</option>)}
+        </Select>
+        <Input label={t("unitAmount")} inputMode="numeric" dir="ltr" disabled={!v.unit} value={v.unitAmount} onChange={set("unitAmount")} />
       </div>
       <div className="flex flex-wrap items-center gap-3">
         {src ? <img src={src} alt="" className="size-16 rounded-md object-cover" /> : <span className="size-16 rounded-md bg-surface-muted" aria-hidden />}
@@ -251,7 +307,15 @@ function ProductRow({ storeId, p, categories }: { storeId: string; p: Product; c
         {p.imageUrl ? <img src={p.imageUrl} alt="" className="size-12 rounded-md object-cover" /> : <span className="size-12 rounded-md bg-surface-muted" aria-hidden />}
         <div className="flex flex-col">
           <span className="font-semibold">{locale === "ar" ? p.nameAr : p.nameEn}</span>
-          <span className="text-label text-muted tabular-nums">{formatMoney(p.price, locale)}</span>
+          {saleActive(p) ? (
+            <span className="flex items-center gap-2 text-label tabular-nums">
+              <span className="font-semibold text-link">{formatMoney(p.salePrice!, locale)}</span>
+              <s className="text-muted">{formatMoney(p.price, locale)}</s>
+              <Badge tone="success">{t("onSale")}</Badge>
+            </span>
+          ) : (
+            <span className="text-label text-muted tabular-nums">{formatMoney(p.price, locale)}</span>
+          )}
         </div>
         {!p.isAvailable && <Badge tone="warning">{t("unavailable")}</Badge>}
       </div>

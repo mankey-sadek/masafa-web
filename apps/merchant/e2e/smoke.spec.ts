@@ -117,3 +117,41 @@ test("merchant promotions: new offer goes to review, request an ad", async ({ pa
   const perf = page.getByRole("region", { name: "أداء الحملات" });
   await expect(perf.getByRole("row", { name: /أول نتائج البحث/ })).toBeVisible();
 });
+
+test("merchant menu: sale price, unit and category image", async ({ page }) => {
+  await page.goto("/menu");
+  const shawarma = page.getByRole("listitem").filter({ hasText: "شاورما فراخ" });
+  await expect(shawarma.getByText("عرض", { exact: true })).toBeVisible();
+
+  const mango = page.getByRole("listitem").filter({ hasText: "عصير مانجو" });
+  await mango.getByRole("button", { name: "تعديل" }).click();
+  const form = page.getByRole("form", { name: "تعديل صنف" });
+  await form.getByLabel(/سعر العرض/).fill("40");
+  await form.getByRole("button", { name: "حفظ" }).click();
+  await expect(form.getByRole("alert")).toHaveText("سعر العرض لازم يكون أقل من السعر الأصلي");
+  await form.getByLabel(/سعر العرض/).fill("25");
+  await form.getByLabel("الوحدة (للبقالة)").selectOption("ML");
+  await form.getByLabel("الكمية في العبوة").fill("330");
+  await form.getByRole("button", { name: "حفظ" }).click();
+  await expect(mango.getByText("عرض", { exact: true })).toBeVisible();
+  await expect(mango.locator("s")).toBeVisible();
+
+  await page.getByRole("button", { name: "تعديل الاسم" }).first().click();
+  const cat = page.getByRole("form", { name: "تعديل القسم" });
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+  await cat.getByLabel("صورة القسم").setInputFiles({ name: "grill.png", mimeType: "image/png", buffer: png });
+  await cat.getByRole("button", { name: "حفظ" }).click();
+  await expect(page.getByRole("heading", { name: /مشويات/ }).locator("img")).toBeVisible();
+});
+
+test("merchant store: delivery promise", async ({ page }) => {
+  await page.goto("/store");
+  const form = page.getByRole("form", { name: "إعدادات الطلبات" });
+  await expect(form.getByLabel(/متوسط وقت التحضير/)).toHaveValue("20");
+  await form.getByLabel(/وعد التوصيل/).fill("200");
+  await form.getByRole("button", { name: "حفظ" }).click();
+  await expect(form.getByRole("alert")).toHaveText("وعد التوصيل من ٥ إلى ١٨٠ دقيقة");
+  await form.getByLabel(/وعد التوصيل/).fill("25");
+  await form.getByRole("button", { name: "حفظ" }).click();
+  await expect(form.getByText("تم الحفظ")).toBeVisible();
+});
