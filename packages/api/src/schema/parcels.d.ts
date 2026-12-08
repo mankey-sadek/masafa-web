@@ -708,6 +708,16 @@ export interface components {
             fee?: components["schemas"]["Money"];
             deliveryAttempts?: number;
             driverId?: string | null;
+            /** @description null قبل الإسناد. بطاقة المندوب من users (نفس شكل driver في المشاوير). لو users مش متاح الحقول غير id بتطلع null */
+            driver?: {
+                id?: string;
+                name?: string | null;
+                phone?: string | null;
+                rating?: number | null;
+                vehicle?: string | null;
+                vehicleColor?: string | null;
+                plateNumber?: string | null;
+            } | null;
             trackingChannel?: string;
         };
         GeoPoint: {

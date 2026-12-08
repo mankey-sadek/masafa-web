@@ -113,7 +113,13 @@ components:
         avgDeliveryMinutes: { type: number, nullable: true }
     DayPoint:
       type: object
-      properties: { day: { type: string, format: date }, gmv: { $ref: './_common.yaml#/components/schemas/Money' }, count: { type: integer } }
+      description: "gmv وsales للمكتمل بس. sales = قيمة الأصناف (اعرضها في تقرير المتجر عشان تطابق sales في الملخص). count = كل المهام، completed = المكتملة."
+      properties:
+        day: { type: string, format: date }
+        gmv: { $ref: './_common.yaml#/components/schemas/Money' }
+        sales: { $ref: './_common.yaml#/components/schemas/Money' }
+        count: { type: integer }
+        completed: { type: integer }
     StoreReport:
       type: object
       description: "sales = قيمة الأصناف قبل الخصم (الخصم على المنصة)، net = sales - commission"

@@ -131,4 +131,5 @@ components:
         fee: { $ref: './_common.yaml#/components/schemas/Money' }
         deliveryAttempts: { type: integer }
         driverId: { type: string, nullable: true }
+        driver: { type: object, nullable: true, description: "null قبل الإسناد. بطاقة المندوب من users (نفس شكل driver في المشاوير). لو users مش متاح الحقول غير id بتطلع null", properties: { id: { type: string }, name: { type: string, nullable: true }, phone: { type: string, nullable: true }, rating: { type: number, nullable: true }, vehicle: { type: string, nullable: true }, vehicleColor: { type: string, nullable: true }, plateNumber: { type: string, nullable: true } } }
         trackingChannel: { type: string }

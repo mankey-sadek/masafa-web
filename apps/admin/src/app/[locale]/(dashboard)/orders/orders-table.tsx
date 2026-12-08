@@ -9,6 +9,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { GoodwillCredit } from "@/components/goodwill-credit";
+import { PaymentRefund } from "@/components/payment-refund";
 import { fetchMockOrders, type OrdersQuery } from "./mock-orders";
 
 const PAGE_SIZE = 20;
@@ -146,9 +147,17 @@ export function OrdersTable() {
       {crediting && (
         <Card className="ms-screen-enter flex flex-col gap-2" role="region" aria-label={`${t("admin.goodwill.title")} #${crediting.number}`}>
           <div className="flex items-center justify-between gap-2">
-            <CardTitle>{t("admin.goodwill.title")} · <span dir="ltr">#{crediting.number}</span></CardTitle>
+            <CardTitle>{t(crediting.paymentId ? "admin.refund.panel" : "admin.goodwill.title")} · <span dir="ltr">#{crediting.number}</span></CardTitle>
             <Button size="sm" variant="ghost" onClick={() => setCrediting(null)}>{t("common.cancel")}</Button>
           </div>
+          {crediting.paymentId && (
+            <>
+              <h3 className="text-label font-semibold">{t("admin.refund.title")}</h3>
+              <p className="text-caption text-muted">{t("admin.refund.hint")}</p>
+              <PaymentRefund key={`r-${crediting.id}`} paymentId={crediting.paymentId} max={crediting.totals.total - (crediting.refundedAmount ?? 0)} onDone={() => setCrediting(null)} />
+              <h3 className="mt-2 text-label font-semibold">{t("admin.goodwill.title")}</h3>
+            </>
+          )}
           <p className="text-caption text-muted">{t("admin.goodwill.hint")}</p>
           <GoodwillCredit key={crediting.id} customerId={crediting.customerId} referenceId={crediting.id} onDone={() => setCrediting(null)} />
         </Card>

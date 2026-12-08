@@ -65,7 +65,7 @@ paths:
   /wallets/me/transactions:
     get:
       summary: كشف الحساب
-      parameters: [{ name: as, in: query, schema: { type: string, enum: [CUSTOMER, DRIVER, STORE] } }, { name: storeId, in: query, schema: { type: string, format: uuid } }, { $ref: './_common.yaml#/components/parameters/Cursor' }, { $ref: './_common.yaml#/components/parameters/Limit' }]
+      parameters: [{ name: as, in: query, schema: { type: string, enum: [CUSTOMER, DRIVER, STORE] } }, { name: storeId, in: query, schema: { type: string, format: uuid } }, { name: purpose, in: query, description: 'الافتراضي MAIN للتاجر (الرصيد يمشي متصل) وALL لغيره', schema: { type: string, enum: [ALL, MAIN, PAYOUT_HOLD, CASH_DEBT, AD_DEBT] } }, { $ref: './_common.yaml#/components/parameters/Cursor' }, { $ref: './_common.yaml#/components/parameters/Limit' }]
       responses: { '200': { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/WalletEntry' } }, page: { $ref: './_common.yaml#/components/schemas/PageInfo' } } } } } } }
   /internal/checkouts/charge:
     post:
@@ -207,8 +207,11 @@ components:
         canReceiveCashJobs: { type: boolean }
     WalletEntry:
       type: object
+      description: "بترتيب القيد (الأحدث أولًا). balanceAfter = رصيد المحفظة الفرعية purpose بعد الحركة"
       properties:
-        id: { type: integer }
+        id: { type: string, description: رقم تسلسلي (bigint كنص) }
+        purpose: { type: string, enum: [MAIN, PAYOUT_HOLD, CASH_DEBT, AD_DEBT] }
+        referenceNumber: { type: integer, nullable: true, description: "رقم الطلب المعروض (لمستحقات الطلبات من 2026-12-08)، اعرضه بدل referenceId" }
         direction: { type: string, enum: [DEBIT, CREDIT] }
         amount: { $ref: './_common.yaml#/components/schemas/Money' }
         balanceAfter: { $ref: './_common.yaml#/components/schemas/Money' }

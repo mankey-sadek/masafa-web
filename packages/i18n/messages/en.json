@@ -648,6 +648,27 @@
       "reason": "Rejection reason",
       "approved": "Approved “{title}”",
       "rejected": "Rejected “{title}”"
+    },
+    "refund": {
+      "panel": "Refund & credit",
+      "title": "Refund from payment",
+      "hint": "Paid by platform revenue. To the wallet instantly, or to the card up to what was paid by card.",
+      "amount": "Amount (EGP)",
+      "to": "To",
+      "toWallet": "Customer wallet",
+      "toCard": "Card",
+      "reason": "Reason",
+      "submit": "Refund",
+      "doneWallet": "Refunded {amount} to the customer's wallet",
+      "doneCard": "Refunded {amount} to the card",
+      "amountRange": "Enter an amount above zero up to {max}",
+      "reasonRequired": "Write the refund reason",
+      "forbidden": "Refunds are for admins only",
+      "errors": {
+        "REFUND_EXCEEDS_PAYMENT": "Amount is more than what's left of the payment",
+        "REFUND_EXCEEDS_CARD": "Amount is more than the card paid; choose the wallet",
+        "PAYMENT_NOT_CAPTURED": "Payment isn't captured yet"
+      }
     }
   },
   "merchant": {
@@ -706,7 +727,8 @@
         "PAYOUT": "Payout",
         "PAYOUT_HOLD": "Payout hold",
         "PAYOUT_RELEASE": "Payout hold released"
-      }
+      },
+      "orderRef": "Order #{n} due"
     },
     "staff": {
       "title": "Store staff",

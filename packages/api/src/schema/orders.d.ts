@@ -14,8 +14,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * حساب السلة قبل التأكيد (نفس شكل /checkouts من غير الدفع)
-         * @description مجموع كل متجر (أصناف + توصيل + خصم) والإجمالي. الأسعار من catalog على الخادم.
+         * حساب السلة قبل التأكيد (نفس شكل /checkouts من غير الدفع)، وزرار "تطبيق" للكود
+         * @description مجموع كل متجر (أصناف + توصيل + خصم) والإجمالي. الأسعار من catalog على الخادم. كل متجر بياخد أفضل عرض تلقائي شغال. الكود (offerCode) بيتطبق على متجر واحد بس (الأكبر خصمًا) بدل عرضه التلقائي. offerCode في الرد: null لو مفيش كود، أو { status: APPLIED } أو سبب الرفض { status, message, minOrderAmount? }: INVALID_CODE | EXPIRED | OTHER_STORE | BELOW_MIN_ORDER | NOT_APPLICABLE | OFFER_LIMIT_REACHED | OFFER_ALREADY_USED | FIRST_ORDER_ONLY.
          */
         post: {
             parameters: {
@@ -29,6 +29,7 @@ export interface paths {
                     "application/json": {
                         /** Format: uuid */
                         addressId: string;
+                        offerCode?: string;
                         stores: {
                             /** Format: uuid */
                             storeId: string;
@@ -49,8 +50,14 @@ export interface paths {
                             stores?: ({
                                 /** Format: uuid */
                                 storeId?: string;
+                                offer?: components["schemas"]["AppliedOffer"];
                             } & components["schemas"]["Totals"])[];
                             total?: components["schemas"]["Money"];
+                            offerCode?: {
+                                status?: string;
+                                message?: string;
+                                minOrderAmount?: number;
+                            } | null;
                         };
                     };
                 };
@@ -78,7 +85,9 @@ export interface paths {
          *     useWallet=true يخصم من المحفظة أولًا والباقي بـ remainderMethod (CASH أو CARD).
          *     تكرار نفس Idempotency-Key يعيد نفس الـ checkout ونفس الطلبات.
          *     بالكاش فقط: الطلبات PENDING فورًا. بالمحفظة: تُخصم فورًا والطلبات PENDING. بالبطاقة: AWAITING_PAYMENT حتى يكمل العميل paymentAction.redirectUrl.
-         *     أخطاء: 400 IDEMPOTENCY_KEY_REQUIRED | DUPLICATE_STORE | OFFERS_NOT_AVAILABLE | OUT_OF_SERVICE_AREA | BELOW_MIN_ORDER، 404 العنوان، 409 STORE_CLOSED | PRODUCTS_UNAVAILABLE | INSUFFICIENT_WALLET.
+         *     العروض زي /orders/quote بالظبط. كود مكتوب وما اتطبقش = خطأ (العميل يشيله أو يصلّحه): 400 INVALID_CODE | EXPIRED | OTHER_STORE | BELOW_MIN_ORDER (details.minOrderAmount) | NOT_APPLICABLE، 409 OFFER_LIMIT_REACHED | OFFER_ALREADY_USED | FIRST_ORDER_ONLY.
+         *     attribution: الطلب جه من بنر أو إعلان (آخر ضغطة في الجلسة) علشان تقارير الشركاء.
+         *     أخطاء تانية: 400 IDEMPOTENCY_KEY_REQUIRED | DUPLICATE_STORE | OUT_OF_SERVICE_AREA | BELOW_MIN_ORDER، 404 العنوان، 409 STORE_CLOSED | PRODUCTS_UNAVAILABLE | INSUFFICIENT_WALLET.
          */
         post: {
             parameters: {
@@ -102,6 +111,15 @@ export interface paths {
                         /** Format: uuid */
                         savedCardId?: string;
                         offerCode?: string;
+                        attribution?: {
+                            /** @enum {string} */
+                            type: "BANNER" | "AD";
+                            /**
+                             * Format: uuid
+                             * @description bannerId أو adCampaignId
+                             */
+                            id: string;
+                        };
                         stores: {
                             /** Format: uuid */
                             storeId: string;
@@ -137,6 +155,43 @@ export interface paths {
                 409: components["responses"]["Conflict"];
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/coupon-usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** (عميل) كام مرة استخدم كل عرض (لصفحة الكوبونات C15 مع GET /coupons من catalog) */
+        get: {
+            parameters: {
+                query: {
+                    /** @description مفصولة بفاصلة */
+                    offerIds: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description [{ offerId, used }]. الطلبات الملغية والمرفوضة ما بتتحسبش. used >= perUserLimit = مستخدم (اعرضه باهت) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -856,6 +911,16 @@ export interface components {
             discount?: components["schemas"]["Money"];
             total?: components["schemas"]["Money"];
         };
+        AppliedOffer: {
+            /** Format: uuid */
+            offerId?: string;
+            code?: string | null;
+            /** @enum {string} */
+            type?: "PERCENT" | "FIXED" | "FREE_DELIVERY" | "BOGO";
+            titleAr?: string;
+            titleEn?: string;
+            discount?: number;
+        } | null;
         /** @description شكل الطلب في كل الردود (عميل، تاجر، مندوب، إدارة). */
         Order: {
             /** Format: uuid */
@@ -868,10 +933,33 @@ export interface components {
             customerId?: string;
             /** Format: uuid */
             driverId?: string | null;
+            /** @description في GET /orders/{id} بس: null قبل الإسناد. بطاقة المندوب من users (نفس شكل driver في المشاوير). لو users مش متاح الحقول غير id بتطلع null */
+            driver?: {
+                id?: string;
+                name?: string | null;
+                phone?: string | null;
+                rating?: number | null;
+                vehicle?: string | null;
+                vehicleColor?: string | null;
+                plateNumber?: string | null;
+            } | null;
             /** Format: uuid */
             checkoutId?: string;
             totals?: components["schemas"]["Totals"];
+            /** @description العرض أو الكود اللي اتطبق */
+            offer?: {
+                /** Format: uuid */
+                offerId?: string;
+                code?: string | null;
+                /** @enum {string} */
+                type?: "PERCENT" | "FIXED" | "FREE_DELIVERY" | "BOGO";
+            } | null;
             paymentMethod?: components["schemas"]["PaymentMethod"];
+            /**
+             * Format: uuid
+             * @description للاسترداد من الأدمن: POST /payments/{paymentId}/refund. null للكاش
+             */
+            paymentId?: string | null;
             walletAmount?: components["schemas"]["Money"];
             paidAmount?: components["schemas"]["Money"];
             refundedAmount?: components["schemas"]["Money"];
