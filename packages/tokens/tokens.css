@@ -1,52 +1,53 @@
 /*
- * نظام تصميم مسافة السكة — اتجاه "الانطلاق" (v0.1)
+ * نظام تصميم مسافة السكة — لوحة Mint Glass (tokens.json v0.5)
  * --------------------------------------------------
  * مصدر القيم: /mnt/project-files/design/tokens.json من مصمم UI/UX.
  * عند تحديث tokens.json غيّر القيم هنا فقط واترك الأسماء، فكل مكونات @masafa/ui تقرأها.
  *
  * قواعد الهوية:
- * - الزر الأساسي أسود (action/primary)، والبرتقالي للعلامة والتمييز (action/brand).
- * - النص فوق البرتقالي #FF5B14 أسود دائمًا (الأبيض لا يحقق التباين).
- * - الروابط orange.700.
+ * - الزر الأساسي أسود (action/primary)، والنعناعي للعلامة والتمييز (action/brand).
+ * - النص فوق النعناعي #34D399 أسود دائمًا (9.9:1).
+ * - الروابط والحالة النشطة mint.700 #047857.
  */
 :root {
   /* الألوان الأساسية (color.*) */
-  --ms-orange-50: #fff8f3;
-  --ms-orange-100: #ffe6d8;
-  --ms-orange-500: #ff5b14;
-  --ms-orange-600: #e8490a;
-  --ms-orange-700: #c2410c;
+  --ms-mint-50: #ecfdf5;
+  --ms-mint-100: #d1fae5;
+  --ms-mint-200: #a7f3d0;
+  --ms-mint-500: #34d399;
+  --ms-mint-600: #10b981;
+  --ms-mint-700: #047857;
   --ms-neutral-0: #ffffff;
-  --ms-neutral-100: #f2eeeb;
-  --ms-neutral-200: #e5dfda;
-  --ms-neutral-400: #a39992;
-  --ms-neutral-500: #7a706a;
-  --ms-neutral-600: #5e5550;
-  --ms-neutral-700: #433c38;
+  --ms-neutral-100: #f4f4f5;
+  --ms-neutral-200: #e4e4e7;
+  --ms-neutral-400: #a1a1aa;
+  --ms-neutral-500: #71717a;
+  --ms-neutral-600: #52525b;
+  --ms-neutral-700: #3f3f46;
   --ms-neutral-900: #111111;
 
   /* الإجراءات (semantic action/*) */
   --ms-primary: var(--ms-neutral-900);          /* action/primary */
   --ms-primary-hover: var(--ms-neutral-700);    /* action/primary-pressed */
   --ms-primary-fg: var(--ms-neutral-0);         /* text/on-inverse */
-  --ms-brand: var(--ms-orange-500);             /* action/brand */
-  --ms-brand-hover: var(--ms-orange-600);       /* action/brand-pressed */
+  --ms-brand: var(--ms-mint-500);             /* action/brand */
+  --ms-brand-hover: var(--ms-mint-600);       /* action/brand-pressed */
   --ms-brand-fg: var(--ms-neutral-900);         /* text/on-brand */
-  --ms-brand-soft: var(--ms-orange-100);        /* bg/brand-soft */
+  --ms-brand-soft: var(--ms-mint-100);        /* bg/brand-soft */
   --ms-disabled-bg: var(--ms-neutral-100);      /* action/disabled-bg */
 
   /* الأسطح والنص */
-  --ms-bg: var(--ms-orange-50);                 /* bg/canvas */
+  --ms-bg: var(--ms-mint-50);                 /* bg/canvas */
   --ms-surface: var(--ms-neutral-0);            /* bg/surface */
   --ms-surface-muted: var(--ms-neutral-100);    /* bg/sunken */
   --ms-border: var(--ms-neutral-200);           /* border/default */
   --ms-border-strong: var(--ms-neutral-900);    /* border/strong */
-  --ms-focus: var(--ms-orange-500);             /* border/focus */
+  --ms-focus: var(--ms-mint-500);             /* border/focus */
   --ms-text: var(--ms-neutral-900);             /* text/primary */
   --ms-text-muted: var(--ms-neutral-600);       /* text/secondary */
   --ms-text-tertiary: var(--ms-neutral-500);    /* text/tertiary */
   --ms-text-disabled: var(--ms-neutral-400);    /* text/disabled */
-  --ms-link: var(--ms-orange-700);              /* text/link */
+  --ms-link: var(--ms-mint-700);              /* text/link */
 
   /* الحالات */
   --ms-success: #15803d;

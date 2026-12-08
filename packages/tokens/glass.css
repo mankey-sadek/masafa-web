@@ -1,7 +1,7 @@
 /*
  * مظهر Liquid Glass للوحتين حسب design/hig-guide.md (قسم Web) و tokens.json v0.4.
  * الزجاج: blur 24 + saturate 1.8 فوق أبيض 62% مع خط أبيض علوي.
- * خلفية: بقع برتقالية ضبابية بطيئة. مع reduced-motion تختفي اللمعة والبقع والتحول.
+ * خلفية: بقع نعناعي/فيروزي/ليموني ضبابية بطيئة. مع reduced-motion تختفي اللمعة والبقع والتحول.
  */
 :root {
   --ms-glass-bg: rgba(255, 255, 255, 0.62);
@@ -10,7 +10,7 @@
   --ms-glass-hairline: 0 0 0 0.5px rgba(17, 17, 17, 0.08);
   --ms-glass-shadow: 0 10px 30px rgba(17, 17, 17, 0.12);
   --ms-sheet-bg: rgba(255, 255, 255, 0.8);
-  --ms-tint-active: rgba(255, 91, 20, 0.16);
+  --ms-tint-active: rgba(52, 211, 153, 0.18);
   --ms-zebra: rgba(17, 17, 17, 0.025);
   --ms-radius-glass: 18px;
   --ms-radius-sidebar: 22px;
@@ -33,7 +33,7 @@
   .ms-glass, .ms-glass-flat { background: var(--ms-sheet-bg); }
 }
 
-/* البقع البرتقالية خلف المحتوى */
+/* البقع (نعناعي، فيروزي، ليموني) خلف المحتوى */
 @keyframes ms-blob-drift {
   0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
   33% { transform: translate3d(6vw, 4vh, 0) scale(1.08); }
@@ -54,9 +54,9 @@
   filter: blur(80px);
   animation: ms-blob-drift 14s ease-in-out infinite;
 }
-.ms-backdrop > span:nth-child(1) { background: rgba(255, 91, 20, 0.3); top: -12vmax; inset-inline-start: -8vmax; }
-.ms-backdrop > span:nth-child(2) { background: rgba(255, 166, 77, 0.33); bottom: -16vmax; inset-inline-end: -10vmax; animation-delay: -5s; }
-.ms-backdrop > span:nth-child(3) { background: rgba(255, 120, 60, 0.22); top: 30vh; inset-inline-start: 40vw; animation-delay: -9s; }
+.ms-backdrop > span:nth-child(1) { background: rgba(52, 211, 153, 0.3); top: -12vmax; inset-inline-start: -8vmax; }
+.ms-backdrop > span:nth-child(2) { background: rgba(45, 212, 191, 0.33); bottom: -16vmax; inset-inline-end: -10vmax; animation-delay: -5s; }
+.ms-backdrop > span:nth-child(3) { background: rgba(163, 230, 53, 0.22); top: 30vh; inset-inline-start: 40vw; animation-delay: -9s; }
 
 /* لمعة تمر على الأزرار الأساسية */
 @keyframes ms-gloss {
@@ -99,5 +99,5 @@ input[type="search"] {
   .ms-segment-thumb { transition: none; }
 }
 
-/* مفاتيح التبديل والاختيار باللون البرتقالي (switch on #FF5B14) */
+/* مفاتيح التبديل والاختيار باللون النعناعي (switch on #34D399) */
 input[type="checkbox"], input[type="radio"] { accent-color: var(--ms-brand); }

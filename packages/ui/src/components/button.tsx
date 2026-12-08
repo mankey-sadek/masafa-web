@@ -9,7 +9,7 @@ export const buttonVariants = cva(
       variant: {
         /** الزر الأساسي أسود حسب هوية "الانطلاق" */
         primary: "ms-gloss bg-primary text-primary-fg hover:-translate-y-0.5 hover:bg-primary-hover hover:shadow-e2",
-        /** زر العلامة البرتقالي، والنص فوقه أسود دائمًا */
+        /** زر العلامة النعناعي، والنص فوقه أسود دائمًا */
         brand: "ms-gloss bg-brand text-brand-fg hover:-translate-y-0.5 hover:bg-brand-hover hover:shadow-e2",
         outline: "ms-glass-flat text-text hover:bg-white/80",
         ghost: "text-text hover:bg-white/50",

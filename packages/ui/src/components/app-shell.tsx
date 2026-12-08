@@ -24,7 +24,7 @@ export interface AppShellProps {
   children: ReactNode;
 }
 
-/** علامة اللوحة: مربع برتقالي (نص أسود فوق البرتقالي) + اسم اللوحة. */
+/** علامة اللوحة: مربع نعناعي (نص أسود فوق النعناعي) + اسم اللوحة. */
 function Brand({ title, compact }: { title: string; compact?: boolean }) {
   return (
     <div className={cn("flex items-center gap-2 font-bold text-text", compact ? "text-body-lg" : "h-16 px-6 text-h3")}>
