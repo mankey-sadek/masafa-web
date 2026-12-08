@@ -58,8 +58,8 @@
   --ms-info: #1d4ed8;
   --ms-info-bg: #dbeafe;
 
-  /* الخط: Readex Pro للعربية والإنجليزية. --ms-font-readex يضبطه next/font في كل تطبيق. */
-  --ms-font-sans: var(--ms-font-readex, "Readex Pro"), system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* الخط: IBM Plex Sans Arabic للعربية والإنجليزية (tokens.json v0.3). --ms-font-plex يضبطه next/font في كل تطبيق. */
+  --ms-font-sans: var(--ms-font-plex, "IBM Plex Sans Arabic"), system-ui, -apple-system, "Segoe UI", sans-serif;
 
   /* سلم الخطوط font.scale = [الحجم، ارتفاع السطر، الوزن] */
   --ms-text-display: 2rem;    --ms-leading-display: 2.5rem;
