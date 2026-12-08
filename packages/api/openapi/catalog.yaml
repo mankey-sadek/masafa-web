@@ -35,11 +35,21 @@ paths:
       responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/MenuCategory' } } } } } }
   /merchant/stores/{storeId}:
     parameters: [{ $ref: '#/components/parameters/StoreId' }]
+    get:
+      summary: (تاجر/إدارة) بيانات المتجر كاملة بالعربي والإنجليزي، حتى لو مسودة
+      security: [{ bearer: [] }]
+      responses: { '200': { description: "nameAr, nameEn, status, hours, isOpenOverride, avgPrepMinutes, minOrderAmount, logoUrl, coverUrl ..." }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' } }
     patch:
       summary: (تاجر) تعديل بيانات المتجر أو الإغلاق المؤقت
       security: [{ bearer: [] }]
       requestBody: { content: { application/json: { schema: { type: object, properties: { isOpenOverride: { type: boolean, nullable: true }, avgPrepMinutes: { type: integer }, minOrderAmount: { $ref: './_common.yaml#/components/schemas/Money' } } } } } }
       responses: { '200': { description: OK }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' } }
+  /merchant/stores/{storeId}/menu:
+    parameters: [{ $ref: '#/components/parameters/StoreId' }]
+    get:
+      summary: (تاجر/إدارة) المنيو للتعديل - كل الأقسام (حتى غير النشطة) والمنتجات بالحقول الخام واللغتين
+      security: [{ bearer: [] }]
+      responses: { '200': { description: "{ categories: [{ id, nameAr, nameEn, sortOrder, isActive }], products: [{ id, categoryId, nameAr, nameEn, descriptionAr, descriptionEn, imageKey, imageUrl, price, isAvailable, sortOrder, optionGroups }] }" } }
   /merchant/stores/{storeId}/hours:
     parameters: [{ $ref: '#/components/parameters/StoreId' }]
     put:
@@ -111,12 +121,36 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ZoneInput' } } } }
       responses: { '200': { description: OK } }
   /admin/stores:
+    get:
+      summary: (إدارة) قائمة المتاجر بحث بالاسم أو الرقم وفلترة بالحالة والمنطقة
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [DRAFT, ACTIVE, PAUSED, CLOSED] } }
+        - { name: zoneId, in: query, schema: { type: string, format: uuid } }
+        - $ref: './_common.yaml#/components/parameters/Cursor'
+        - $ref: './_common.yaml#/components/parameters/Limit'
+      responses: { '200': { description: "{ items: [{ id, nameAr, nameEn, type, status, ownerPhone, phone, zoneId, commissionBps, logoUrl, rating, createdAt }], nextCursor }" } }
     post:
       summary: (إدارة) إنشاء متجر وربطه بحساب التاجر
       description: يُربط برقم ownerPhone. يتحدد zoneId من موقع المتجر (400 إن كان خارج كل المناطق). يُنشر store.created.
       security: [{ bearer: [] }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/StoreInput' } } } }
       responses: { '201': { description: Created } }
+  /admin/stores/{storeId}:
+    parameters: [{ $ref: '#/components/parameters/StoreId' }]
+    get:
+      summary: (إدارة) بيانات المتجر كاملة (نفس /merchant/stores/{storeId})
+      security: [{ bearer: [] }]
+      responses: { '200': { description: OK }, '404': { $ref: './_common.yaml#/components/responses/NotFound' } }
+  /admin/stores/{storeId}/status:
+    parameters: [{ $ref: '#/components/parameters/StoreId' }]
+    put:
+      summary: (إدارة) نشر المتجر أو إيقافه أو قفله
+      description: المتجر يبدأ DRAFT ولا يظهر للعملاء حتى تنشره الإدارة (ACTIVE). التاجر يقدر بعدها يوقف/يشغّل (PAUSED/ACTIVE) من PATCH. يُنشر store.status_changed.
+      security: [{ bearer: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [status], properties: { status: { type: string, enum: [ACTIVE, PAUSED, CLOSED] }, reason: { type: string } } } } } }
+      responses: { '200': { description: OK }, '404': { $ref: './_common.yaml#/components/responses/NotFound' } }
   /admin/stores/{storeId}/commission:
     parameters: [{ $ref: '#/components/parameters/StoreId' }]
     put:

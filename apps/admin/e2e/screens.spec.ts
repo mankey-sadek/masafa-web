@@ -123,3 +123,18 @@ test("live map shows moving drivers (mock tracking)", async ({ page }) => {
   await expect(page.getByTestId("driver-dot")).toHaveCount(6);
   await expect(page.getByTestId("active-count")).toHaveText("6");
 });
+
+test("stores: publish a draft, pause with a reason", async ({ page }) => {
+  await page.goto("/merchants");
+  await expect(page.getByText("صيدلية الشفاء")).toBeVisible();
+  await page.getByRole("button", { name: "إدارة صيدلية الشفاء" }).click();
+  await page.getByRole("button", { name: "نشر" }).click();
+  const row = page.getByRole("row", { name: /صيدلية الشفاء/ });
+  await expect(row.getByText("منشور", { exact: true })).toBeVisible();
+  await row.getByRole("button", { name: /إدارة/ }).click();
+  await row.getByRole("button", { name: "إيقاف" }).click();
+  await expect(row.getByText("اكتب السبب أولًا")).toBeVisible();
+  await row.getByRole("textbox", { name: /السبب/ }).fill("مراجعة الأسعار");
+  await row.getByRole("button", { name: "إيقاف" }).click();
+  await expect(page.getByRole("row", { name: /صيدلية الشفاء/ }).getByText("متوقف")).toBeVisible();
+});

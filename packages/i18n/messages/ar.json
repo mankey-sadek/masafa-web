@@ -183,10 +183,7 @@
       "lng": "خط الطول",
       "address": "العنوان",
       "commission": "نسبة العمولة",
-      "created": "تم إنشاء المتجر",
-      "storeId": "معرّف المتجر",
-      "commissionTitle": "تعديل عمولة متجر",
-      "commissionHint": "تؤثر على الطلبات الجديدة فقط.",
+      "created": "تم إنشاء المتجر كمسودة. انشره من قائمة المتاجر بعد مراجعة القائمة.",
       "types": {
         "RESTAURANT": "مطعم",
         "GROCERY": "بقالة",
@@ -194,7 +191,25 @@
         "CAFE": "كافيه",
         "OTHER": "أخرى"
       },
-      "outsideZones": "موقع المتجر خارج كل المناطق"
+      "outsideZones": "موقع المتجر خارج كل المناطق",
+      "storesTitle": "المتاجر",
+      "store": "المتجر",
+      "search": "بحث بالاسم أو رقم صاحبه",
+      "status_": "الحالة",
+      "status": {
+        "DRAFT": "مسودة (غير منشور)",
+        "ACTIVE": "منشور",
+        "PAUSED": "متوقف",
+        "CLOSED": "مقفول"
+      },
+      "manage": "إدارة",
+      "statusReason": "السبب (إجباري للإيقاف والقفل)",
+      "reasonRequired": "اكتب السبب أولًا",
+      "publish": "نشر",
+      "activate": "تشغيل",
+      "pause": "إيقاف",
+      "close": "قفل",
+      "commissionRange": "النسبة بين ٠ و١٠٠"
     },
     "drivers": {
       "status": {

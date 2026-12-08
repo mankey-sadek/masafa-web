@@ -181,7 +181,28 @@ export interface paths {
             };
             cookie?: never;
         };
-        get?: never;
+        /** (تاجر/إدارة) بيانات المتجر كاملة بالعربي والإنجليزي، حتى لو مسودة */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    storeId: components["parameters"]["StoreId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description nameAr, nameEn, status, hours, isOpenOverride, avgPrepMinutes, minOrderAmount, logoUrl, coverUrl ... */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
         put?: never;
         post?: never;
         delete?: never;
@@ -217,6 +238,44 @@ export interface paths {
                 403: components["responses"]["Forbidden"];
             };
         };
+        trace?: never;
+    };
+    "/merchant/stores/{storeId}/menu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreId"];
+            };
+            cookie?: never;
+        };
+        /** (تاجر/إدارة) المنيو للتعديل - كل الأقسام (حتى غير النشطة) والمنتجات بالحقول الخام واللغتين */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    storeId: components["parameters"]["StoreId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description { categories: [{ id, nameAr, nameEn, sortOrder, isActive }], products: [{ id, categoryId, nameAr, nameEn, descriptionAr, descriptionEn, imageKey, imageUrl, price, isAvailable, sortOrder, optionGroups }] } */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/merchant/stores/{storeId}/hours": {
@@ -651,7 +710,31 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** (إدارة) قائمة المتاجر بحث بالاسم أو الرقم وفلترة بالحالة والمنطقة */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    status?: "DRAFT" | "ACTIVE" | "PAUSED" | "CLOSED";
+                    zoneId?: string;
+                    cursor?: components["parameters"]["Cursor"];
+                    limit?: components["parameters"]["Limit"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description { items: [{ id, nameAr, nameEn, type, status, ownerPhone, phone, zoneId, commissionBps, logoUrl, rating, createdAt }], nextCursor } */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         put?: never;
         /**
          * (إدارة) إنشاء متجر وربطه بحساب التاجر
@@ -679,6 +762,95 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/stores/{storeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreId"];
+            };
+            cookie?: never;
+        };
+        /** (إدارة) بيانات المتجر كاملة (نفس /merchant/stores/{storeId}) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    storeId: components["parameters"]["StoreId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/stores/{storeId}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * (إدارة) نشر المتجر أو إيقافه أو قفله
+         * @description المتجر يبدأ DRAFT ولا يظهر للعملاء حتى تنشره الإدارة (ACTIVE). التاجر يقدر بعدها يوقف/يشغّل (PAUSED/ACTIVE) من PATCH. يُنشر store.status_changed.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    storeId: components["parameters"]["StoreId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "ACTIVE" | "PAUSED" | "CLOSED";
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;

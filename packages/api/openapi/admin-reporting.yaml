@@ -40,14 +40,22 @@ paths:
         '403': { $ref: './_common.yaml#/components/responses/Forbidden' }
   /exports:
     post:
-      summary: "(لم يُبنَ بعد) طلب تصدير تقرير يُنفَّذ في الخلفية"
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [report, format, filters], properties: { report: { type: string, enum: [ORDERS, STORES, DRIVERS, SETTLEMENTS, WALLET_STATEMENT] }, format: { type: string, enum: [XLSX, PDF] }, filters: { type: object } } } } } }
+      summary: (إدارة) طلب تصدير تقرير Excel يُنفَّذ في الخلفية
+      description: "format=PDF يرجع 400 FORMAT_NOT_AVAILABLE حاليًا، وWALLET_STATEMENT يرجع 400 REPORT_NOT_AVAILABLE (كشف المحفظة من payments). filters = {from, to} بتاريخ القاهرة، أقصاها سنة."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [report, format, filters], properties: { report: { type: string, enum: [ORDERS, STORES, DRIVERS, SETTLEMENTS, WALLET_STATEMENT] }, format: { type: string, enum: [XLSX, PDF] }, filters: { type: object, required: [from, to], properties: { from: { type: string, format: date }, to: { type: string, format: date } } } } } } } }
       responses: { '202': { description: Accepted, content: { application/json: { schema: { $ref: '#/components/schemas/ExportJob' } } } } }
   /exports/{jobId}:
     get:
-      summary: حالة التصدير ورابط التحميل الموقّع
+      summary: حالة التصدير
       parameters: [{ name: jobId, in: path, required: true, schema: { type: string, format: uuid } }]
       responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ExportJob' } } } } }
+  /exports/{jobId}/download:
+    get:
+      summary: تحميل الملف (بنفس الـ token). 409 EXPORT_NOT_READY لو لسه شغال
+      parameters: [{ name: jobId, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200': { description: ملف xlsx, content: { application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } } } }
+        '409': { description: لم يكتمل بعد }
   /admin/audit-log:
     get:
       summary: سجل التدقيق لإجراءات الإدارة في كل الخدمات (الأحدث أولًا)
@@ -138,5 +146,13 @@ components:
       type: object
       properties:
         id: { type: string, format: uuid }
+        report: { type: string }
+        format: { type: string }
+        filters: { type: object }
         status: { type: string, enum: [QUEUED, RUNNING, DONE, FAILED] }
-        downloadUrl: { type: string, nullable: true }
+        rows: { type: integer, nullable: true }
+        error: { type: string, nullable: true }
+        filename: { type: string }
+        createdAt: { type: string, format: date-time }
+        finishedAt: { type: string, format: date-time, nullable: true }
+        downloadUrl: { type: string, nullable: true, description: "مسار API نسبي يحتاج نفس الـ Bearer token" }
