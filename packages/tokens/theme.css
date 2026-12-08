@@ -4,6 +4,7 @@
  * أمثلة: bg-primary, bg-brand text-brand-fg, text-muted, text-link, border-border, rounded-md, h-input
  */
 @import "./tokens.css";
+@import "./motion.css";
 
 @theme inline {
   --color-primary: var(--ms-primary);
@@ -72,6 +73,9 @@
   --spacing-input: var(--ms-input-height);
 
   --ease-brand: var(--ms-easing);
+  --ease-decelerate: var(--ms-ease-decelerate);
+  --ease-accelerate: var(--ms-ease-accelerate);
+  --ease-spring: var(--ms-ease-spring);
 }
 
 @layer base {

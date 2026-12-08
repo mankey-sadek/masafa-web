@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "exports": {
+    "./motion.css": "./motion.css",
     "./tokens.css": "./tokens.css",
     "./theme.css": "./theme.css"
   }
