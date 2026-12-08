@@ -1,14 +1,15 @@
 "use client";
 
-import { unwrap, type AdminCustomer, type AdminCustomerDetail } from "@masafa/api";
+import { ApiError, unwrap, type AdminCustomer, type AdminCustomerDetail } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
-import { Badge, Button, Card, CardTitle, DataTable, ErrorState, LoadingState } from "@masafa/ui";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { Badge, Button, Card, CardTitle, DataTable, ErrorState, Input, LoadingState } from "@masafa/ui";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useTableLabels } from "@/lib/labels";
 import { customerMocks } from "./mock-customers";
+import { accountMocks, type Account } from "../roles/accounts";
 
 function useDebounced<T>(value: T, ms = 300) {
   const [v, setV] = useState(value);
@@ -17,6 +18,51 @@ function useDebounced<T>(value: T, ms = 300) {
     return () => clearTimeout(t);
   }, [value, ms]);
   return v;
+}
+
+/** حالة حساب الدخول (auth): الحظر يمنع الدخول وينهي كل الجلسات. معرّف العميل هو نفس معرّف الحساب. */
+function AccountStatus({ id }: { id: string }) {
+  const t = useTranslations("admin.customers");
+  const c = useTranslations("common");
+  const { api, mock } = useApi();
+  const qc = useQueryClient();
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState<string>();
+  const q = useQuery({
+    queryKey: ["admin", "account", id, mock],
+    queryFn: async (): Promise<Account | null> =>
+      mock ? accountMocks.get(id) : (unwrap(await api.GET("/admin/accounts/{id}", { params: { path: { id } } })) as unknown as Account),
+  });
+  const set = useMutation({
+    mutationFn: async (active: boolean) =>
+      mock
+        ? accountMocks.setActive(id, active)
+        : unwrap(await api.PUT("/admin/accounts/{id}/status", { params: { path: { id } }, body: { active, ...(reason.trim() ? { reason: reason.trim() } : {}) } })),
+    onSuccess: () => {
+      setReason("");
+      void qc.invalidateQueries({ queryKey: ["admin", "account", id] });
+    },
+    onError: (e) => setError(e instanceof ApiError && e.status === 403 ? t("forbidden") : c("error")),
+  });
+  if (q.isPending || !q.data) return null;
+  const active = q.data.isActive;
+  const act = () => {
+    if (active && !reason.trim()) return setError(t("blockReason"));
+    setError(undefined);
+    set.mutate(!active);
+  };
+  return (
+    <div className="flex flex-col gap-2 border-t border-border pt-3">
+      <span className="flex items-center gap-2 text-label">
+        {t("account")}: <Badge tone={active ? "success" : "danger"}>{active ? t("active") : t("blocked")}</Badge>
+      </span>
+      {active && <Input aria-label={t("blockReasonLabel")} placeholder={t("blockReasonLabel")} value={reason} onChange={(e) => setReason(e.target.value)} className="min-h-touch text-body" />}
+      <div className="flex items-center gap-2">
+        <Button size="sm" variant={active ? "danger" : "outline"} disabled={set.isPending} onClick={act}>{active ? t("block") : t("unblock")}</Button>
+        {error && <span role="alert" className="text-caption text-danger">{error}</span>}
+      </div>
+    </div>
+  );
 }
 
 function CustomerDetail({ id, onClose }: { id: string; onClose: () => void }) {
@@ -58,6 +104,7 @@ function CustomerDetail({ id, onClose }: { id: string; onClose: () => void }) {
               ))}
             </ul>
           )}
+          <AccountStatus id={id} />
         </>
       )}
     </Card>
