@@ -87,7 +87,7 @@ paths:
     get:
       summary: (إدارة/دعم) تفاصيل العميل مع عناوينه
       parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
-      responses: { '200': { description: OK }, '404': { $ref: './_common.yaml#/components/responses/NotFound' } }
+      responses: { '200': { description: "{ id, fullName, phone, email, locale, rating, ratingCount, createdAt, updatedAt, addresses[] }. rating = متوسط تقييم المندوبين للعميل (5 لو ratingCount صفر)" }, '404': { $ref: './_common.yaml#/components/responses/NotFound' } }
   /admin/drivers/{id}/review:
     post:
       summary: (إدارة) اعتماد أو رفض أو إيقاف مندوب

@@ -4,7 +4,7 @@
  */
 
 export interface paths {
-    "/payments": {
+    "/wallets/me/topup": {
         parameters: {
             query?: never;
             header?: never;
@@ -14,8 +14,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * بدء دفع لطلب/checkout/مشوار/طرد/شحن محفظة
-         * @description walletAmount (اختياري) يُخصم من المحفظة في نفس القيد، والباقي بـ method. إذا غطّت المحفظة المبلغ كله تكون الحالة CAPTURED فورًا.
+         * (عميل) شحن المحفظة بالكارت
+         * @description من 1,000 لـ 500,000 قرش. يرجع redirectUrl لصفحة البوابة، والرصيد ينزل في المحفظة لما البوابة تأكد (payment.captured بـ referenceType=TOPUP). نفس Idempotency-Key يرجع نفس الدفعة.
          */
         post: {
             parameters: {
@@ -30,30 +30,34 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        /** @enum {string} */
-                        referenceType: "CHECKOUT" | "ORDER" | "RIDE" | "PARCEL" | "TOPUP";
-                        /** Format: uuid */
-                        referenceId: string;
-                        /** @enum {string} */
-                        method: "CARD" | "CASH" | "WALLET" | "KIOSK" | "SAVED_CARD";
-                        walletAmount?: components["schemas"]["Money"];
+                        amount: components["schemas"]["Money"];
                         /** Format: uuid */
                         savedCardId?: string;
-                        amount?: components["schemas"]["Money"];
                     };
                 };
             };
             responses: {
-                /** @description Created */
-                201: {
+                /** @description { paymentId, walletAmount: 0, status: REQUIRES_ACTION|CAPTURED, redirectUrl } */
+                200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content: {
-                        "application/json": components["schemas"]["Payment"];
-                    };
+                    content?: never;
                 };
-                409: components["responses"]["Conflict"];
+                /** @description INVALID_AMOUNT أو IDEMPOTENCY_KEY_REQUIRED */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description PAYMENT_PROVIDER_ERROR */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
             };
         };
         delete?: never;
@@ -156,14 +160,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** (إدارة) استرداد كلي أو جزئي */
+        /**
+         * (إدارة) استرداد يدوي أو تعويض على دفعة إلكترونية
+         * @description المنصة بتتحمله من إيرادها (فلوس الطلب اتوزعت على التاجر والمندوب). toWallet=true (الافتراضي) لمحفظة العميل، false للكارت في حدود المدفوع بالكارت. 409: PAYMENT_NOT_CAPTURED، TOPUP_NOT_REFUNDABLE، REFUND_EXCEEDS_PAYMENT، REFUND_EXCEEDS_CARD. الطلبات الكاش مالهاش دفعة: استخدم /admin/wallets/customers/{customerId}/credit.
+         */
         post: {
             parameters: {
                 query?: never;
-                header: {
-                    /** @description مفتاح فريد (UUID) يولّده العميل. تكرار نفس الطلب بنفس المفتاح يعيد نفس النتيجة. */
-                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
-                };
+                header?: never;
                 path: {
                     paymentId: string;
                 };
@@ -180,7 +184,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description OK */
+                /** @description { paymentId, refundedAmount, status, toWallet } */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -189,6 +193,58 @@ export interface paths {
                 };
                 403: components["responses"]["Forbidden"];
                 409: components["responses"]["Conflict"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/wallets/customers/{customerId}/credit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * (إدارة) تعويض لعميل في محفظته (لطلب كاش مثلًا)
+         * @description على حساب إيراد المنصة. حد أقصى 100,000 قرش للعملية.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    customerId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        amount: number;
+                        reason: string;
+                        /**
+                         * Format: uuid
+                         * @description الطلب أو المشوار أو الطرد
+                         */
+                        referenceId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description { customerId, balance } */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Forbidden"];
             };
         };
         delete?: never;
@@ -441,7 +497,7 @@ export interface paths {
                         amount: components["schemas"]["Money"];
                         /** @enum {string} */
                         method: "BANK" | "INSTAPAY" | "VODAFONE_CASH";
-                        /** @description VODAFONE_CASH { phone }، INSTAPAY { ipa }، BANK { bankName, accountName, iban } */
+                        /** @description VODAFONE_CASH { phone: 01xxxxxxxxx أو +201xxxxxxxxx، بيتخزن 01x }، INSTAPAY { ipa }، BANK { bankName, accountName, iban } */
                         destination: Record<string, never>;
                         /** Format: uuid */
                         storeId?: string;
@@ -973,8 +1029,8 @@ export interface components {
         };
     };
     responses: {
-        /** @description تعارض (انتقال حالة غير مسموح أو Idempotency-Key مستخدم بطلب مختلف) */
-        Conflict: {
+        /** @description لا تملك الصلاحية */
+        Forbidden: {
             headers: {
                 [name: string]: unknown;
             };
@@ -982,8 +1038,8 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description لا تملك الصلاحية */
-        Forbidden: {
+        /** @description تعارض (انتقال حالة غير مسموح أو Idempotency-Key مستخدم بطلب مختلف) */
+        Conflict: {
             headers: {
                 [name: string]: unknown;
             };

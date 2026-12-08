@@ -581,7 +581,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description OK */
+                /** @description { id, fullName, phone, email, locale, rating, ratingCount, createdAt, updatedAt, addresses[] }. rating = متوسط تقييم المندوبين للعميل (5 لو ratingCount صفر) */
                 200: {
                     headers: {
                         [name: string]: unknown;

@@ -245,3 +245,19 @@ test("support: filters with no results offer clear filters", async ({ page }) =>
   await expect(page.getByRole("button", { name: /الطلب وصل ناقص صنف/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /#1041/ })).toBeVisible();
 });
+
+test("orders: wallet credit for an order", async ({ page }) => {
+  await page.goto("/orders");
+  await page.getByRole("button", { name: "تعويض #10006" }).click();
+  const panel = page.getByRole("region", { name: "تعويض في المحفظة #10006" });
+  await panel.getByRole("button", { name: "إضافة التعويض" }).click();
+  await expect(panel.getByText(/أدخل مبلغًا أكبر من صفر/)).toBeVisible();
+  await panel.getByLabel("المبلغ (ج.م)").fill("2000");
+  await panel.getByLabel("السبب").fill("تأخير");
+  await panel.getByRole("button", { name: "إضافة التعويض" }).click();
+  await expect(panel.getByText(/أدخل مبلغًا أكبر من صفر/)).toBeVisible();
+  await panel.getByLabel("المبلغ (ج.م)").fill("50");
+  await panel.getByRole("button", { name: "إضافة التعويض" }).click();
+  await expect(page.getByText(/تمت إضافة/)).toBeVisible();
+  await expect(panel).toHaveCount(0);
+});

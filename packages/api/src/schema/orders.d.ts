@@ -758,10 +758,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/driver/orders/{orderId}/customer-rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * (مندوب) تقييم العميل بعد انتهاء الطلب
+         * @description المندوب المسند فقط، مرة واحدة خلال 7 أيام من التسليم. 409 بكود NOT_التسليمISHED أو ALREADY_RATED أو RATING_WINDOW_CLOSED. التقييم بيحدّث متوسط العميل في users (customer.rated). العميل ما بيشوفش التقييم ده، والمندوب يشوفه في GET تفاصيل المهمة كـ customerRating { rating, comment, ratedAt } أو null.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    orderId: components["parameters"]["OrderId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RateCustomer"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomerRatingResult"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        RateCustomer: {
+            rating: number;
+            comment?: string;
+        };
+        CustomerRatingResult: {
+            /** @enum {string} */
+            jobType?: "order" | "ride" | "parcel";
+            /** Format: uuid */
+            jobId?: string;
+            rating?: number;
+            comment?: string | null;
+            /** Format: date-time */
+            ratedAt?: string;
+        };
         /**
          * @description AWAITING_PAYMENT = دفع بالبطاقة لم يكتمل (يُلغى بعد 15 دقيقة، ولا يظهر للتاجر)
          * @enum {string}

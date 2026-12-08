@@ -2,12 +2,13 @@
 
 import { ORDER_STATUS_TONE, ORDER_STATUSES, unwrap, type CursorPage, type OrderStatus, type OrderView } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
-import { Badge, DataTable } from "@masafa/ui";
+import { Badge, Button, Card, CardTitle, DataTable } from "@masafa/ui";
 import { formatMoney } from "@masafa/utils";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
+import { GoodwillCredit } from "@/components/goodwill-credit";
 import { fetchMockOrders, type OrdersQuery } from "./mock-orders";
 
 const PAGE_SIZE = 20;
@@ -20,6 +21,7 @@ export function OrdersTable() {
   const [search, setSearch] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [crediting, setCrediting] = useState<OrderView | null>(null);
   const number = search.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/\D/g, "");
   // مكدس المؤشرات: cursors[i] هو مؤشر بداية الصفحة i (الأولى بدون مؤشر)
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
@@ -43,6 +45,15 @@ export function OrdersTable() {
     { accessorKey: "paymentMethod", header: t("orders.paymentMethod"), cell: ({ row }) => t(`orders.payment.${row.original.paymentMethod}`) },
     { id: "total", header: t("orders.total"), cell: ({ row }) => <span className="tabular-nums">{formatMoney(row.original.totals.total, locale)}</span> },
     { accessorKey: "createdAt", header: t("orders.time"), cell: ({ row }) => dateFmt.format(new Date(row.original.createdAt)) },
+    {
+      id: "actions",
+      header: "",
+      cell: ({ row }) => (
+        <Button size="sm" variant="ghost" aria-label={`${t("admin.goodwill.action")} #${row.original.number}`} onClick={() => setCrediting(row.original)}>
+          {t("admin.goodwill.action")}
+        </Button>
+      ),
+    },
   ];
 
   return (
@@ -132,6 +143,16 @@ export function OrdersTable() {
           pageOf: (p, n) => (n ? t("common.pageOf", { page: p, pages: n }) : t("common.page", { page: p })),
         }}
       />
+      {crediting && (
+        <Card className="ms-screen-enter flex flex-col gap-2" role="region" aria-label={`${t("admin.goodwill.title")} #${crediting.number}`}>
+          <div className="flex items-center justify-between gap-2">
+            <CardTitle>{t("admin.goodwill.title")} · <span dir="ltr">#{crediting.number}</span></CardTitle>
+            <Button size="sm" variant="ghost" onClick={() => setCrediting(null)}>{t("common.cancel")}</Button>
+          </div>
+          <p className="text-caption text-muted">{t("admin.goodwill.hint")}</p>
+          <GoodwillCredit key={crediting.id} customerId={crediting.customerId} referenceId={crediting.id} onDone={() => setCrediting(null)} />
+        </Card>
+      )}
     </div>
   );
 }
