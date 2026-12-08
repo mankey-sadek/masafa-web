@@ -43,7 +43,7 @@ export function DashboardView() {
       {q.isPending ? (
         <LoadingState label={t("common.loading")} />
       ) : q.isError ? (
-        <ErrorState title={t("common.error")} retryLabel={t("common.retry")} onRetry={() => q.refetch()} />
+        <ErrorState title={t("common.error")} retryLabel={t("common.retry")} onRetry={() => q.refetch()} error={q.error} />
       ) : (
         <>
           <div className="ms-stagger grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

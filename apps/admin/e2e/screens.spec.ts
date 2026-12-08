@@ -208,3 +208,13 @@ test("support: reply to a ticket and resolve it", async ({ page }) => {
   await panel.getByRole("button", { name: "تم الحل" }).click();
   await expect(panel.getByText("محلولة")).toBeVisible();
 });
+
+test("support: filters with no results offer clear filters", async ({ page }) => {
+  await page.goto("/support");
+  await expect(page.getByRole("button", { name: /الطلب وصل ناقص صنف/ })).toBeVisible();
+  await page.getByLabel("النوع").selectOption("PARCEL");
+  await expect(page.getByText("لا نتائج بهذه الفلاتر")).toBeVisible();
+  await page.getByRole("button", { name: "مسح الفلاتر" }).click();
+  await expect(page.getByRole("button", { name: /الطلب وصل ناقص صنف/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /#1041/ })).toBeVisible();
+});

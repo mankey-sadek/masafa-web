@@ -89,7 +89,7 @@ export function Settlements() {
           data={q.data?.items ?? []}
           getRowId={(r) => r.ownerId}
           isLoading={q.isPending}
-          error={q.isError && !(q.error instanceof ApiError && q.error.status === 400)}
+          error={q.isError && !(q.error instanceof ApiError && q.error.status === 400) && q.error}
           onRetry={() => q.refetch()}
           labels={labels}
           pagination={{

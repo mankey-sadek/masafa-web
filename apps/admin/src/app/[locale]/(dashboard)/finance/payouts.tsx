@@ -135,8 +135,9 @@ export function Payouts() {
         data={q.data?.items ?? []}
         getRowId={(r) => r.id}
         isLoading={q.isPending}
-        error={q.isError}
+        error={q.isError && q.error}
         onRetry={() => q.refetch()}
+        onClearFilters={status || ownerType ? () => { setStatus(""); setOwnerType(""); setCursors([undefined]); } : undefined}
         labels={labels}
         pagination={{
           page: cursors.length,

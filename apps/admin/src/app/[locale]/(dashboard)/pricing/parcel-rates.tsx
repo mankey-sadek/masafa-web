@@ -75,7 +75,7 @@ export function ParcelRates() {
       {rates.isPending ? (
         <LoadingState label={t("common.loading")} />
       ) : rates.isError ? (
-        <ErrorState title={t("common.error")} retryLabel={t("common.retry")} onRetry={() => rates.refetch()} />
+        <ErrorState title={t("common.error")} retryLabel={t("common.retry")} onRetry={() => rates.refetch()} error={rates.error} />
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {SIZES.map((s) => (

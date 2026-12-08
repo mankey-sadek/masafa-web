@@ -54,7 +54,7 @@ function DeliveryCommission() {
       {q.isPending ? (
         <LoadingState label={t("common.loading")} />
       ) : q.isError ? (
-        <ErrorState title={t("common.error")} retryLabel={t("common.retry")} onRetry={() => q.refetch()} />
+        <ErrorState title={t("common.error")} retryLabel={t("common.retry")} onRetry={() => q.refetch()} error={q.error} />
       ) : (
         <form className="flex flex-wrap items-end gap-3" onSubmit={submit} aria-label={t("admin.finance.deliveryCommission")}>
           <div className="w-40">
@@ -117,7 +117,7 @@ function CashRemittance() {
       <CardTitle>{t("admin.finance.cashRemittance")}</CardTitle>
       <p className="text-label text-muted">{t("admin.finance.cashRemittanceHint")}</p>
       {drivers.isError ? (
-        <ErrorState title={t("common.error")} retryLabel={t("common.retry")} onRetry={() => drivers.refetch()} />
+        <ErrorState title={t("common.error")} retryLabel={t("common.retry")} onRetry={() => drivers.refetch()} error={drivers.error} />
       ) : (
         <form className="grid grid-cols-1 items-end gap-3 md:grid-cols-[1fr_10rem_12rem_auto]" onSubmit={submit} aria-label={t("admin.finance.cashRemittance")}>
           <Select label={t("admin.finance.driver")} value={driverId} disabled={drivers.isPending} onChange={(e) => setDriverId(e.target.value)}>

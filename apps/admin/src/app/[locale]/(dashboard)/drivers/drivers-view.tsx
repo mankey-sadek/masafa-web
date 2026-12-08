@@ -31,7 +31,7 @@ function DocumentHistory({ id }: { id: string }) {
     staleTime: 4 * 60_000,
   });
   if (q.isPending) return <LoadingState label={c("loading")} />;
-  if (q.isError) return <ErrorState title={c("error")} retryLabel={c("retry")} onRetry={() => q.refetch()} />;
+  if (q.isError) return <ErrorState title={c("error")} retryLabel={c("retry")} onRetry={() => q.refetch()} error={q.error} />;
   const fmt = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
   return (
     <ul className="flex flex-col gap-1 text-label" aria-label={t("history")}>
@@ -181,7 +181,7 @@ export function DriversView() {
       {q.isPending ? (
         <LoadingState label={t("common.loading")} />
       ) : q.isError ? (
-        <ErrorState title={t("common.error")} retryLabel={t("common.retry")} onRetry={() => q.refetch()} />
+        <ErrorState title={t("common.error")} retryLabel={t("common.retry")} onRetry={() => q.refetch()} error={q.error} />
       ) : q.data.items.length === 0 ? (
         <Card><EmptyState title={t("common.empty")} /></Card>
       ) : (

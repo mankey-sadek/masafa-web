@@ -2,7 +2,7 @@
 
 import { unwrap } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
-import { Badge, Button, Card, CardTitle, EmptyState, ErrorState, Input, LoadingState, Select, Textarea } from "@masafa/ui";
+import { Badge, Button, Card, CardTitle, EmptyState, ErrorState, Input, LoadingState, Select, Textarea, useToast } from "@masafa/ui";
 import { formatMoney, parsePounds } from "@masafa/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -61,12 +61,15 @@ function CategoryHeader({ storeId, cat, count }: { storeId: string; cat: Categor
   const [v, setV] = useState({ nameAr: cat.nameAr, nameEn: cat.nameEn });
   const done = () => void qc.invalidateQueries({ queryKey: ["merchant", "menu", storeId] });
   const path = { storeId, categoryId: cat.id };
+  const toast = useToast();
   const patch = useMutation({
-    mutationFn: async (body: { nameAr?: string; nameEn?: string; isActive?: boolean }) =>
+    mutationFn: async ({ undo: _undo, ...body }: { nameAr?: string; nameEn?: string; isActive?: boolean; undo?: boolean }) =>
       mock ? catalogMocks.updateCategory(cat.id, body) : unwrap(await api.PATCH("/merchant/stores/{storeId}/categories/{categoryId}", { params: { path }, body })),
-    onSuccess: () => {
+    onSuccess: (_, v) => {
       setEditing(false);
       done();
+      if (v.isActive !== undefined && !v.undo)
+        toast({ message: t(v.isActive ? "toastShown" : "toastHidden", { name: cat.nameAr }), onUndo: () => patch.mutate({ isActive: !v.isActive, undo: true }) });
     },
   });
   const del = useMutation({
@@ -224,10 +227,16 @@ function ProductRow({ storeId, p, categories }: { storeId: string; p: Product; c
   const [editing, setEditing] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const refresh = () => qc.invalidateQueries({ queryKey: ["merchant", "menu", storeId] });
+  const toast = useToast();
+  const name = locale === "ar" ? p.nameAr : p.nameEn;
   const toggle = useMutation({
-    mutationFn: async (isAvailable: boolean) =>
+    mutationFn: async ({ isAvailable }: { isAvailable: boolean; undo?: boolean }) =>
       mock ? catalogMocks.setAvailable(p.id, isAvailable) : unwrap(await api.PATCH("/merchant/stores/{storeId}/products/{productId}", { params: { path: { storeId, productId: p.id } }, body: { isAvailable } })),
-    onSuccess: refresh,
+    onSuccess: (_, v) => {
+      void refresh();
+      if (!v.undo)
+        toast({ message: t(v.isAvailable ? "toastAvailable" : "toastUnavailable", { name }), onUndo: () => toggle.mutate({ isAvailable: !v.isAvailable, undo: true }) });
+    },
   });
   const remove = useMutation({
     mutationFn: async () =>
@@ -248,7 +257,7 @@ function ProductRow({ storeId, p, categories }: { storeId: string; p: Product; c
       </div>
       <div className="flex flex-wrap items-center gap-1">
         <label className="flex min-h-touch items-center gap-2 px-2 text-label">
-          <input type="checkbox" className="size-5" aria-label={`${t("available")} ${p.nameAr}`} checked={p.isAvailable} disabled={toggle.isPending} onChange={(e) => toggle.mutate(e.target.checked)} />
+          <input type="checkbox" className="size-5" aria-label={`${t("available")} ${p.nameAr}`} checked={p.isAvailable} disabled={toggle.isPending} onChange={(e) => toggle.mutate({ isAvailable: e.target.checked })} />
           {t("available")}
         </label>
         <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>{c("edit")}</Button>
@@ -271,7 +280,7 @@ export function MenuView({ storeId }: { storeId: string }) {
   const q = useMenu(storeId);
   const [adding, setAdding] = useState(false);
   if (q.isPending) return <LoadingState label={c("loading")} />;
-  if (q.isError) return <ErrorState title={c("error")} retryLabel={c("retry")} onRetry={() => q.refetch()} />;
+  if (q.isError) return <ErrorState title={c("error")} retryLabel={c("retry")} onRetry={() => q.refetch()} error={q.error} />;
   const { categories, products } = q.data;
   const groups: { cat: Category | null; items: Product[] }[] = [
     ...categories.map((cat) => ({ cat, items: products.filter((p) => p.categoryId === cat.id) })),

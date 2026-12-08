@@ -43,7 +43,20 @@ test("merchant menu: add an item, mark one unavailable", async ({ page }) => {
   await form.getByRole("button", { name: "حفظ" }).click();
   await expect(page.getByText("فتة شاورما")).toBeVisible();
   await page.getByLabel("متوفر عصير مانجو").click();
-  await expect(page.getByText("غير متوفر")).toHaveCount(2);
+  await expect(page.getByText("غير متوفر", { exact: true })).toHaveCount(2);
+  await expect(page.getByText("«عصير مانجو» غير متوفر الآن")).toBeVisible();
+  await page.getByRole("button", { name: "تراجع" }).click();
+  await expect(page.getByText("غير متوفر", { exact: true })).toHaveCount(1);
+});
+
+test("merchant orders: empty new column offers a sound test", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /جديد/ })).toBeVisible();
+  const col = page.locator("section", { has: page.getByRole("heading", { name: /جديد/ }) });
+  const empty = col.getByRole("button", { name: "تجربة الصوت" });
+  const cards = await col.locator("[class*=ms-new-order]").count();
+  if (cards === 0) await expect(empty).toBeVisible();
+  else await expect(empty).toHaveCount(0);
 });
 
 test("merchant store: pause and save hours", async ({ page }) => {

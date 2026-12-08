@@ -203,7 +203,7 @@ export function StoreView({ storeId }: { storeId: string }) {
   const locale = useLocale();
   const q = useStore(storeId);
   if (q.isPending) return <LoadingState label={c("loading")} />;
-  if (q.isError) return <ErrorState title={c("error")} retryLabel={c("retry")} onRetry={() => q.refetch()} />;
+  if (q.isError) return <ErrorState title={c("error")} retryLabel={c("retry")} onRetry={() => q.refetch()} error={q.error} />;
   const s = q.data;
   return (
     <div className="flex flex-col gap-4">

@@ -2,7 +2,7 @@
 
 import { unwrap } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
-import { Badge, type BadgeProps, Button, Card, EmptyState, ErrorState, LoadingState, Select, Textarea } from "@masafa/ui";
+import { Badge, type BadgeProps, Button, Card, EmptyState, ErrorState, LoadingState, NoResultsState, Select, Textarea } from "@masafa/ui";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState, type FormEvent } from "react";
@@ -72,7 +72,7 @@ function TicketPanel({ id, selfId }: { id: string; selfId: string }) {
   });
 
   if (q.isPending) return <Card><LoadingState label={c("loading")} /></Card>;
-  if (q.isError) return <Card><ErrorState title={c("error")} retryLabel={c("retry")} onRetry={() => q.refetch()} /></Card>;
+  if (q.isError) return <Card><ErrorState title={c("error")} retryLabel={c("retry")} onRetry={() => q.refetch()} error={q.error} /></Card>;
   const tk = q.data;
   const fmt = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-EG", { dateStyle: "short", timeStyle: "short" });
   const closed = tk.status === "CLOSED";
@@ -188,9 +188,13 @@ export function SupportView({ selfId }: { selfId: string }) {
           {list.isPending ? (
             <LoadingState label={t("common.loading")} />
           ) : list.isError ? (
-            <ErrorState title={t("common.error")} retryLabel={t("common.retry")} onRetry={() => list.refetch()} />
+            <ErrorState title={t("common.error")} retryLabel={t("common.retry")} onRetry={() => list.refetch()} error={list.error} />
           ) : list.data.items.length === 0 ? (
-            <EmptyState title={t("admin.support.empty")} />
+            f.status || f.category || f.app || f.mine || q ? (
+              <NoResultsState onClear={() => { setF({ status: "", category: "", app: "", mine: false }); setSearch(""); setCursors([undefined]); }} />
+            ) : (
+              <EmptyState title={t("admin.support.empty")} />
+            )
           ) : (
             <ul className="flex flex-col" aria-label={t("admin.support.queue")}>
               {list.data.items.map((tk) => (

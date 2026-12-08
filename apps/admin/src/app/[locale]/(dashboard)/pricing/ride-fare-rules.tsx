@@ -90,7 +90,7 @@ export function RideFareRules() {
       {rules.isPending ? (
         <LoadingState label={t("common.loading")} />
       ) : rules.isError ? (
-        <ErrorState title={t("common.error")} retryLabel={t("common.retry")} onRetry={() => rules.refetch()} />
+        <ErrorState title={t("common.error")} retryLabel={t("common.retry")} onRetry={() => rules.refetch()} error={rules.error} />
       ) : rules.data.length === 0 ? (
         <Card><EmptyState title={t("common.empty")} /></Card>
       ) : (

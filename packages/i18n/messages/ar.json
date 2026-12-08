@@ -31,7 +31,19 @@
     "no": "لا",
     "egp": "جنيه",
     "percent": "٪",
-    "notAvailable": "غير متاح بعد"
+    "notAvailable": "غير متاح بعد",
+    "states": {
+      "copyDetails": "نسخ التفاصيل",
+      "copied": "تم النسخ",
+      "errorCode": "رمز الخطأ",
+      "forbidden": "ليست لديك صلاحية لهذه الصفحة",
+      "forbiddenHint": "اطلب من مدير النظام منحك الدور المناسب.",
+      "undo": "تراجع",
+      "dismiss": "إغلاق",
+      "noResults": "لا نتائج بهذه الفلاتر",
+      "noResultsHint": "جرّب تغيير الفلاتر أو امسحها.",
+      "clearFilters": "مسح الفلاتر"
+    }
   },
   "auth": {
     "title": "تسجيل الدخول",
@@ -463,7 +475,10 @@
       "alertsOn": "التنبيه مفعل",
       "rejectReason": "سبب الرفض",
       "noStore": "لا يوجد متجر مرتبط بهذا الحساب",
-      "assigned": "مندوب في الطريق"
+      "assigned": "مندوب في الطريق",
+      "noNew": "لا طلبات جديدة الآن",
+      "noNewHint": "سيصلك تنبيه صوتي عند وصول طلب. تأكد أن الصوت يعمل.",
+      "testSound": "تجربة الصوت"
     },
     "reports": {
       "summary": "ملخص المبيعات",
@@ -592,7 +607,11 @@
       "show": "إظهار",
       "deleteCategory": "حذف القسم",
       "deleteCategoryHint": "الأصناف لن تُحذف، وستظهر تحت «بدون قسم».",
-      "editCategory": "تعديل القسم"
+      "editCategory": "تعديل القسم",
+      "toastAvailable": "«{name}» متوفر الآن",
+      "toastUnavailable": "«{name}» غير متوفر الآن",
+      "toastHidden": "تم إخفاء قسم «{name}»",
+      "toastShown": "تم إظهار قسم «{name}»"
     }
   },
   "orders": {

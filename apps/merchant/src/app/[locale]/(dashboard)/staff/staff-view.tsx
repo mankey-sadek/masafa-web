@@ -72,7 +72,7 @@ export function StaffView({ storeId, selfId }: { storeId: string; selfId: string
       {list.isPending ? (
         <LoadingState label={c("loading")} />
       ) : list.isError ? (
-        <ErrorState title={c("error")} retryLabel={c("retry")} onRetry={() => list.refetch()} />
+        <ErrorState title={c("error")} retryLabel={c("retry")} onRetry={() => list.refetch()} error={list.error} />
       ) : list.data.length === 0 ? (
         <EmptyState title={c("empty")} />
       ) : (

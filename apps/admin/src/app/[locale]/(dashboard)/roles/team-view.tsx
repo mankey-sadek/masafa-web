@@ -123,7 +123,7 @@ export function TeamView() {
         {q.isPending ? (
           <LoadingState label={t("common.loading")} />
         ) : q.isError ? (
-          <ErrorState title={t("common.error")} retryLabel={t("common.retry")} onRetry={() => q.refetch()} />
+          <ErrorState title={t("common.error")} retryLabel={t("common.retry")} onRetry={() => q.refetch()} error={q.error} />
         ) : q.data.length === 0 ? (
           <EmptyState title={t("common.empty")} />
         ) : (

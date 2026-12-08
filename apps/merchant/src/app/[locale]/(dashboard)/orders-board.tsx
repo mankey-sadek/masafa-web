@@ -70,7 +70,7 @@ export function OrdersBoard({ storeId }: { storeId: string }) {
   });
 
   if (query.isPending) return <LoadingState label={t("common.loading")} />;
-  if (query.isError) return <ErrorState title={t("common.error")} retryLabel={t("common.retry")} onRetry={() => query.refetch()} />;
+  if (query.isError) return <ErrorState title={t("common.error")} retryLabel={t("common.retry")} onRetry={() => query.refetch()} error={query.error} />;
 
   const orders = query.data.items;
   const timeFmt = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-EG", { timeStyle: "short" });
@@ -101,7 +101,28 @@ export function OrdersBoard({ storeId }: { storeId: string }) {
               <h2 id={`col-${col.key}`} className="flex items-center gap-2 text-h3 font-semibold">
                 {t(`merchant.orders.${col.key}`)} <Badge tone={ORDER_STATUS_TONE[col.statuses[0]!]}>{list.length}</Badge>
               </h2>
-              {list.length === 0 && <EmptyState title={t("common.empty")} />}
+              {list.length === 0 &&
+                (col.key === "new" ? (
+                  <EmptyState
+                    title={t("merchant.orders.noNew")}
+                    hint={t("merchant.orders.noNewHint")}
+                    action={
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={async () => {
+                          await alert.unlock();
+                          alert.play();
+                          setAlertsOn(true);
+                        }}
+                      >
+                        {t("merchant.orders.testSound")}
+                      </Button>
+                    }
+                  />
+                ) : (
+                  <EmptyState title={t("common.empty")} />
+                ))}
               {list.map((o) => {
                 const busy = action.isPending && action.variables?.id === o.id;
                 return (

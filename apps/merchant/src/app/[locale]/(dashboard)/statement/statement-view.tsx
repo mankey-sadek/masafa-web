@@ -78,7 +78,7 @@ export function StatementView({ storeId }: { storeId: string }) {
       {wallet.isPending ? (
         <LoadingState label={c("loading")} />
       ) : wallet.isError ? (
-        <ErrorState title={c("error")} retryLabel={c("retry")} onRetry={() => wallet.refetch()} />
+        <ErrorState title={c("error")} retryLabel={c("retry")} onRetry={() => wallet.refetch()} error={wallet.error} />
       ) : (
         <div className="max-w-sm">
           <StatCard label={t("merchant.statement.balance")} value={formatMoney(wallet.data.balance, locale)} />
@@ -90,7 +90,7 @@ export function StatementView({ storeId }: { storeId: string }) {
         data={tx.data?.items ?? []}
         getRowId={(r) => r.id}
         isLoading={tx.isPending}
-        error={tx.isError}
+        error={tx.isError && tx.error}
         onRetry={() => tx.refetch()}
         labels={{
           loading: c("loading"),
