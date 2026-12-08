@@ -278,13 +278,22 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** (لم يُبنَ بعد) سجل التدقيق لإجراءات الإدارة */
+        /**
+         * سجل التدقيق لإجراءات الإدارة في كل الخدمات (الأحدث أولًا)
+         * @description كل طلب غير GET ناجح من حساب أدمن في أي خدمة يُسجَّل تلقائيًا (admin.action_recorded). القيم الحساسة في body مخفية.
+         */
         get: {
             parameters: {
                 query?: {
+                    /** @description جزء من المسار، مثل معرّف متجر */
                     target?: string;
+                    actorId?: string;
+                    service?: string;
+                    method?: "POST" | "PUT" | "PATCH" | "DELETE";
+                    from?: string;
+                    to?: string;
                     cursor?: components["parameters"]["Cursor"];
-                    limit?: components["parameters"]["Limit"];
+                    limit?: number;
                 };
                 header?: never;
                 path?: never;
@@ -297,8 +306,31 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": {
+                            nextCursor?: string | null;
+                            items?: {
+                                id?: number;
+                                /** Format: uuid */
+                                actorId?: string;
+                                service?: string;
+                                /** @example PUT /v1/admin/stores/:storeId/commission */
+                                action?: string;
+                                path?: string;
+                                params?: {
+                                    [key: string]: string;
+                                };
+                                body?: unknown;
+                                status?: number;
+                                resultId?: string | null;
+                                ip?: string | null;
+                                /** Format: date-time */
+                                createdAt?: string;
+                            }[];
+                        };
+                    };
                 };
+                403: components["responses"]["Forbidden"];
             };
         };
         put?: never;

@@ -50,9 +50,43 @@ paths:
       responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ExportJob' } } } } }
   /admin/audit-log:
     get:
-      summary: (لم يُبنَ بعد) سجل التدقيق لإجراءات الإدارة
-      parameters: [{ name: target, in: query, schema: { type: string } }, { $ref: './_common.yaml#/components/parameters/Cursor' }, { $ref: './_common.yaml#/components/parameters/Limit' }]
-      responses: { '200': { description: OK } }
+      summary: سجل التدقيق لإجراءات الإدارة في كل الخدمات (الأحدث أولًا)
+      description: "كل طلب غير GET ناجح من حساب أدمن في أي خدمة يُسجَّل تلقائيًا (admin.action_recorded). القيم الحساسة في body مخفية."
+      parameters:
+        - { name: target, in: query, schema: { type: string }, description: جزء من المسار، مثل معرّف متجر }
+        - { name: actorId, in: query, schema: { type: string, format: uuid } }
+        - { name: service, in: query, schema: { type: string } }
+        - { name: method, in: query, schema: { type: string, enum: [POST, PUT, PATCH, DELETE] } }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { $ref: './_common.yaml#/components/parameters/Cursor' }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  nextCursor: { type: string, nullable: true }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: integer }
+                        actorId: { type: string, format: uuid }
+                        service: { type: string }
+                        action: { type: string, example: 'PUT /v1/admin/stores/:storeId/commission' }
+                        path: { type: string }
+                        params: { type: object, additionalProperties: { type: string } }
+                        body: { nullable: true }
+                        status: { type: integer }
+                        resultId: { type: string, nullable: true }
+                        ip: { type: string, nullable: true }
+                        createdAt: { type: string, format: date-time }
+        '403': { $ref: './_common.yaml#/components/responses/Forbidden' }
 components:
   securitySchemes:
     bearer: { type: http, scheme: bearer, bearerFormat: JWT }
