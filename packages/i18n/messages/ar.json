@@ -395,6 +395,50 @@
       "lastAdmin": "لا يمكن سحب آخر أدمن",
       "cannotRevokeSelf": "لا يمكنك سحب دورك بنفسك",
       "forbidden": "هذا الإجراء للأدمن فقط"
+    },
+    "support": {
+      "search": "رقم التذكرة أو العنوان",
+      "statusLabel": "الحالة",
+      "categoryLabel": "النوع",
+      "appLabel": "التطبيق",
+      "mine": "المسندة لي",
+      "queue": "طابور التذاكر",
+      "empty": "لا توجد تذاكر بهذه الفلاتر",
+      "pick": "اختر تذكرة لعرضها",
+      "ticket": "التذكرة {n}",
+      "status": {
+        "OPEN": "مفتوحة",
+        "PENDING_USER": "بانتظار رد العميل",
+        "RESOLVED": "محلولة",
+        "CLOSED": "مقفولة"
+      },
+      "category": {
+        "ORDER": "طلب",
+        "RIDE": "مشوار",
+        "PARCEL": "طرد",
+        "PAYMENT": "دفع",
+        "ACCOUNT": "حساب",
+        "OTHER": "أخرى"
+      },
+      "app": {
+        "CUSTOMER": "العميل",
+        "DRIVER": "المندوب",
+        "MERCHANT": "التاجر"
+      },
+      "assignMe": "إسناد لي",
+      "resolve": "تم الحل",
+      "close": "قفل",
+      "reopen": "إعادة فتح",
+      "assignedToMe": "مسندة لك",
+      "assignedToOther": "مسندة لموظف آخر",
+      "unassigned": "غير مسندة",
+      "messages": "الرسائل",
+      "agent": "الدعم",
+      "user": "المستخدم",
+      "reply": "الرد",
+      "send": "إرسال",
+      "replyHint": "يصل للمستخدم كإشعار، واسمك لا يظهر له.",
+      "closedHint": "التذكرة مقفولة. أعد فتحها للرد."
     }
   },
   "merchant": {
