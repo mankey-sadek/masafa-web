@@ -1,0 +1,24 @@
+# Helm values for the admin dashboard on the dev VPS (chart: oci://ghcr.io/mankey-sadek/charts/service)
+containerPort: 3000
+envFromSecrets: []          # the dashboard needs no DB/Kafka secrets; it only talks to the public API
+env:
+  API_ORIGIN: https://api-dev.coditvision.com:8443
+probes:
+  liveness:
+    path: /api/health
+    initialDelaySeconds: 10
+    periodSeconds: 10
+  readiness:
+    path: /api/health
+    initialDelaySeconds: 3
+    periodSeconds: 5
+extraWritablePaths:
+  - /app/apps/admin/.next/cache  # Next.js writes its fetch/image cache here; root fs is read-only
+podAnnotations: {}          # no /metrics endpoint
+resources:
+  requests: { cpu: 50m, memory: 128Mi }
+  limits: { cpu: "1", memory: 384Mi }
+ingress:
+  enabled: true
+  host: admin-dev.coditvision.com
+  path: /
