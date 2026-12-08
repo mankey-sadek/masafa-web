@@ -196,7 +196,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** (لم يُبنَ بعد) طلب تصدير تقرير يُنفَّذ في الخلفية */
+        /**
+         * (إدارة) طلب تصدير تقرير Excel يُنفَّذ في الخلفية
+         * @description format=PDF يرجع 400 FORMAT_NOT_AVAILABLE حاليًا، وWALLET_STATEMENT يرجع 400 REPORT_NOT_AVAILABLE (كشف المحفظة من payments). filters = {from, to} بتاريخ القاهرة، أقصاها سنة.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -211,7 +214,12 @@ export interface paths {
                         report: "ORDERS" | "STORES" | "DRIVERS" | "SETTLEMENTS" | "WALLET_STATEMENT";
                         /** @enum {string} */
                         format: "XLSX" | "PDF";
-                        filters: Record<string, never>;
+                        filters: {
+                            /** Format: date */
+                            from: string;
+                            /** Format: date */
+                            to: string;
+                        };
                     };
                 };
             };
@@ -240,7 +248,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** حالة التصدير ورابط التحميل الموقّع */
+        /** حالة التصدير */
         get: {
             parameters: {
                 query?: never;
@@ -260,6 +268,51 @@ export interface paths {
                     content: {
                         "application/json": components["schemas"]["ExportJob"];
                     };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exports/{jobId}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** تحميل الملف (بنفس الـ token). 409 EXPORT_NOT_READY لو لسه شغال */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    jobId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description ملف xlsx */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description لم يكتمل بعد */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
             };
         };
@@ -397,8 +450,19 @@ export interface components {
         ExportJob: {
             /** Format: uuid */
             id?: string;
+            report?: string;
+            format?: string;
+            filters?: Record<string, never>;
             /** @enum {string} */
             status?: "QUEUED" | "RUNNING" | "DONE" | "FAILED";
+            rows?: number | null;
+            error?: string | null;
+            filename?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            finishedAt?: string | null;
+            /** @description مسار API نسبي يحتاج نفس الـ Bearer token */
             downloadUrl?: string | null;
         };
         /**
