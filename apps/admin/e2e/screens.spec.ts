@@ -132,4 +132,9 @@ test("drivers: document history", async ({ page }) => {
   await expect(page.getByText("محمد علي")).toBeVisible();
   await page.getByRole("button", { name: "سجل المستندات" }).click();
   await expect(page.getByText("الصورة غير واضحة")).toBeVisible();
+test("live map shows moving drivers (mock tracking)", async ({ page }) => {
+  await page.goto("/live-map");
+  await expect(page.getByText("متصل")).toBeVisible();
+  await expect(page.getByTestId("driver-dot")).toHaveCount(6);
+  await expect(page.getByTestId("active-count")).toHaveText("6");
 });

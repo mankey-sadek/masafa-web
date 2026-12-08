@@ -295,6 +295,25 @@
       "default": "Default",
       "close": "Close",
       "show": "Show"
+    },
+    "liveMap": {
+      "zone": "Zone",
+      "defaultZone": "Default zone (Tagamoa)",
+      "state": {
+        "live": "Live",
+        "connecting": "Connecting",
+        "reconnecting": "Reconnecting…",
+        "unconfigured": "Not configured",
+        "denied": "Not allowed"
+      },
+      "lastUpdate": "Last update {time}",
+      "unconfigured": "Tracking service URL is not set for this environment (NEXT_PUBLIC_TRACKING_WS_URL)",
+      "noDrivers": "No drivers connected in this zone right now",
+      "mapLabel": "Zone map with {count} active drivers",
+      "mapNote": "Simplified view without street tiles until a Google Maps web key is available. Grey: no location for 30 seconds.",
+      "activeNow": "Active drivers now",
+      "list": "Drivers on the map",
+      "secondsAgo": "{s}s ago"
     }
   },
   "merchant": {
