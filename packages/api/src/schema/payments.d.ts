@@ -421,7 +421,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** (مندوب/تاجر) طلب سحب الأرباح */
+        /**
+         * (مندوب/تاجر) طلب سحب الأرباح
+         * @description المبلغ يُحجز من المحفظة لحين قرار الإدارة. حد أدنى 100ج، وطلب مفتوح واحد. المندوب يسحب من صافيه (أرباحه ناقص النقدية اللي عليه). التاجر يرسل storeId، وصاحب المتجر فقط يسحب.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -438,7 +441,10 @@ export interface paths {
                         amount: components["schemas"]["Money"];
                         /** @enum {string} */
                         method: "BANK" | "INSTAPAY" | "VODAFONE_CASH";
+                        /** @description VODAFONE_CASH { phone }، INSTAPAY { ipa }، BANK { bankName, accountName, iban } */
                         destination: Record<string, never>;
+                        /** Format: uuid */
+                        storeId?: string;
                     };
                 };
             };
@@ -468,7 +474,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** (إدارة) اعتماد أو رفض أو تأكيد تحويل سحب */
+        /** (إدارة) اعتماد أو رفض (يرجع المبلغ، والسبب إجباري) أو تأكيد تحويل سحب بعد الدفع الفعلي */
         post: {
             parameters: {
                 query?: never;
@@ -624,12 +630,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** (إدارة) التسويات حسب الفترة */
+        /** (إدارة/دعم) تسويات الفترة لكل متجر أو مندوب من دفتر القيود (أيام القاهرة، حد أقصى 92 يوم) */
         get: {
             parameters: {
-                query?: {
-                    ownerType?: "STORE" | "DRIVER";
-                    periodStart?: string;
+                query: {
+                    ownerType: "STORE" | "DRIVER";
+                    from: string;
+                    to: string;
+                    ownerId?: string;
+                    cursor?: components["parameters"]["Cursor"];
+                    limit?: components["parameters"]["Limit"];
                 };
                 header?: never;
                 path?: never;
@@ -637,7 +647,84 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description OK */
+                /** @description { items: [{ ownerType, ownerId, from, to, jobs, earned, paidOut, balanceNow, onHoldNow, (DRIVER) cashCollected, cashRemitted, cashDebtNow }], nextCursor } */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** (إدارة/دعم) طلبات السحب */
+        get: {
+            parameters: {
+                query?: {
+                    status?: "REQUESTED" | "APPROVED" | "PAID" | "REJECTED";
+                    ownerType?: "STORE" | "DRIVER";
+                    ownerId?: string;
+                    cursor?: string;
+                    limit?: components["parameters"]["Limit"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description { items: [{ id, ownerType, ownerId, amount, method, destination, status, note, reviewedBy, reviewedAt, createdAt, paidAt }], nextCursor } */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payouts/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** (مندوب/صاحب متجر) طلبات السحب السابقة */
+        get: {
+            parameters: {
+                query?: {
+                    storeId?: string;
+                    cursor?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description { items, nextCursor } */
                 200: {
                     headers: {
                         [name: string]: unknown;

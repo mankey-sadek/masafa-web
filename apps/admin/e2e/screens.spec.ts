@@ -104,7 +104,26 @@ test("finance: change delivery share and record a cash remittance", async ({ pag
   await remit.getByLabel(/المبلغ/).fill("1500");
   await remit.getByRole("button", { name: "تسجيل التوريد" }).click();
   await expect(page.getByText("ضمن الحد")).toBeVisible();
-  await expect(page.getByText("غير متاح بعد")).toBeVisible();
+});
+
+test("finance: approve, reject and pay out requests; settlements", async ({ page }) => {
+  await page.goto("/finance");
+  const row = page.getByRole("row", { name: /فودافون كاش/ });
+  await expect(row).toBeVisible();
+  await row.getByRole("button", { name: "رفض" }).click();
+  await expect(row.getByText("اكتب سبب الرفض أولًا")).toBeVisible();
+  await row.getByRole("button", { name: "اعتماد" }).click();
+  await expect(page.getByRole("row", { name: /فودافون كاش/ })).toHaveCount(0);
+
+  await page.getByLabel("الحالة").selectOption("APPROVED");
+  const approved = page.getByRole("row", { name: /تحويل بنكي/ });
+  await approved.getByRole("textbox").fill("TRX-1");
+  await approved.getByRole("button", { name: "تأكيد التحويل" }).click();
+  await expect(page.getByRole("row", { name: /تحويل بنكي/ })).toHaveCount(0);
+
+  await expect(page.getByRole("columnheader", { name: "نقدية مورّدة" })).toBeVisible();
+  await page.getByLabel("صاحب الطلب").last().selectOption("STORE");
+  await expect(page.getByRole("columnheader", { name: "نقدية مورّدة" })).toHaveCount(0);
 });
 
 test("audit log filters by service", async ({ page }) => {

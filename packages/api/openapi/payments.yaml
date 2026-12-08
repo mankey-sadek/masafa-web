@@ -68,11 +68,12 @@ paths:
     post:
       summary: (مندوب/تاجر) طلب سحب الأرباح
       parameters: [{ $ref: './_common.yaml#/components/parameters/IdempotencyKey' }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [amount, method, destination], properties: { amount: { $ref: './_common.yaml#/components/schemas/Money' }, method: { type: string, enum: [BANK, INSTAPAY, VODAFONE_CASH] }, destination: { type: object } } } } } }
+      description: المبلغ يُحجز من المحفظة لحين قرار الإدارة. حد أدنى 100ج، وطلب مفتوح واحد. المندوب يسحب من صافيه (أرباحه ناقص النقدية اللي عليه). التاجر يرسل storeId، وصاحب المتجر فقط يسحب.
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [amount, method, destination], properties: { amount: { $ref: './_common.yaml#/components/schemas/Money' }, method: { type: string, enum: [BANK, INSTAPAY, VODAFONE_CASH] }, destination: { type: object, description: "VODAFONE_CASH { phone }، INSTAPAY { ipa }، BANK { bankName, accountName, iban }" }, storeId: { type: string, format: uuid } } } } } }
       responses: { '201': { description: Created }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
   /admin/payouts/{payoutId}/decision:
     post:
-      summary: (إدارة) اعتماد أو رفض أو تأكيد تحويل سحب
+      summary: (إدارة) اعتماد أو رفض (يرجع المبلغ، والسبب إجباري) أو تأكيد تحويل سحب بعد الدفع الفعلي
       parameters: [{ name: payoutId, in: path, required: true, schema: { type: string, format: uuid } }]
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [decision], properties: { decision: { type: string, enum: [APPROVE, REJECT, MARK_PAID] }, note: { type: string } } } } } }
       responses: { '200': { description: OK } }
@@ -95,9 +96,30 @@ paths:
       responses: { '201': { description: Created } }
   /admin/settlements:
     get:
-      summary: (إدارة) التسويات حسب الفترة
-      parameters: [{ name: ownerType, in: query, schema: { type: string, enum: [STORE, DRIVER] } }, { name: periodStart, in: query, schema: { type: string, format: date } }]
-      responses: { '200': { description: OK } }
+      summary: (إدارة/دعم) تسويات الفترة لكل متجر أو مندوب من دفتر القيود (أيام القاهرة، حد أقصى 92 يوم)
+      parameters:
+        - { name: ownerType, in: query, required: true, schema: { type: string, enum: [STORE, DRIVER] } }
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+        - { name: ownerId, in: query, schema: { type: string, format: uuid } }
+        - $ref: './_common.yaml#/components/parameters/Cursor'
+        - $ref: './_common.yaml#/components/parameters/Limit'
+      responses: { '200': { description: "{ items: [{ ownerType, ownerId, from, to, jobs, earned, paidOut, balanceNow, onHoldNow, (DRIVER) cashCollected, cashRemitted, cashDebtNow }], nextCursor }" } }
+  /admin/payouts:
+    get:
+      summary: (إدارة/دعم) طلبات السحب
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [REQUESTED, APPROVED, PAID, REJECTED] } }
+        - { name: ownerType, in: query, schema: { type: string, enum: [STORE, DRIVER] } }
+        - { name: ownerId, in: query, schema: { type: string, format: uuid } }
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - $ref: './_common.yaml#/components/parameters/Limit'
+      responses: { '200': { description: "{ items: [{ id, ownerType, ownerId, amount, method, destination, status, note, reviewedBy, reviewedAt, createdAt, paidAt }], nextCursor }" } }
+  /payouts/me:
+    get:
+      summary: (مندوب/صاحب متجر) طلبات السحب السابقة
+      parameters: [{ name: storeId, in: query, schema: { type: string, format: uuid } }, { name: cursor, in: query, schema: { type: string, format: uuid } }]
+      responses: { '200': { description: "{ items, nextCursor }" } }
 components:
   securitySchemes:
     bearer: { type: http, scheme: bearer, bearerFormat: JWT }

@@ -260,8 +260,45 @@
       "limit": "حد المديونية",
       "exceeded": "تجاوز الحد: لا تصله مهام الدفع النقدي",
       "withinLimit": "ضمن الحد",
-      "settlementsTitle": "التسويات وطلبات السحب",
-      "settlementsHint": "قائمة التسويات واعتماد طلبات السحب ستظهر هنا عند اكتمالها في الخادم."
+      "reference": "رقم الإيصال (اختياري)",
+      "payoutsTitle": "طلبات السحب",
+      "requestedAt": "تاريخ الطلب",
+      "owner": "صاحب الطلب",
+      "ownerType": {
+        "DRIVER": "مندوب",
+        "STORE": "متجر"
+      },
+      "method": "طريقة التحويل",
+      "methods": {
+        "BANK": "تحويل بنكي",
+        "INSTAPAY": "إنستاباي",
+        "VODAFONE_CASH": "فودافون كاش"
+      },
+      "status": "الحالة",
+      "payoutStatus": {
+        "REQUESTED": "جديد",
+        "APPROVED": "معتمد بانتظار التحويل",
+        "PAID": "تم التحويل",
+        "REJECTED": "مرفوض"
+      },
+      "decision": "القرار",
+      "note": "ملاحظة أو سبب الرفض",
+      "transferRef": "رقم مرجع التحويل",
+      "approvePayout": "اعتماد",
+      "markPaid": "تأكيد التحويل",
+      "rejectPayout": "رفض",
+      "rejectReason": "اكتب سبب الرفض أولًا",
+      "invalidTransition": "تغيّرت حالة الطلب، حدّث الصفحة",
+      "settlements": "التسويات",
+      "jobs": "المهام",
+      "earned": "الأرباح",
+      "paidOut": "المسحوب",
+      "cashCollected": "نقدية محصّلة",
+      "cashRemitted": "نقدية مورّدة",
+      "cashDebtNow": "النقدية معه الآن",
+      "balanceNow": "الرصيد الآن",
+      "onHoldNow": "محجوز للسحب",
+      "rangeTooLong": "الفترة لا تزيد عن ٩٢ يومًا"
     },
     "audit": {
       "hint": "كل إجراء ناجح يقوم به حساب إدارة في أي خدمة، الأحدث أولًا. القيم الحساسة مخفية.",
