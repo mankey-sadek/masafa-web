@@ -1,6 +1,14 @@
 "use client";
 
 import { useCallback, useMemo, useRef } from "react";
+import { readPrefs, type AlertSound } from "./merchant-prefs";
+
+/** نغمات التنبيه: [التردد، بداية كل نغمة بالثواني] */
+const TONES: Record<AlertSound, { freq: number[]; at: number[] }> = {
+  bell: { freq: [880, 880, 880], at: [0, 0.25, 0.5] },
+  chime: { freq: [660, 880, 1100], at: [0, 0.18, 0.36] },
+  beep: { freq: [1200, 1200], at: [0, 0.3] },
+};
 
 /**
  * تنبيه صوتي للطلب الجديد. المتصفحات تمنع الصوت قبل أول تفاعل،
@@ -15,13 +23,14 @@ export function useNewOrderAlert() {
     if (ctxRef.current.state === "suspended") await ctxRef.current.resume();
   }, []);
 
-  const play = useCallback(() => {
+  const play = useCallback((sound?: AlertSound) => {
     const ctx = ctxRef.current;
     if (!ctx || ctx.state !== "running") return false;
-    [0, 0.25, 0.5].forEach((offset) => {
+    const tone = TONES[sound ?? readPrefs().sound] ?? TONES.bell;
+    tone.at.forEach((offset, i) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.frequency.value = 880;
+      osc.frequency.value = tone.freq[i]!;
       gain.gain.setValueAtTime(0.25, ctx.currentTime + offset);
       gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.2);
       osc.connect(gain).connect(ctx.destination);

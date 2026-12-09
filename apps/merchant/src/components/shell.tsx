@@ -47,6 +47,7 @@ export function Shell({ nav, role, storeIds, storeId, children }: { nav: (NavIte
           </HeaderIconLink>
           <AvatarMenu initial={t("common.avatarInitial")} label={t("common.account")}>
             <span className="px-2 py-1 text-caption text-muted">{t.has(`merchant.staff.roles.${role}`) ? t(`merchant.staff.roles.${role}`) : role}</span>
+            <Link href="/settings" className="flex min-h-touch items-center rounded-[10px] px-2 text-label font-medium hover:bg-black/5">{t("merchant.nav.settings")}</Link>
             <LogoutButton />
           </AvatarMenu>
         </>

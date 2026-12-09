@@ -10,7 +10,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { catalogMocks, type MerchantStore } from "@/lib/catalog";
 import { useNewOrderAlert } from "@/lib/use-new-order-alert";
+import { useMerchantPrefs } from "@/lib/merchant-prefs";
 import { useStoreEvents } from "@/lib/use-store-events";
+import { OrderDrawer, printReceipt } from "./order-drawer";
 import { mockStoreOrders } from "./mock-store-orders";
 
 type ColumnKey = "new" | "preparing" | "ready" | "pickedUp";
@@ -38,10 +40,17 @@ export function OrdersBoard({ storeId, q }: { storeId: string; q?: string }) {
   const { api, mock } = useApi();
   const qc = useQueryClient();
   const alert = useNewOrderAlert();
+  const { prefs } = useMerchantPrefs();
   const [alertsOn, setAlertsOn] = useState(false);
   const [prep, setPrep] = useState<Record<string, number>>({});
   const [reason, setReason] = useState<Record<string, RejectReason>>({});
   const [rejecting, setRejecting] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const store = useQuery({
+    queryKey: ["merchant", "store", storeId, mock],
+    queryFn: async (): Promise<MerchantStore> =>
+      mock ? catalogMocks.store() : (unwrap(await api.GET("/merchant/stores/{storeId}", { params: { path: { storeId } } })) as unknown as MerchantStore),
+  });
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 30_000);
@@ -64,18 +73,34 @@ export function OrdersBoard({ storeId, q }: { storeId: string; q?: string }) {
   // تنبيه صوتي عند ظهور طلب جديد لم نره من قبل (لا ننبه على أول تحميل)
   useEffect(() => {
     const pending = (query.data?.items ?? []).filter((o) => o.status === "PENDING").map((o) => o.id);
-    if (seen.current && pending.some((id) => !seen.current!.has(id))) alert.play();
+    const fresh = seen.current ? pending.filter((id) => !seen.current!.has(id)) : [];
+    if (fresh.length) {
+      alert.play();
+      if (prefs.browser && typeof Notification !== "undefined" && Notification.permission === "granted" && document.hidden) {
+        new Notification(t("merchant.settings.newOrderTitle"), { body: t("merchant.settings.newOrderBody", { count: fresh.length }), tag: "ms-new-order" });
+      }
+    }
     if (query.data) seen.current = new Set([...(seen.current ?? []), ...pending]);
-  }, [query.data, alert]);
+  }, [query.data, alert, prefs.browser, t]);
+
+  // صوت متكرر كل ١٥ ثانية طالما يوجد طلب جديد لم يُقبل (حسب تفضيل التاجر)
+  const hasPending = (query.data?.items ?? []).some((o) => o.status === "PENDING");
+  useEffect(() => {
+    if (!prefs.repeat || !hasPending || !alertsOn) return;
+    const id = setInterval(() => alert.play(), 15_000);
+    return () => clearInterval(id);
+  }, [prefs.repeat, hasPending, alertsOn, alert]);
 
   const action = useMutation({
-    mutationFn: async (a: { type: "accept"; id: string; prepMinutes: number } | { type: "reject"; id: string; reason: RejectReason } | { type: "ready"; id: string }) => {
+    mutationFn: async (a: { type: "accept"; id: string; prepMinutes: number } | { type: "reject"; id: string; reason: RejectReason } | { type: "ready"; id: string } | { type: "unavailable"; id: string; itemIds: string[] }) => {
       if (mock) {
+        if (a.type === "unavailable") return mockStoreOrders.unavailable(a.id, a.itemIds);
         if (a.type === "accept") return mockStoreOrders.accept(a.id, a.prepMinutes);
         if (a.type === "reject") return mockStoreOrders.reject(a.id, a.reason);
         return mockStoreOrders.ready(a.id);
       }
       const path = { params: { path: { orderId: a.id } } };
+      if (a.type === "unavailable") return unwrap(await api.POST("/merchant/orders/{orderId}/unavailable-items", { ...path, body: { itemIds: a.itemIds } }));
       if (a.type === "accept") return unwrap(await api.POST("/merchant/orders/{orderId}/accept", { ...path, body: { prepMinutes: a.prepMinutes } }));
       if (a.type === "reject") return unwrap(await api.POST("/merchant/orders/{orderId}/reject", { ...path, body: { reason: a.reason } }));
       return unwrap(await api.POST("/merchant/orders/{orderId}/ready", path));
@@ -99,6 +124,7 @@ export function OrdersBoard({ storeId, q }: { storeId: string; q?: string }) {
     await alert.unlock();
     alert.play();
     setAlertsOn(true);
+    if (prefs.browser && typeof Notification !== "undefined" && Notification.permission === "default") void Notification.requestPermission();
   };
 
   return (
@@ -145,7 +171,7 @@ export function OrdersBoard({ storeId, q }: { storeId: string; q?: string }) {
                   >
                     <div className="flex items-start justify-between gap-2">
                       <span className="flex flex-col">
-                        <span className="text-label font-bold" dir="ltr">{orderRef(o.number)}</span>
+                        <button type="button" onClick={() => setOpenId(o.id)} aria-label={t("merchant.drawer.open", { ref: orderRef(o.number) })} className="text-start text-label font-bold underline-offset-4 hover:underline" dir="ltr">{orderRef(o.number)}</button>
                         {isNew && (
                           <span className="flex items-center gap-1 text-caption font-semibold text-link">
                             <span className="ms-pulse-dot !size-1.5" aria-hidden />
@@ -184,7 +210,7 @@ export function OrdersBoard({ storeId, q }: { storeId: string; q?: string }) {
                           </select>
                         </label>
                         <div className="grid grid-cols-2 gap-2">
-                          <Button size="sm" disabled={busy} onClick={() => action.mutate({ type: "accept", id: o.id, prepMinutes: prep[o.id] ?? 15 })}>
+                          <Button size="sm" disabled={busy} onClick={() => action.mutate({ type: "accept", id: o.id, prepMinutes: prep[o.id] ?? 15 }, { onSuccess: () => { if (prefs.autoPrint) printReceipt(o, store.data?.nameAr ?? "", locale); } })}>
                             {t("merchant.orders.accept")}
                           </Button>
                           <Button size="sm" variant="outline" disabled={busy} onClick={() => setRejecting(o.id)}>
@@ -215,7 +241,7 @@ export function OrdersBoard({ storeId, q }: { storeId: string; q?: string }) {
                     )}
                     {o.status === "ACCEPTED" && (
                       <Button size="sm" variant="brand" disabled={busy} onClick={() => action.mutate({ type: "ready", id: o.id })}>
-                        {t("merchant.orders.ready")}
+                        {t("merchant.orders.readyBtn")}
                       </Button>
                     )}
                   </article>
@@ -225,6 +251,24 @@ export function OrdersBoard({ storeId, q }: { storeId: string; q?: string }) {
           );
         })}
       </div>
+      {(() => {
+        const o = openId ? query.data.items.find((x) => x.id === openId) : undefined;
+        if (!o) return null;
+        const done = () => setOpenId(null);
+        return (
+          <OrderDrawer
+            o={o}
+            storeName={store.data?.nameAr ?? ""}
+            busy={action.isPending && action.variables?.id === o.id}
+            prep={prep[o.id] ?? 15}
+            onPrep={(m) => setPrep((p) => ({ ...p, [o.id]: m }))}
+            onClose={done}
+            onAccept={(print) => action.mutate({ type: "accept", id: o.id, prepMinutes: prep[o.id] ?? 15 }, { onSuccess: () => { if (print || prefs.autoPrint) printReceipt(o, store.data?.nameAr ?? "", locale); done(); } })}
+            onReject={(r) => action.mutate({ type: "reject", id: o.id, reason: r }, { onSuccess: done })}
+            onUnavailable={(itemIds) => action.mutate({ type: "unavailable", id: o.id, itemIds }, { onSuccess: done })}
+          />
+        );
+      })()}
     </div>
   );
 }

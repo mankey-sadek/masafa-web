@@ -35,7 +35,7 @@ function order(n: number, status: OrderStatus, items: [string, number, number][]
 
 // بيانات وضع NEXT_PUBLIC_USE_MOCKS=1 (في ذاكرة المتصفح)
 let orders: OrderView[] = [
-  order(20431, "PENDING", [["شاورما فراخ", 2, 6500], ["بطاطس", 1, 3000]], 1),
+  { ...order(20431, "PENDING", [["شاورما فراخ", 2, 6500], ["بطاطس", 1, 3000]], 1), note: "من غير شطة لو سمحت", decisionDeadline: new Date(Date.now() + 4 * 60_000).toISOString(), commissionBps: 1500 } as OrderView,
   order(20428, "ACCEPTED", [["وجبة عائلية", 1, 40500]], 9),
   order(20425, "READY", [["عصير مانجو", 3, 2500]], 16),
 ];
@@ -57,6 +57,10 @@ export const mockStoreOrders = {
   async reject(id: string, _reason: RejectReason) {
     await wait();
     set(id, { status: "REJECTED" });
+  },
+  async unavailable(id: string, _itemIds: string[]) {
+    await wait();
+    set(id, { status: "ITEM_UNAVAILABLE" });
   },
   async ready(id: string) {
     await wait();

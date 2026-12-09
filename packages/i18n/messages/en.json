@@ -1202,7 +1202,8 @@
       "staff": "Staff",
       "reports": "Reports",
       "statement": "Statement",
-      "promotions": "Offers & ads"
+      "promotions": "Offers & ads",
+      "settings": "Settings"
     },
     "orders": {
       "new": "New",
@@ -1227,7 +1228,8 @@
       "since": "{n} min ago",
       "waitingDriver": "Waiting for the driver",
       "emptyColumn": "No orders here",
-      "confirmReject": "Confirm reject"
+      "confirmReject": "Confirm reject",
+      "readyBtn": "Ready for pickup"
     },
     "reports": {
       "summary": "Sales summary",
@@ -1503,6 +1505,72 @@
         "live": "Store activation"
       },
       "prepareMenu": "Prepare your menu now"
+    },
+    "drawer": {
+      "open": "{ref} details",
+      "autoReject": "Auto-rejects in {time}",
+      "items": "Items",
+      "customerNote": "Customer note: “{note}”",
+      "subtotal": "Subtotal",
+      "commission": "Platform commission",
+      "net": "Your net",
+      "prep": "Prep time",
+      "min": "{n} min",
+      "missingLink": "Item unavailable? Ask the customer to cancel or continue partially",
+      "missingHint": "Pick the unavailable items and we'll ask the customer.",
+      "missingSend": "Notify customer",
+      "acceptPrint": "Accept and print",
+      "print": "Print receipt"
+    },
+    "settings": {
+      "title": "Settings",
+      "saveAll": "Save changes",
+      "saved": "Settings saved on this device",
+      "newOrderTitle": "New order",
+      "newOrderBody": "{count, plural, one {A new order arrived} other {# new orders arrived}}",
+      "testPrintTitle": "Test print",
+      "tabs": {
+        "alerts": "Alerts",
+        "bank": "Bank account",
+        "security": "Security",
+        "printer": "Printer"
+      },
+      "alerts": {
+        "title": "Order alerts",
+        "repeat": "Repeat sound for new orders until accepted",
+        "browser": "Browser notification",
+        "sms": "SMS if an order isn't accepted within 2 minutes",
+        "smsSoon": "Coming soon",
+        "outOfStock": "Alert when an item runs out",
+        "sound": "Alert sound",
+        "test": "Test sound"
+      },
+      "sounds": {
+        "bell": "Bell (default)",
+        "chime": "Chime",
+        "beep": "Beep"
+      },
+      "bank": {
+        "title": "Settlement bank account",
+        "bankName": "Bank name",
+        "accountName": "Account holder",
+        "note": "From your last payout request. To change it, request a payout with the new account from",
+        "empty": "No bank account yet. It is added with your first payout request from",
+        "statement": "Statement",
+        "ownerOnly": "The bank account is visible to the store owner only."
+      },
+      "security": {
+        "title": "Security",
+        "phone": "Owner phone",
+        "otp": "OTP sign-in",
+        "otpHint": "Sign-in always uses a code sent to the phone"
+      },
+      "printer": {
+        "title": "Receipt printer",
+        "status": "Browser printer (80mm thermal)",
+        "test": "Test print",
+        "auto": "Print automatically on accept"
+      }
     }
   },
   "orders": {
