@@ -639,7 +639,18 @@
       "placementFull": "This placement already has 5 published banners. Unpublish one first.",
       "titlesRequired": "Enter both Arabic and English titles",
       "datesInvalid": "End must be after start",
-      "imageRequired": "Upload a banner image"
+      "imageRequired": "Upload a banner image",
+      "all": "All",
+      "col": {
+        "banner": "Banner",
+        "title": "Title",
+        "placement": "Placement",
+        "period": "Period",
+        "order": "Order",
+        "status": "Status",
+        "ctr": "CTR",
+        "actions": "Actions"
+      }
     },
     "ads": {
       "hint": "Merchants request ads from their dashboard. Approving charges the budget to their payouts; unspent budget is returned at the end. The «Ad» label always shows.",
@@ -690,7 +701,18 @@
         "reject": "Rejected {store}'s campaign",
         "end": "Ended {store}'s campaign"
       },
-      "subtitle": "Paid placements merchants buy to promote their stores. «Ad» always shows; payment comes out of the merchant's dues."
+      "subtitle": "Paid placements merchants buy to promote their stores. «Ad» always shows; payment comes out of the merchant's dues.",
+      "full": "Full",
+      "available": "Available",
+      "allCampaigns": "All campaigns",
+      "pendingN": "Pending approval ({n, number})",
+      "activeTab": "Active",
+      "placementHints": {
+        "FEATURED_CARD": "Large card mid home",
+        "SEARCH_TOP": "Store shows first, marked “Ad”",
+        "BANNER_SLOT": "Third slot in the banner strip",
+        "STORE_LIST_TOP": "Top 3 stores in the list"
+      }
     },
     "offers": {
       "hint": "Discount badges on stores and items, plus coupon codes. Merchant offers need your approval before they show.",
@@ -708,7 +730,35 @@
       "reason": "Rejection reason",
       "approved": "Approved “{title}”",
       "rejected": "Rejected “{title}”",
-      "title": "Store offers"
+      "title": "Store offers",
+      "scope": "Applies to",
+      "limit": "Limits",
+      "used": "Uses",
+      "maxShort": "Max {amount}",
+      "minShort": "Min order {amount}",
+      "scopes": {
+        "ALL": "Whole menu",
+        "CATEGORIES": "Some categories",
+        "ITEMS": "Some items"
+      },
+      "kind": "Offer type",
+      "kinds": {
+        "ALL": "All",
+        "DISCOUNT": "Discounts",
+        "FREE_DELIVERY": "Free delivery",
+        "BOGO": "1+1"
+      },
+      "kpi": {
+        "active": "Active offers",
+        "activeHint": "Across all stores",
+        "withOffers": "Orders with offers",
+        "withOffersHint": "Of this month's orders",
+        "platformCost": "Platform cost",
+        "merchantCost": "Merchant cost",
+        "monthHint": "This month"
+      },
+      "platformPct": "Platform {n}%",
+      "merchantPct": "Merchant {n}%"
     },
     "refund": {
       "panel": "Refund & credit",
