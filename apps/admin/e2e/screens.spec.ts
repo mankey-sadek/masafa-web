@@ -16,15 +16,26 @@ test("dashboard: KPIs, hourly chart, alerts and latest orders", async ({ page })
 
 test("pricing: add a ride fare rule and save a parcel rate", async ({ page }) => {
   await page.goto("/pricing");
-  await expect(page.getByRole("cell", { name: "سيارة اقتصادية" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "سيارة اقتصادية" }).first()).toBeVisible();
+  await page.getByRole("button", { name: "قاعدة تسعير جديدة" }).click();
   await expect(page.getByLabel("المنطقة")).toBeEnabled();
   await page.getByLabel("المركبة").selectOption("MOTORCYCLE");
   for (const [label, value] of [["فتح العداد", "10"], ["سعر الكيلو", "4"], ["سعر الدقيقة", "0.5"], ["الحد الأدنى", "20"]] as const) {
     await page.getByLabel(new RegExp(`^${label}`)).first().fill(value);
   }
-  await page.getByRole("button", { name: "إضافة" }).click();
-  await expect(page.getByRole("cell", { name: "دراجة نارية" })).toBeVisible();
+  await page.getByRole("button", { name: "إضافة", exact: true }).click();
+  await expect(page.getByRole("cell", { name: "دراجة نارية" }).first()).toBeVisible();
 
+  // أوقات الذروة: إيقاف نافذة
+  const peak = page.getByRole("region", { name: "أوقات الذروة" });
+  const sw = peak.getByRole("switch", { name: /صباح أيام الأسبوع/ });
+  await expect(sw).toBeChecked();
+  await sw.click();
+  await expect(sw).not.toBeChecked();
+
+  await page.getByRole("radio", { name: "توصيل الطلبات" }).press("Enter");
+  await expect(page.getByRole("cell", { name: "الرحاب" })).toBeVisible();
+  await page.getByRole("radio", { name: "الطرود" }).press("Enter");
   const large = page.getByRole("form", { name: "كبير" });
   await large.getByLabel(/الرسوم الأساسية/).fill("50");
   await large.getByLabel(/سعر الكيلو/).fill("6");

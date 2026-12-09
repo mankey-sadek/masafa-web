@@ -3,6 +3,7 @@
 import { unwrap, type FareRule, type FareRuleInput, type VehicleType, type ZoneSummary } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
 import { Button, Card, CardTitle, EmptyState, ErrorState, Input, LoadingState, Select } from "@masafa/ui";
+import { Bike, Car, CarFront } from "lucide-react";
 import { bpsToPercent, formatMoney, parsePounds, percentToBps } from "@masafa/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -10,6 +11,7 @@ import { useState, type FormEvent } from "react";
 import { adminMocks } from "@/lib/mocks";
 
 const VEHICLES: VehicleType[] = ["ECONOMY_CAR", "PREMIUM_CAR", "MOTORCYCLE"];
+const VEHICLE_ICON = { ECONOMY_CAR: Car, PREMIUM_CAR: CarFront, MOTORCYCLE: Bike } as const;
 const MONEY_FIELDS = ["baseFare", "perKm", "perMinute", "minimumFare", "bookingFee", "cancellationFee"] as const;
 type MoneyField = (typeof MONEY_FIELDS)[number];
 
@@ -40,10 +42,28 @@ export function RideFareRules() {
   const [vehicleType, setVehicleType] = useState<VehicleType>("ECONOMY_CAR");
   const [validFrom, setValidFrom] = useState(nowLocal);
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
+  const [showForm, setShowForm] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const toPounds = (p: number) => String(p / 100);
+  /** القواعد لا تُعدَّل: «تعديل» يملأ النموذج بقيمها لإضافة قاعدة جديدة تُنهي القديمة. */
+  const editFrom = (r: FareRule) => {
+    setZoneId(r.zoneId);
+    setVehicleType(r.vehicleType);
+    setForm({
+      baseFare: toPounds(r.baseFare), perKm: toPounds(r.perKm), perMinute: toPounds(r.perMinute), minimumFare: toPounds(r.minimumFare),
+      bookingFee: toPounds(r.bookingFee), cancellationFee: toPounds(r.cancellationFee), commission: String(bpsToPercent(r.commissionBps)), surge: String(r.surgeMultiplierBps / 10000),
+    });
+    setValidFrom(nowLocal());
+    setShowForm(true);
+    requestAnimationFrame(() => document.getElementById("fare-form")?.scrollIntoView({ behavior: "smooth", block: "center" }));
+  };
 
   const add = useMutation({
     mutationFn: async (input: FareRuleInput) => (mock ? adminMocks.addFareRule(input) : unwrap(await api.POST("/admin/fare-rules", { body: input }))),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "fare-rules"] }),
+    onSuccess: () => {
+      setShowForm(false);
+      return qc.invalidateQueries({ queryKey: ["admin", "fare-rules"] });
+    },
   });
 
   const zoneName = (id: string) => {
@@ -82,9 +102,15 @@ export function RideFareRules() {
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="rides-pricing">
-      <div>
-        <h2 id="rides-pricing" className="text-h2 font-bold">{t("admin.pricing.rides")}</h2>
-        <p className="text-label text-muted">{t("admin.pricing.ridesHint")}</p>
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 id="rides-pricing" className="text-h2 font-bold">{t("admin.pricing.fareTable")}</h2>
+          <p className="text-label text-muted">{t("admin.pricing.ridesHint")}</p>
+        </div>
+        <div className="flex gap-2">
+          <Button size="sm" variant="ghost" onClick={() => setShowHistory((v) => !v)}>{t(showHistory ? "admin.pricing.hideHistory" : "admin.pricing.showHistory")}</Button>
+          {!showForm && <Button size="sm" onClick={() => setShowForm(true)}>{t("admin.pricing.newRule")}</Button>}
+        </div>
       </div>
 
       {rules.isPending ? (
@@ -94,37 +120,41 @@ export function RideFareRules() {
       ) : rules.data.length === 0 ? (
         <Card><EmptyState title={t("common.empty")} /></Card>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-          <table className="w-full text-body">
-            <thead className="bg-surface-muted text-muted">
+        <Card className="overflow-x-auto p-2">
+          <table className="ms-zebra w-full text-body" aria-label={t("admin.pricing.fareTable")}>
+            <thead className="text-caption text-muted">
               <tr>
-                {["zone", "vehicle", "baseFare", "perKm", "perMinute", "minimumFare", "cancellationFee", "commission", "surge", "validFrom", "validTo"].map((h) => (
-                  <th key={h} scope="col" className="px-3 py-3 text-start font-medium whitespace-nowrap">{t(`admin.pricing.${h}`)}</th>
+                {["vehicle", "zone", "baseFare", "perKm", "perMinute", "minimumFare", "surge", "commission", ...(showHistory ? ["validFrom", "validTo"] : [])].map((h) => (
+                  <th key={h} scope="col" className="px-3 py-2 text-start font-medium whitespace-nowrap">{t(`admin.pricing.${h}`)}</th>
                 ))}
+                <th className="px-3 py-2"><span className="sr-only">{t("admin.pricing.actions")}</span></th>
               </tr>
             </thead>
             <tbody>
-              {rules.data.map((r) => (
-                <tr key={r.id} className="border-t border-border">
-                  <td className="px-3 py-2 whitespace-nowrap">{zoneName(r.zoneId)}</td>
-                  <td className="px-3 py-2 whitespace-nowrap">{t(`vehicle.${r.vehicleType}`)}</td>
-                  <td className="px-3 py-2 tabular-nums whitespace-nowrap">{money(r.baseFare)}</td>
-                  <td className="px-3 py-2 tabular-nums whitespace-nowrap">{money(r.perKm)}</td>
-                  <td className="px-3 py-2 tabular-nums whitespace-nowrap">{money(r.perMinute)}</td>
-                  <td className="px-3 py-2 tabular-nums whitespace-nowrap">{money(r.minimumFare)}</td>
-                  <td className="px-3 py-2 tabular-nums whitespace-nowrap">{money(r.cancellationFee)}</td>
-                  <td className="px-3 py-2 tabular-nums whitespace-nowrap">{bpsToPercent(r.commissionBps)}٪</td>
-                  <td className="px-3 py-2 tabular-nums whitespace-nowrap" dir="ltr">×{r.surgeMultiplierBps / 10000}</td>
-                  <td className="px-3 py-2 whitespace-nowrap">{dateFmt.format(new Date(r.validFrom))}</td>
-                  <td className="px-3 py-2 whitespace-nowrap">{r.validTo ? dateFmt.format(new Date(r.validTo)) : "—"}</td>
-                </tr>
-              ))}
+              {rules.data.filter((r) => showHistory || !r.validTo).map((r) => {
+                const Icon = VEHICLE_ICON[r.vehicleType as keyof typeof VEHICLE_ICON] ?? Car;
+                return (
+                  <tr key={r.id} className={r.validTo ? "text-muted" : undefined}>
+                    <td className="px-3 py-2 whitespace-nowrap font-semibold"><span className="inline-flex items-center gap-2"><Icon className="size-4" aria-hidden />{t(`vehicle.${r.vehicleType}`)}</span></td>
+                    <td className="px-3 py-2 whitespace-nowrap">{zoneName(r.zoneId)}</td>
+                    <td className="px-3 py-2 tabular-nums whitespace-nowrap">{money(r.baseFare)}</td>
+                    <td className="px-3 py-2 tabular-nums whitespace-nowrap">{money(r.perKm)}</td>
+                    <td className="px-3 py-2 tabular-nums whitespace-nowrap">{money(r.perMinute)}</td>
+                    <td className="px-3 py-2 tabular-nums whitespace-nowrap">{money(r.minimumFare)}</td>
+                    <td className="px-3 py-2 tabular-nums whitespace-nowrap" dir="ltr">×{r.surgeMultiplierBps / 10000}</td>
+                    <td className="px-3 py-2 tabular-nums whitespace-nowrap">{bpsToPercent(r.commissionBps)}٪</td>
+                    {showHistory && <td className="px-3 py-2 whitespace-nowrap">{dateFmt.format(new Date(r.validFrom))}</td>}
+                    {showHistory && <td className="px-3 py-2 whitespace-nowrap">{r.validTo ? dateFmt.format(new Date(r.validTo)) : "—"}</td>}
+                    <td className="px-3 py-2 text-end">{!r.validTo && <Button size="sm" variant="ghost" aria-label={`${t("admin.pricing.edit")} ${t(`vehicle.${r.vehicleType}`)}`} onClick={() => editFrom(r)}>{t("admin.pricing.edit")}</Button>}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
-        </div>
+        </Card>
       )}
 
-      <Card>
+      {showForm && <Card id="fare-form" className="ms-screen-enter">
         <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
           <CardTitle>{t("admin.pricing.newRule")}</CardTitle>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -151,12 +181,13 @@ export function RideFareRules() {
           </div>
           {errors.zone && <p role="alert" className="text-label text-danger">{errors.zone}</p>}
           {add.isError && <p role="alert" className="text-label text-danger">{t("common.error")}</p>}
-          {add.isSuccess && <p role="status" className="text-label text-success">{t("common.saved")}</p>}
-          <div>
+    
+          <div className="flex gap-2">
             <Button type="submit" disabled={add.isPending}>{t("common.add")}</Button>
+            <Button type="button" variant="ghost" onClick={() => setShowForm(false)}>{t("common.cancel")}</Button>
           </div>
         </form>
-      </Card>
+      </Card>}
     </section>
   );
 }

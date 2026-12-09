@@ -14,6 +14,8 @@ export type {
   DayPoint,
   DriverReport,
   FareRuleInput,
+  PeakWindow,
+  PeakWindowPatch,
   Me,
   OrderStatus,
   Paths,

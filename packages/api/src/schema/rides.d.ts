@@ -46,6 +46,8 @@ export interface paths {
                             options?: {
                                 vehicleType?: components["schemas"]["VehicleType"];
                                 fare?: components["schemas"]["Money"];
+                                /** @description المضاعف المطبَّق (10000 = ×1): max(مضاعف القاعدة، أعلى وقت ذروة شغال). أكبر من 10000 = الأسعار أعلى من المعتاد */
+                                surgeMultiplierBps?: number;
                                 etaToPickupS?: number;
                             }[];
                         };
@@ -500,6 +502,143 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/peak-windows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** (إدارة/دعم) أوقات الذروة للمشاوير */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PeakWindow"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * (إدارة) إضافة وقت ذروة
+         * @description التقدير بياخد max(مضاعف قاعدة التسعير، أعلى نافذة شغالة للمنطقة دلوقتي بتوقيت القاهرة). المضاعف بيتثبت على المشوار وقت التقدير (تغيير الوجهة والسعر النهائي بيستخدموه). المشاوير بس، مش الطرود.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PeakWindowInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PeakWindow"];
+                    };
+                };
+                /** @description تحقق أو INVALID_PERIOD (البداية = النهاية) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/peak-windows/{peakId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                peakId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** (إدارة) تعديل جزئي، مثلاً { enabled false } للمفتاح */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    peakId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PeakWindowPatch"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PeakWindow"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        /** (إدارة) حذف وقت ذروة */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    peakId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/driver/rides/active": {
         parameters: {
             query?: never;
@@ -588,6 +727,37 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        PeakWindowPatch: {
+            nameAr?: string;
+            nameEn?: string;
+            /** @description 0 = الأحد .. 6 = السبت، يوم بداية النافذة (توقيت القاهرة) */
+            days?: number[];
+            /** @example 08:00 */
+            startTime?: string;
+            /**
+             * @description غير شامل. لو أصغر من البداية النافذة بتعدّي نص الليل
+             * @example 10:00
+             */
+            endTime?: string;
+            /** @example 13000 */
+            multiplierBps?: number;
+            /** @default true */
+            enabled: boolean;
+            /**
+             * Format: uuid
+             * @description null = كل المناطق
+             */
+            zoneId?: string | null;
+        };
+        PeakWindowInput: components["schemas"]["PeakWindowPatch"] & Record<string, never>;
+        PeakWindow: components["schemas"]["PeakWindowPatch"] & {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
         RateCustomer: {
             rating: number;
             comment?: string;
@@ -692,8 +862,8 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description مدخلات غير صالحة */
-        BadRequest: {
+        /** @description غير موجود */
+        NotFound: {
             headers: {
                 [name: string]: unknown;
             };
@@ -701,8 +871,8 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description غير موجود */
-        NotFound: {
+        /** @description مدخلات غير صالحة */
+        BadRequest: {
             headers: {
                 [name: string]: unknown;
             };

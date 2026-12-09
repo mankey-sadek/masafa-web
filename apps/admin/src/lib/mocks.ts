@@ -15,8 +15,8 @@ const kpi = (count: number, gmv: number): ServiceKpi => ({
 });
 
 export const mockZones: ZoneSummary[] = [
-  { id: "00000000-0000-4000-8000-00000000z001", nameAr: "التجمع الخامس", nameEn: "Fifth Settlement", isActive: true },
-  { id: "00000000-0000-4000-8000-00000000z002", nameAr: "الرحاب", nameEn: "Rehab", isActive: true },
+  { id: "00000000-0000-4000-8000-00000000z001", nameAr: "التجمع الخامس", nameEn: "Fifth Settlement", isActive: true, deliveryBaseFee: 1500, deliveryPerKm: 300 } as ZoneSummary,
+  { id: "00000000-0000-4000-8000-00000000z002", nameAr: "الرحاب", nameEn: "Rehab", isActive: true, deliveryBaseFee: 2000, deliveryPerKm: 400 } as ZoneSummary,
 ];
 
 let fareRules: FareRule[] = [
