@@ -35,7 +35,7 @@ test("merchant staff: add and remove a staff member", async ({ page }) => {
 test("merchant menu: add an item, mark one unavailable", async ({ page }) => {
   await page.goto("/menu");
   await expect(page.getByText("شاورما فراخ")).toBeVisible();
-  await page.getByRole("button", { name: "إضافة صنف" }).click();
+  await page.getByRole("button", { name: "صنف جديد" }).click();
   const form = page.getByRole("form", { name: "صنف جديد" });
   await form.getByLabel("الاسم بالعربية").fill("فتة شاورما");
   await form.getByLabel("الاسم بالإنجليزية").fill("Shawarma fatta");
@@ -71,9 +71,10 @@ test("merchant store: pause and save hours", async ({ page }) => {
 
 test("merchant menu: rename, hide and delete a category", async ({ page }) => {
   await page.goto("/menu");
-  await expect(page.getByRole("heading", { name: /مشروبات/ })).toBeVisible();
-  const drinks = page.locator("div", { has: page.getByRole("heading", { name: /مشروبات/ }) }).last();
-  await drinks.getByRole("button", { name: "تعديل الاسم" }).click();
+  const cats = page.getByRole("navigation", { name: "الأقسام" });
+  await cats.getByRole("button", { name: /مشروبات/ }).click();
+  const header = page.locator("div", { has: page.getByRole("heading", { name: /مشروبات/ }) }).last();
+  await header.getByRole("button", { name: "تعديل الاسم" }).click();
   const form = page.getByRole("form", { name: "تعديل القسم" });
   await form.getByLabel("اسم القسم بالعربية").fill("عصائر");
   await form.getByRole("button", { name: "حفظ" }).click();
@@ -83,7 +84,7 @@ test("merchant menu: rename, hide and delete a category", async ({ page }) => {
   await juices.getByRole("button", { name: "حذف القسم" }).click();
   await juices.getByRole("button", { name: "تأكيد الحذف" }).click();
   await expect(page.getByRole("heading", { name: /عصائر/ })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: /بدون قسم/ })).toBeVisible();
+  await expect(cats.getByRole("button", { name: /بدون قسم/ })).toBeVisible();
   await expect(page.getByText("عصير مانجو")).toBeVisible();
 });
 
@@ -109,7 +110,7 @@ test("merchant promotions: new offer goes to review, request an ad", async ({ pa
   await expect(offers.getByRole("listitem").filter({ hasText: "خصم الغداء" }).getByText("بانتظار الموافقة")).toBeVisible();
 
   const promote = page.getByRole("region", { name: "روّج لمتجرك" });
-  await promote.getByLabel("مكان الإعلان").selectOption("SEARCH_TOP");
+  await promote.getByRole("radio", { name: /أول نتائج البحث/ }).check();
   await promote.getByRole("button", { name: "إرسال للمراجعة" }).click();
   await expect(promote.getByRole("alert")).toHaveText("أدخل ميزانية للإعلان بالضغطة");
   await promote.getByLabel(/الميزانية/).fill("300");
@@ -120,10 +121,10 @@ test("merchant promotions: new offer goes to review, request an ad", async ({ pa
 
 test("merchant menu: sale price, unit and category image", async ({ page }) => {
   await page.goto("/menu");
-  const shawarma = page.getByRole("listitem").filter({ hasText: "شاورما فراخ" });
+  const shawarma = page.getByRole("row", { name: "شاورما فراخ" });
   await expect(shawarma.getByText("عرض", { exact: true })).toBeVisible();
 
-  const mango = page.getByRole("listitem").filter({ hasText: "عصير مانجو" });
+  const mango = page.getByRole("row", { name: "عصير مانجو" });
   await mango.getByRole("button", { name: "تعديل" }).click();
   const form = page.getByRole("form", { name: "تعديل صنف" });
   await form.getByLabel(/سعر العرض/).fill("40");
@@ -136,7 +137,8 @@ test("merchant menu: sale price, unit and category image", async ({ page }) => {
   await expect(mango.getByText("عرض", { exact: true })).toBeVisible();
   await expect(mango.locator("s")).toBeVisible();
 
-  await page.getByRole("button", { name: "تعديل الاسم" }).first().click();
+  await page.getByRole("navigation", { name: "الأقسام" }).getByRole("button", { name: /مشويات/ }).click();
+  await page.getByRole("button", { name: "تعديل الاسم" }).click();
   const cat = page.getByRole("form", { name: "تعديل القسم" });
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
   await cat.getByLabel("صورة القسم").setInputFiles({ name: "grill.png", mimeType: "image/png", buffer: png });

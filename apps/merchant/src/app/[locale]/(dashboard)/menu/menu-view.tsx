@@ -2,7 +2,8 @@
 
 import { unwrap } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
-import { Badge, Button, Card, CardTitle, EmptyState, ErrorState, Input, LoadingState, Select, Textarea, useToast } from "@masafa/ui";
+import { Badge, Button, Card, EmptyState, ErrorState, Input, LoadingState, PageHeader, Select, Switch, Textarea, useToast } from "@masafa/ui";
+import { Plus } from "lucide-react";
 import { formatMoney, parsePounds } from "@masafa/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -274,17 +275,18 @@ function ProductForm({ storeId, categories, product, onDone }: { storeId: string
   );
 }
 
-function ProductRow({ storeId, p, categories }: { storeId: string; p: Product; categories: Category[] }) {
+/** صف صنف في جدول القائمة (التصميم 14): الصورة والاسم، القسم، السعر، مفتاح متاح، إجراءات. */
+function ProductRow({ storeId, p, categories, onEdit }: { storeId: string; p: Product; categories: Category[]; onEdit: () => void }) {
   const t = useTranslations("merchant.menu");
   const c = useTranslations("common");
   const locale = useLocale() as "ar" | "en";
   const { api, mock } = useApi();
   const qc = useQueryClient();
-  const [editing, setEditing] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const refresh = () => qc.invalidateQueries({ queryKey: ["merchant", "menu", storeId] });
   const toast = useToast();
   const name = locale === "ar" ? p.nameAr : p.nameEn;
+  const cat = categories.find((x) => x.id === p.categoryId);
   const toggle = useMutation({
     mutationFn: async ({ isAvailable }: { isAvailable: boolean; undo?: boolean }) =>
       mock ? catalogMocks.setAvailable(p.id, isAvailable) : unwrap(await api.PATCH("/merchant/stores/{storeId}/products/{productId}", { params: { path: { storeId, productId: p.id } }, body: { isAvailable } })),
@@ -300,88 +302,128 @@ function ProductRow({ storeId, p, categories }: { storeId: string; p: Product; c
     onSuccess: refresh,
   });
 
-  if (editing) return <li><ProductForm storeId={storeId} categories={categories} product={p} onDone={() => setEditing(false)} /></li>;
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-2 last:border-0">
-      <div className="flex items-center gap-3">
-        {p.imageUrl ? <img src={p.imageUrl} alt="" className="size-12 rounded-md object-cover" /> : <span className="size-12 rounded-md bg-surface-muted" aria-hidden />}
-        <div className="flex flex-col">
-          <span className="font-semibold">{locale === "ar" ? p.nameAr : p.nameEn}</span>
-          {saleActive(p) ? (
-            <span className="flex items-center gap-2 text-label tabular-nums">
-              <span className="font-semibold text-link">{formatMoney(p.salePrice!, locale)}</span>
-              <s className="text-muted">{formatMoney(p.price, locale)}</s>
-              <Badge tone="success">{t("onSale")}</Badge>
-            </span>
+    <tr aria-label={name}>
+      <td className="px-3 py-2">
+        <div className="flex items-center gap-3">
+          {p.imageUrl ? <img src={p.imageUrl} alt="" className="size-10 rounded-[10px] object-cover" /> : <span className="size-10 rounded-[10px] bg-[var(--ms-mint-50)]" aria-hidden />}
+          <span className="flex flex-col">
+            <span className="font-semibold">{name}</span>
+            {!p.isAvailable && <span className="text-caption text-warning">{t("unavailable")}</span>}
+          </span>
+        </div>
+      </td>
+      <td className="px-3 py-2 text-muted">{cat ? (locale === "ar" ? cat.nameAr : cat.nameEn) : t("noCategory")}</td>
+      <td className="px-3 py-2 tabular-nums whitespace-nowrap">
+        {saleActive(p) ? (
+          <span className="flex items-center gap-2">
+            <span className="font-semibold text-link">{formatMoney(p.salePrice!, locale)}</span>
+            <s className="text-caption text-muted">{formatMoney(p.price, locale)}</s>
+            <Badge tone="success">{t("onSale")}</Badge>
+          </span>
+        ) : (
+          formatMoney(p.price, locale)
+        )}
+      </td>
+      <td className="px-3 py-2">
+        <Switch checked={p.isAvailable} disabled={toggle.isPending} label={`${t("available")} ${p.nameAr}`} onChange={(v) => toggle.mutate({ isAvailable: v })} />
+      </td>
+      <td className="px-3 py-2">
+        <div className="flex flex-wrap items-center gap-1">
+          <Button size="sm" variant="ghost" className="text-link underline-offset-4 hover:underline" onClick={onEdit}>{p.optionGroups.length ? t("editWithOptions") : c("edit")}</Button>
+          {confirm ? (
+            <>
+              <Button size="sm" variant="danger" disabled={remove.isPending} onClick={() => remove.mutate()}>{t("confirmDelete")}</Button>
+              <Button size="sm" variant="ghost" onClick={() => setConfirm(false)}>{c("cancel")}</Button>
+            </>
           ) : (
-            <span className="text-label text-muted tabular-nums">{formatMoney(p.price, locale)}</span>
+            <Button size="sm" variant="ghost" onClick={() => setConfirm(true)}>{t("delete")}</Button>
           )}
         </div>
-        {!p.isAvailable && <Badge tone="warning">{t("unavailable")}</Badge>}
-      </div>
-      <div className="flex flex-wrap items-center gap-1">
-        <label className="flex min-h-touch items-center gap-2 px-2 text-label">
-          <input type="checkbox" className="size-5" aria-label={`${t("available")} ${p.nameAr}`} checked={p.isAvailable} disabled={toggle.isPending} onChange={(e) => toggle.mutate({ isAvailable: e.target.checked })} />
-          {t("available")}
-        </label>
-        <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>{c("edit")}</Button>
-        {confirm ? (
-          <>
-            <Button size="sm" variant="danger" disabled={remove.isPending} onClick={() => remove.mutate()}>{t("confirmDelete")}</Button>
-            <Button size="sm" variant="ghost" onClick={() => setConfirm(false)}>{c("cancel")}</Button>
-          </>
-        ) : (
-          <Button size="sm" variant="ghost" onClick={() => setConfirm(true)}>{t("delete")}</Button>
-        )}
-      </div>
-    </li>
+      </td>
+    </tr>
   );
 }
 
+/** «كل الأصناف» أو قسم محدد أو «بدون قسم». */
+type CatFilter = "all" | "none" | string;
+
 export function MenuView({ storeId }: { storeId: string }) {
   const t = useTranslations("merchant.menu");
+  const tn = useTranslations();
   const c = useTranslations("common");
+  const locale = useLocale() as "ar" | "en";
   const q = useMenu(storeId);
-  const [adding, setAdding] = useState(false);
+  const [panel, setPanel] = useState<null | "product" | "category" | { edit: Product }>(null);
+  const [filter, setFilter] = useState<CatFilter>("all");
   if (q.isPending) return <LoadingState label={c("loading")} />;
   if (q.isError) return <ErrorState title={c("error")} retryLabel={c("retry")} onRetry={() => q.refetch()} error={q.error} />;
   const { categories, products } = q.data;
-  const groups: { cat: Category | null; items: Product[] }[] = [
-    ...categories.map((cat) => ({ cat, items: products.filter((p) => p.categoryId === cat.id) })),
-    { cat: null, items: products.filter((p) => !p.categoryId || !categories.some((cat) => cat.id === p.categoryId)) },
-  ].filter((g) => g.cat || g.items.length);
+  const active = filter === "all" || filter === "none" || categories.some((cat) => cat.id === filter) ? filter : "all";
+  const orphan = (p: Product) => !p.categoryId || !categories.some((cat) => cat.id === p.categoryId);
+  const shown = products.filter((p) => (active === "all" ? true : active === "none" ? orphan(p) : p.categoryId === active));
+  const current = categories.find((cat) => cat.id === active);
+  const orphans = products.filter(orphan).length;
+  const filters: { key: CatFilter; label: string; n: number; hidden?: boolean }[] = [
+    { key: "all", label: t("allItems"), n: products.length },
+    ...categories.map((cat) => ({ key: cat.id, label: locale === "ar" ? cat.nameAr : cat.nameEn, n: products.filter((p) => p.categoryId === cat.id).length, hidden: !cat.isActive })),
+    ...(orphans ? [{ key: "none" as const, label: t("noCategory"), n: orphans }] : []),
+  ];
 
   return (
     <div className="flex flex-col gap-4">
-      <Card className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle>{t("products", { n: products.length })}</CardTitle>
-          {!adding && <Button variant="brand" onClick={() => setAdding(true)}>{t("addProduct")}</Button>}
-        </div>
-        {adding && <ProductForm storeId={storeId} categories={categories} onDone={() => setAdding(false)} />}
-        <NewCategory storeId={storeId} />
-      </Card>
-      {groups.length === 0 ? (
-        <Card><EmptyState title={t("empty")} /></Card>
-      ) : (
-        groups.map((g) => (
-          <Card key={g.cat?.id ?? "none"} className="flex flex-col gap-2">
-            {g.cat ? (
-              <CategoryHeader storeId={storeId} cat={g.cat} count={g.items.length} />
-            ) : (
-              <h2 className="flex items-center gap-2 text-h3 font-semibold">
-                {t("noCategory")}
-                <Badge tone="neutral">{g.items.length}</Badge>
-              </h2>
-            )}
-            {g.items.length === 0 ? (
-              <p className="text-label text-muted">{t("emptyCategory")}</p>
-            ) : (
-              <ul className="ms-stagger flex flex-col">{g.items.map((p) => <ProductRow key={p.id} storeId={storeId} p={p} categories={categories} />)}</ul>
-            )}
-          </Card>
-        ))
+      <PageHeader
+        title={tn("merchant.nav.menu")}
+        subtitle={t("subtitle")}
+        actions={
+          <>
+            <Button variant="outline" onClick={() => setPanel(panel === "category" ? null : "category")}><Plus aria-hidden size={16} />{t("newCategoryBtn")}</Button>
+            <Button onClick={() => setPanel(panel === "product" ? null : "product")}><Plus aria-hidden size={16} />{t("addProduct")}</Button>
+          </>
+        }
+      />
+      {panel === "category" && <Card><NewCategory storeId={storeId} /></Card>}
+      {panel === "product" && <Card><ProductForm storeId={storeId} categories={categories} onDone={() => setPanel(null)} /></Card>}
+      {panel && typeof panel === "object" && (
+        <Card><ProductForm key={panel.edit.id} storeId={storeId} categories={categories} product={panel.edit} onDone={() => setPanel(null)} /></Card>
       )}
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[13rem_minmax(0,1fr)]">
+        <nav aria-label={t("categories")} className="ms-glass flex flex-col gap-0.5 rounded-[20px] p-2">
+          {filters.map((f) => (
+            <button
+              key={f.key}
+              type="button"
+              aria-pressed={active === f.key}
+              onClick={() => setFilter(f.key)}
+              className={`flex min-h-10 items-center justify-between gap-2 rounded-[12px] px-3 text-start text-label ${active === f.key ? "bg-[var(--ms-tint-active)] font-bold text-text" : "text-muted hover:bg-white/60"}`}
+            >
+              <span className={f.hidden ? "line-through" : undefined}>{f.label}</span>
+              <span className="tabular-nums text-caption">{f.n}</span>
+            </button>
+          ))}
+        </nav>
+        <Card className="flex min-w-0 flex-col gap-3 p-2">
+          {current && <div className="px-2 pt-1"><CategoryHeader storeId={storeId} cat={current} count={shown.length} /></div>}
+          {shown.length === 0 ? (
+            <EmptyState title={products.length === 0 ? t("empty") : t("emptyCategory")} />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="ms-zebra w-full text-body">
+                <thead className="text-caption text-muted">
+                  <tr>
+                    {["colItem", "colCategory", "colPrice", "colAvailable", "colActions"].map((h) => (
+                      <th key={h} className="px-3 py-2 text-start font-medium whitespace-nowrap">{t(h)}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="ms-stagger">
+                  {shown.map((p) => <ProductRow key={p.id} storeId={storeId} p={p} categories={categories} onEdit={() => setPanel({ edit: p })} />)}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+      </div>
     </div>
   );
 }

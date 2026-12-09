@@ -814,7 +814,7 @@
     },
     "menu": {
       "products": "الأصناف ({n})",
-      "addProduct": "إضافة صنف",
+      "addProduct": "صنف جديد",
       "newProduct": "صنف جديد",
       "editProduct": "تعديل صنف",
       "newCategory": "قسم جديد",
@@ -871,7 +871,16 @@
       },
       "categoryImage": "صورة القسم",
       "removeImage": "إزالة الصورة",
-      "subtitle": "أوقف أي صنف نفد مؤقتًا، فيختفي من التطبيق فورًا."
+      "subtitle": "أوقف أي صنف نفد مؤقتًا، فيختفي من التطبيق فورًا.",
+      "allItems": "كل الأصناف",
+      "categories": "الأقسام",
+      "newCategoryBtn": "قسم جديد",
+      "colItem": "الصنف",
+      "colCategory": "القسم",
+      "colPrice": "السعر",
+      "colAvailable": "متاح",
+      "colActions": "إجراءات",
+      "editWithOptions": "تعديل الإضافات"
     },
     "switcher": {
       "label": "المتجر",
