@@ -29,6 +29,7 @@ const all: OrderView[] = Array.from({ length: 87 }, (_, i) => {
 export interface OrdersQuery {
   status?: OrderStatus;
   q?: string;
+  customerId?: string;
   from?: string;
   to?: string;
   cursor?: string;
@@ -46,6 +47,8 @@ export async function fetchMockOrders(q: OrdersQuery): Promise<CursorPage<OrderV
       (!q.to || day(o.createdAt) <= q.to),
   );
   const start = q.cursor ? filtered.findIndex((o) => o.id === q.cursor) + 1 : 0;
+  // في الموك معرّفات العملاء مختلفة، فبنرجّع أول كام طلب كأنهم بتوع العميل
+  if (q.customerId) return { items: filtered.slice(0, 3), nextCursor: null };
   const items = filtered.slice(start, start + q.limit);
   return { items, nextCursor: start + q.limit < filtered.length ? items[items.length - 1]!.id : null };
 }
@@ -68,10 +71,53 @@ const rides = mk("ride", 20000, ["REQUESTED", "ASSIGNED", "IN_PROGRESS", "COMPLE
 const parcels = mk("parcel", 30000, ["CREATED", "ASSIGNED", "IN_TRANSIT", "DELIVERED", "CANCELLED"], 17);
 
 /** يحاكي GET /v1/admin/rides و /v1/admin/parcels. */
-export async function fetchMockJobs(kind: "rides" | "parcels", q: { status?: string; q?: string; cursor?: string; limit: number }): Promise<{ items: MockJob[]; nextCursor: string | null }> {
+export async function fetchMockJobs(kind: "rides" | "parcels", q: { status?: string; q?: string; cursor?: string; limit: number; customerId?: string; driverId?: string }): Promise<{ items: MockJob[]; nextCursor: string | null }> {
   await new Promise((r) => setTimeout(r, 150));
   const list = (kind === "rides" ? rides : parcels).filter((o) => (!q.status || o.status === q.status) && (!q.q || String(o.number) === q.q));
+  if (q.customerId || q.driverId) return { items: list.slice(0, 2), nextCursor: null };
   const start = q.cursor ? list.findIndex((o) => o.id === q.cursor) + 1 : 0;
   const items = list.slice(start, start + q.limit);
   return { items, nextCursor: start + q.limit < list.length ? items[items.length - 1]!.id : null };
+}
+
+export interface OrderDetail extends OrderView {
+  history: { status: OrderStatus; at: string; by?: string; reason?: string | null }[];
+  driver: { id: string; name: string | null; phone: string | null; rating: number | null; vehicle: string | null; vehicleColor?: string | null; plateNumber: string | null } | null;
+  customerPhone?: string | null;
+  commissionBps?: number;
+  offer?: { code: string | null; type: string } | null;
+  pickup?: { lat: number; lng: number };
+  dropoff?: { lat: number; lng: number; address?: Record<string, unknown> };
+  customerName?: string | null;
+  storeName?: string | null;
+  driverName?: string | null;
+}
+
+const FLOW: OrderStatus[] = ["PENDING", "ACCEPTED", "READY", "ASSIGNED", "PICKED_UP", "DELIVERED"];
+
+/** يحاكي GET /v1/orders/{id} للأدمن: الطلب + history + بطاقة المندوب + تليفون العميل. */
+export async function fetchMockOrderDetail(id: string): Promise<OrderDetail> {
+  await new Promise((r) => setTimeout(r, 120));
+  const o = all.find((x) => x.id === id);
+  if (!o) throw Object.assign(new Error("NOT_FOUND"), { status: 404, code: "NOT_FOUND" });
+  const t0 = new Date(o.createdAt).getTime();
+  const upto = o.status === "CANCELLED" ? 1 : FLOW.indexOf(o.status);
+  const history = FLOW.slice(0, upto + 1).map((status, i) => ({ status, at: new Date(t0 + [0, 1, 2, 12, 17, 34][i]! * 60_000).toISOString() }));
+  if (o.status === "CANCELLED") history.push({ status: "CANCELLED", at: new Date(t0 + 3 * 60_000).toISOString() });
+  const subtotal = o.totals.subtotal;
+  return {
+    ...o,
+    items: o.items.length ? o.items : [
+      { id: "i1", productId: "p1", name: "شاورما فراخ", nameEn: "Chicken shawarma", quantity: 2, unitPrice: Math.round(subtotal * 0.3), lineTotal: Math.round(subtotal * 0.6), note: "بدون بصل", unavailable: false, removed: false },
+      { id: "i2", productId: "p2", name: "بطاطس كبيرة", nameEn: "Large fries", quantity: 1, unitPrice: subtotal - Math.round(subtotal * 0.6), lineTotal: subtotal - Math.round(subtotal * 0.6), note: null, unavailable: false, removed: false },
+    ],
+    estimatedReadyAt: o.status === "ACCEPTED" ? new Date(Date.now() - 20 * 60_000).toISOString() : o.estimatedReadyAt,
+    history,
+    driver: o.driverId ? { id: o.driverId, name: "أحمد حسن", phone: "+201022223333", rating: 4.8, vehicle: "Bajaj Boxer", plateNumber: "ط ب ع ١٢٣" } : null,
+    customerPhone: "+201055556666",
+    commissionBps: 1500,
+    offer: o.number % 5 === 0 ? { code: "SEKKA20", type: "PERCENT" } : null,
+    pickup: { lat: 30.0074, lng: 31.4913 },
+    dropoff: { lat: 30.0161, lng: 31.4718, address: { label: "البيت", street: "شارع التسعين" } },
+  };
 }

@@ -1,11 +1,12 @@
 "use client";
 
-import { AppShell, AvatarMenu, Badge, HeaderIconLink, HeaderSearch, type NavItem } from "@masafa/ui";
-import { Bell, BarChart3, Bike, FileText, Flag, Gift, Globe, HelpCircle, Home, Image as ImageIcon, MapPin, Megaphone, Percent, ReceiptText, Shield, ShoppingBag, Tag, User, Wallet } from "lucide-react";
+import { AppShell, AvatarMenu, Badge, HeaderSearch, type NavItem } from "@masafa/ui";
+import { BarChart3, Bike, FileText, Flag, Gift, Globe, HelpCircle, Home, Image as ImageIcon, MapPin, Megaphone, Percent, ReceiptText, Shield, ShoppingBag, Tag, User, Wallet } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import type { AdminSectionKey } from "./nav";
+import { AlertsBell } from "./alerts";
 import { LogoutButton } from "./logout-button";
 
 const ICONS: Record<AdminSectionKey, typeof Home> = {
@@ -50,9 +51,7 @@ export function Shell({ nav, role, children }: { nav: (NavItem & { key: string }
           <Link href={pathname} locale={otherLocale} className="px-1 text-label font-medium text-muted hover:text-text">
             {t("common.language")}
           </Link>
-          <HeaderIconLink href="/#alerts" label={t("common.alerts")} Link={Link}>
-            <Bell aria-hidden size={18} strokeWidth={1.8} />
-          </HeaderIconLink>
+          <AlertsBell />
           <AvatarMenu initial={t("common.avatarInitial")} label={t("common.account")}>
             <span className="px-2 py-1 text-caption text-muted">{role === "ADMIN" || role === "SUPPORT" ? t(`admin.team.roles.${role}`) : role}</span>
             <LogoutButton />

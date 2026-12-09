@@ -162,7 +162,9 @@
         "store": "Store/destination",
         "status": "Status",
         "since": "Since"
-      }
+      },
+      "alertDebt": "Debt",
+      "alertStore": "New store"
     },
     "pricing": {
       "rides": "Ride pricing",
@@ -1073,6 +1075,121 @@
         "NO_DRIVER_FOUND": "No driver found",
         "DELIVERY_FAILED": "Delivery failed",
         "RETURNED": "Returned"
+      }
+    },
+    "alerts": {
+      "title": "Notifications",
+      "bellN": "Notifications, {n} new",
+      "markAll": "Mark all as read",
+      "tab": {
+        "all": "All",
+        "urgent": "Urgent",
+        "drivers": "Drivers",
+        "support": "Support"
+      },
+      "empty": "No notifications",
+      "now": "now",
+      "late": "Order {ref} is {min} min late",
+      "lateSub": "Tap to open the order",
+      "debt": "{n} drivers passed 90% of the debt limit",
+      "debtSub": "Review cash debt",
+      "review": "{n} drivers waiting for document review",
+      "reviewSub": "Review documents and approve accounts",
+      "ticket": "High-priority support ticket",
+      "store": "New store asked to join",
+      "settings": "Alert settings"
+    },
+    "order": {
+      "title": "Order {ref}",
+      "crumbs": "Breadcrumb",
+      "notFound": "No order {ref}",
+      "contactCustomer": "Contact customer",
+      "refund": "Refund",
+      "service": "Food delivery",
+      "created": "Created {time}",
+      "eta": "ETA {time}",
+      "late": "{min} min late",
+      "map": "Order route on the map",
+      "driverOnWay": "Driver on the way",
+      "items": "Items",
+      "item": "Item",
+      "qty": "Qty",
+      "price": "Price",
+      "subtotal": "Subtotal",
+      "delivery": "Delivery",
+      "discount": "Discount {code}",
+      "commission": "Platform commission {pct}% (before discount)",
+      "refunded": "Refunded",
+      "total": "Total",
+      "note": "Customer note: “{note}”",
+      "timeline": "Order timeline",
+      "now": "now",
+      "parties": "Parties",
+      "customer": "Customer",
+      "store": "Store",
+      "noDriver": "No driver assigned yet",
+      "profile": "Profile"
+    },
+    "profile": {
+      "job": "Job",
+      "service": "Service",
+      "store": "Store",
+      "date": "Date",
+      "kind": {
+        "orders": "Delivery",
+        "rides": "Ride",
+        "parcels": "Parcel"
+      }
+    },
+    "customerProfile": {
+      "addCredit": "Add credit",
+      "suspend": "Suspend account",
+      "joined": "Joined",
+      "language": "Language",
+      "lastJob": "Last order",
+      "orders": "Orders",
+      "sinceJoin": "since joining",
+      "spent": "Total spent",
+      "cancelRate": "Cancel rate",
+      "recent": "of recent jobs",
+      "rating": "Rating from drivers",
+      "tabs": "Customer history",
+      "tab": {
+        "jobs": "Orders",
+        "tickets": "Tickets",
+        "log": "Account log"
+      }
+    },
+    "driverProfile": {
+      "message": "Message",
+      "settle": "Settle debt",
+      "suspend": "Suspend",
+      "trips": "{n} trips this month",
+      "vehicle": "Vehicle",
+      "services": "Services",
+      "phone": "Phone",
+      "debt": "Cash debt",
+      "ofLimit": "{pct}% of limit",
+      "debtHint": "At {limit} cash jobs stop automatically.",
+      "valid": "Valid",
+      "expired": "Expired",
+      "expiresIn": "Expires in {n} days",
+      "monthEarnings": "Month earnings",
+      "monthTrips": "Month trips",
+      "split": "{o} orders · {r} rides · {p} parcels",
+      "cancelRate": "Driver cancellations",
+      "cash": "Cash collected",
+      "thisMonth": "this month",
+      "tabs": "Driver history",
+      "tab": {
+        "jobs": "Trips",
+        "tickets": "Complaints",
+        "log": "Account log"
+      },
+      "service": {
+        "ORDERS": "Orders",
+        "RIDES": "Rides",
+        "PARCELS": "Parcels"
       }
     }
   },

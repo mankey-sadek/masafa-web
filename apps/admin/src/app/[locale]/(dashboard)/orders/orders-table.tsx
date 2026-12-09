@@ -2,7 +2,7 @@
 
 import { ORDER_STATUS_TONE, unwrap, type CursorPage, type OrderStatus, type OrderView } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
-import { Badge, Button, Card, CardTitle, DataTable, FilterPill, PageHeader, Segmented } from "@masafa/ui";
+import { Badge, Button, DataTable, FilterPill, PageHeader, Segmented } from "@masafa/ui";
 import { X } from "lucide-react";
 import { NameCell } from "../reports/reports-view";
 import { formatMoney, lastDays, orderRef } from "@masafa/utils";
@@ -10,8 +10,8 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import { GoodwillCredit } from "@/components/goodwill-credit";
-import { PaymentRefund } from "@/components/payment-refund";
+import { RefundPanel } from "@/components/refund-panel";
+import { Link } from "@/i18n/navigation";
 import { ExportButton } from "../reports/export-button";
 import { fetchMockJobs, fetchMockOrders, type OrdersQuery } from "./mock-orders";
 
@@ -124,11 +124,16 @@ export function OrdersTable({ initialQuery = "" }: { initialQuery?: string }) {
     {
       id: "actions",
       header: "",
-      cell: ({ row }) => (
-        <Button variant="link" aria-label={`${t("admin.orders.view")} ${jobRef(row.original)}`} onClick={() => setCrediting(row.original)}>
-          {t("admin.orders.view")}
-        </Button>
-      ),
+      cell: ({ row }) =>
+        row.original.kind === "orders" ? (
+          <Link href={`/orders/${row.original.number}`} aria-label={`${t("admin.orders.view")} ${jobRef(row.original)}`} className="text-[13px] font-bold text-link underline underline-offset-4">
+            {t("admin.orders.view")}
+          </Link>
+        ) : (
+          <Button variant="link" aria-label={`${t("admin.orders.view")} ${jobRef(row.original)}`} onClick={() => setCrediting(row.original)}>
+            {t("admin.orders.view")}
+          </Button>
+        ),
     },
   ];
 
@@ -180,24 +185,7 @@ export function OrdersTable({ initialQuery = "" }: { initialQuery?: string }) {
           pageOf: (p, n) => (n ? t("common.pageOf", { page: p, pages: n }) : t("common.page", { page: p })),
         }}
       />
-      {crediting && (
-        <Card className="ms-screen-enter flex flex-col gap-2" role="region" aria-label={`${t("admin.goodwill.title")} ${jobRef(crediting)}`}>
-          <div className="flex items-center justify-between gap-2">
-            <CardTitle>{t(crediting.order?.paymentId ? "admin.refund.panel" : "admin.goodwill.title")} · <span dir="ltr">{jobRef(crediting)}</span></CardTitle>
-            <Button size="sm" variant="ghost" onClick={() => setCrediting(null)}>{t("common.cancel")}</Button>
-          </div>
-          {crediting.order?.paymentId && (
-            <>
-              <h3 className="text-label font-semibold">{t("admin.refund.title")}</h3>
-              <p className="text-caption text-muted">{t("admin.refund.hint")}</p>
-              <PaymentRefund key={`r-${crediting.id}`} paymentId={crediting.order.paymentId} max={crediting.order.totals.total - (crediting.order.refundedAmount ?? 0)} onDone={() => setCrediting(null)} />
-              <h3 className="mt-2 text-label font-semibold">{t("admin.goodwill.title")}</h3>
-            </>
-          )}
-          <p className="text-caption text-muted">{t("admin.goodwill.hint")}</p>
-          <GoodwillCredit key={crediting.key} customerId={crediting.customerId ?? ""} referenceId={crediting.id} onDone={() => setCrediting(null)} />
-        </Card>
-      )}
+      {crediting && <RefundPanel job={{ id: crediting.id, ref: jobRef(crediting), customerId: crediting.customerId ?? "", order: crediting.order }} onClose={() => setCrediting(null)} />}
     </div>
   );
 }

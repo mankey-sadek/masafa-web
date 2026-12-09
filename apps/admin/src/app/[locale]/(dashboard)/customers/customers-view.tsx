@@ -16,7 +16,7 @@ import { customerMocks } from "./mock-customers";
 import { accountMocks, type Account } from "../roles/accounts";
 
 /** حالة حساب الدخول (auth): الحظر يمنع الدخول وينهي كل الجلسات. معرّف العميل هو نفس معرّف الحساب. */
-function AccountStatus({ id }: { id: string }) {
+export function AccountStatus({ id }: { id: string }) {
   const t = useTranslations("admin.customers");
   const c = useTranslations("common");
   const { api, mock } = useApi();
@@ -184,7 +184,7 @@ export function CustomersView({ initialQuery = "" }: { initialQuery?: string }) 
       header: "",
       cell: ({ row }) => (
         <span className="flex gap-3">
-          <Button variant="link" aria-label={`${t("admin.customers.show")} ${name(row.original)}`} onClick={() => setSelected(row.original.id)}>{t("admin.customers.show")}</Button>
+          <Link href={`/customers/${row.original.id}`} aria-label={`${t("admin.customers.show")} ${name(row.original)}`} className="text-[13px] font-bold text-link underline underline-offset-4">{t("admin.customers.show")}</Link>
           <Button variant="link" aria-label={`${t("admin.customers.rowBlock")} ${name(row.original)}`} onClick={() => setSelected(row.original.id)}>{t("admin.customers.rowBlock")}</Button>
         </span>
       ),

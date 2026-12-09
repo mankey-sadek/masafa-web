@@ -8,6 +8,7 @@ import { Bike, Car, CarFront, Image as ImageIcon, Plus, X } from "lucide-react";
 import { useTableLabels } from "@/lib/labels";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { useState } from "react";
 import { driverMocks } from "./mock-drivers";
 
@@ -55,7 +56,7 @@ function DocumentHistory({ id }: { id: string }) {
 }
 
 /** لوحة المراجعة الجانبية (التصميم A05): المستندات بصورة مصغرة وقبول/رفض، سبب الرفض، واعتماد الحساب. */
-function ReviewPanel({ d, onClose }: { d: AdminDriver; onClose: () => void }) {
+export function ReviewPanel({ d, onClose }: { d: AdminDriver; onClose: () => void }) {
   const t = useTranslations("admin.drivers");
   const c = useTranslations("common");
   const { api, mock } = useApi();
@@ -183,11 +184,16 @@ export function DriversView({ initialQuery = "" }: { initialQuery?: string }) {
     {
       id: "act",
       header: "",
-      cell: ({ row }) => (
-        <Button variant="link" aria-label={`${row.original.status === "UNDER_REVIEW" ? t("admin.drivers.reviewDocs") : t("admin.drivers.view")} ${row.original.fullName ?? row.original.phone}`} onClick={() => setSelected(row.original.id)}>
-          {row.original.status === "UNDER_REVIEW" ? t("admin.drivers.reviewDocs") : t("admin.drivers.view")}
-        </Button>
-      ),
+      cell: ({ row }) =>
+        row.original.status === "UNDER_REVIEW" || row.original.status === "PENDING_DOCUMENTS" ? (
+          <Button variant="link" aria-label={`${t("admin.drivers.reviewDocs")} ${row.original.fullName ?? row.original.phone}`} onClick={() => setSelected(row.original.id)}>
+            {t("admin.drivers.reviewDocs")}
+          </Button>
+        ) : (
+          <Link href={`/drivers/${row.original.id}`} aria-label={`${t("admin.drivers.view")} ${row.original.fullName ?? row.original.phone}`} className="text-[13px] font-bold text-link underline underline-offset-4">
+            {t("admin.drivers.view")}
+          </Link>
+        ),
     },
   ];
   const pendingCount = pending.data?.items.length;
