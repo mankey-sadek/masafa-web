@@ -2,72 +2,22 @@
 
 import { ApiError, unwrap, type AdminDriversPage } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
-import { Badge, Button, Card, CardTitle, ErrorState, Input, LoadingState, Select } from "@masafa/ui";
-import { bpsToPercent, formatMoney, parsePounds, percentToBps } from "@masafa/utils";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Badge, Button, Card, CardTitle, ErrorState, Input, PageHeader, Segmented, Select, StatCard } from "@masafa/ui";
+import { PeriodFilter } from "@/components/period-filter";
+import { Link } from "@/i18n/navigation";
+import { adminMocks } from "@/lib/mocks";
+import { ExportButton } from "../reports/export-button";
+import type { Settlement } from "./settlements";
+import type { ServiceKpi } from "@masafa/api";
+import { formatMoney, parsePounds, thisMonth } from "@masafa/utils";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { driverMocks } from "../drivers/mock-drivers";
-import { financeMocks } from "./mock-finance";
+import { DEBT_LIMIT, financeMocks } from "./mock-finance";
 import { Payouts } from "./payouts";
 import { Settlements } from "./settlements";
 
-const MAX_BPS = 5000;
-
-/** نسبة المنصة من رسوم التوصيل (تسري على ما يُسلَّم بعد التغيير). */
-function DeliveryCommission() {
-  const t = useTranslations();
-  const { api, mock } = useApi();
-  const qc = useQueryClient();
-  const [value, setValue] = useState("");
-  const [error, setError] = useState<string>();
-
-  const q = useQuery({
-    queryKey: ["admin", "finance", "delivery-commission", mock],
-    queryFn: async () =>
-      mock ? financeMocks.getCommission() : unwrap(await api.GET("/admin/wallets/settings/delivery-commission")),
-  });
-  const current = q.data?.deliveryCommissionBps;
-  useEffect(() => {
-    if (current != null) setValue(String(bpsToPercent(current)));
-  }, [current]);
-
-  const save = useMutation({
-    mutationFn: async (bps: number) =>
-      mock ? financeMocks.setCommission(bps) : unwrap(await api.PUT("/admin/wallets/settings/delivery-commission", { body: { bps } })),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "finance", "delivery-commission"] }),
-    onError: (e) => setError(e instanceof ApiError && e.status === 403 ? t("admin.finance.forbidden") : t("common.error")),
-  });
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    const pct = Number(value.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace("٫", "."));
-    if (!(pct >= 0 && pct <= bpsToPercent(MAX_BPS))) return setError(t("admin.finance.commissionRange"));
-    setError(undefined);
-    save.mutate(percentToBps(pct));
-  };
-
-  return (
-    <Card className="flex flex-col gap-3">
-      <CardTitle>{t("admin.finance.deliveryCommission")}</CardTitle>
-      <p className="text-label text-muted">{t("admin.finance.deliveryCommissionHint")}</p>
-      {q.isPending ? (
-        <LoadingState label={t("common.loading")} />
-      ) : q.isError ? (
-        <ErrorState title={t("common.error")} retryLabel={t("common.retry")} onRetry={() => q.refetch()} error={q.error} />
-      ) : (
-        <form className="flex flex-wrap items-end gap-3" onSubmit={submit} aria-label={t("admin.finance.deliveryCommission")}>
-          <div className="w-40">
-            <Input label={`${t("admin.finance.percent")} (${t("common.percent")})`} inputMode="decimal" dir="ltr" value={value} onChange={(e) => setValue(e.target.value)} />
-          </div>
-          <Button type="submit" disabled={save.isPending}>{t("common.save")}</Button>
-          {error && <span role="alert" className="text-label text-danger">{error}</span>}
-          {save.isSuccess && !error && <span role="status" className="text-label text-success">{t("common.saved")}</span>}
-        </form>
-      )}
-    </Card>
-  );
-}
 
 type Position = { earnings: number; cashDebt: number; net: number; limit: number; exceeded: boolean };
 
@@ -149,15 +99,86 @@ function CashRemittance() {
   );
 }
 
+type Tab = "stores" | "drivers" | "refunds" | "cash";
+interface Dash { orders: ServiceKpi; rides: ServiceKpi; parcels: ServiceKpi }
+const SERVICES = ["orders", "rides", "parcels"] as const;
+
+/** مجموع أول 100 صف من تسويات الفترة (يكفي للمؤشرات). */
+function useSettlementTotals(ownerType: "DRIVER" | "STORE", range: { from: string; to: string }) {
+  const { api, mock } = useApi();
+  return useQuery({
+    queryKey: ["admin", "settlements", ownerType, range, "totals", mock],
+    queryFn: async (): Promise<Settlement[]> =>
+      mock
+        ? (await financeMocks.settlements(ownerType)).items
+        : (unwrap(await api.GET("/admin/settlements", { params: { query: { ownerType, ...range, limit: 100 } } })) as unknown as { items: Settlement[] }).items,
+  });
+}
+
+/** التصميم A10: الفترة والتصدير، 4 مؤشرات، وتبويبات تسويات التجار / سحوبات المناديب / الاستردادات / نقدية المناديب. */
 export function FinanceView() {
   const t = useTranslations();
+  const locale = useLocale() as "ar" | "en";
+  const { api, mock } = useApi();
+  const [range, setRange] = useState(() => thisMonth());
+  const [tab, setTab] = useState<Tab>("stores");
+  const nf = new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-EG");
+  const dash = useQuery({
+    queryKey: ["admin", "dashboard", range, mock],
+    queryFn: async (): Promise<Dash> => (mock ? adminMocks.dashboard(range.from, range.to) : (unwrap(await api.GET("/admin/dashboard", { params: { query: range } })) as Dash)),
+  });
+  const stores = useSettlementTotals("STORE", range);
+  const drivers = useSettlementTotals("DRIVER", range);
+  const sum = (k: keyof ServiceKpi) => (dash.data ? SERVICES.reduce((a, s) => a + (Number(dash.data![s][k]) || 0), 0) : null);
+  const money = (v: number | null | undefined) => (v == null ? "…" : formatMoney(v, locale));
+  const storeDue = stores.data?.reduce((a, s) => a + s.balanceNow, 0);
+  const cash = drivers.data?.reduce((a, s) => a + (s.cashDebtNow ?? 0), 0);
+  const over = drivers.data?.filter((s) => (s.cashDebtNow ?? 0) > DEBT_LIMIT).length;
+
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-h1 font-bold">{t("admin.nav.finance")}</h1>
-      <DeliveryCommission />
-      <CashRemittance />
-      <Payouts />
-      <Settlements />
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title={t("admin.nav.finance")}
+        actions={
+          <>
+            <PeriodFilter value={range} onChange={setRange} />
+            <ExportButton report="SETTLEMENTS" range={range} />
+          </>
+        }
+      />
+      <div className="ms-stagger grid grid-cols-2 gap-4 xl:grid-cols-4">
+        <StatCard label={t("admin.finance.kpiPayments")} value={money(sum("gmv"))} hint={t("admin.finance.kpiPaymentsHint")} />
+        <StatCard label={t("admin.finance.kpiCommission")} value={money(sum("platformRevenue") || sum("commission"))} />
+        <StatCard label={t("admin.finance.kpiStoresDue")} value={money(storeDue)} hint={t("admin.finance.kpiStoresDueHint")} />
+        <StatCard label={t("admin.finance.kpiCash")} value={money(cash)} hint={over != null ? t("admin.finance.kpiCashHint", { n: nf.format(over) }) : undefined} />
+      </div>
+      <Segmented
+        className="w-fit"
+        label={t("admin.finance.tabs")}
+        value={tab}
+        onChange={setTab}
+        options={(["stores", "drivers", "refunds", "cash"] as const).map((v) => ({ value: v, label: t(`admin.finance.tab.${v}`) }))}
+      />
+      {tab === "stores" && (
+        <>
+          <Payouts ownerType="STORE" />
+          <Settlements ownerType="STORE" range={range} />
+        </>
+      )}
+      {tab === "drivers" && <Payouts ownerType="DRIVER" />}
+      {tab === "refunds" && (
+        <Card className="flex flex-col items-start gap-2">
+          <CardTitle>{t("admin.finance.tab.refunds")}</CardTitle>
+          <p className="text-label text-muted">{t("admin.finance.refundsHint")}</p>
+          <Link href="/orders" className="text-[13px] font-bold text-link hover:underline">{t("admin.finance.goOrders")}</Link>
+        </Card>
+      )}
+      {tab === "cash" && (
+        <>
+          <CashRemittance />
+          <Settlements ownerType="DRIVER" range={range} />
+        </>
+      )}
     </div>
   );
 }

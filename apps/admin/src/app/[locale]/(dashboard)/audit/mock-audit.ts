@@ -16,6 +16,7 @@ export async function fetchMockAudit(q: AuditQuery) {
   await new Promise((r) => setTimeout(r, 120));
   const items = rows.filter(
     (r) =>
+      (!(q as { actorId?: string }).actorId || r.actorId === (q as { actorId?: string }).actorId) &&
       (!q.target || r.path.toLowerCase().includes(q.target.toLowerCase())) &&
       (!q.service || r.service === q.service) &&
       (!q.method || r.action.startsWith(`${q.method} `)) &&

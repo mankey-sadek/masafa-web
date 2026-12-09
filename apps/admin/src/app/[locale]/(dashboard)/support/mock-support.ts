@@ -5,7 +5,7 @@ const iso = (minAgo: number) => new Date(now - minAgo * 60_000).toISOString();
 let tickets: TicketDetail[] = [
   {
     id: "00000000-0000-4000-8000-0000000000t1", number: 1042, accountId: "00000000-0000-4000-8000-0000000000c1", app: "CUSTOMER", category: "ORDER",
-    subject: "الطلب وصل ناقص صنف", jobType: "order", jobId: "00000000-0000-4000-8000-0000000000o1", status: "OPEN", assignedTo: null,
+    subject: "الطلب وصل ناقص صنف", jobType: "order", jobId: "00000000-0000-4000-8000-0000000000o1", status: "OPEN", assignedTo: null, priority: "HIGH", orderNumber: 20431, orderId: "00000000-0000-4000-8000-0000000000o1",
     lastMessageAt: iso(5), createdAt: iso(12), resolvedAt: null,
     messages: [
       { id: 1, authorRole: "USER", authorId: "00000000-0000-4000-8000-0000000000c1", body: "طلبت ٢ شاورما ووصل واحد بس.", createdAt: iso(12) },
@@ -14,7 +14,7 @@ let tickets: TicketDetail[] = [
   },
   {
     id: "00000000-0000-4000-8000-0000000000t2", number: 1041, accountId: "00000000-0000-4000-8000-0000000000d2", app: "DRIVER", category: "PAYMENT",
-    subject: "السحب متأخر", jobType: null, jobId: null, status: "PENDING_USER", assignedTo: "mock-admin",
+    subject: "السحب متأخر", jobType: null, jobId: null, status: "PENDING_USER", assignedTo: "mock-admin", priority: "NORMAL",
     lastMessageAt: iso(60), createdAt: iso(180), resolvedAt: null,
     messages: [
       { id: 3, authorRole: "USER", authorId: "00000000-0000-4000-8000-0000000000d2", body: "طلبت سحب من يومين.", createdAt: iso(180) },
@@ -48,6 +48,10 @@ export const supportMocks = {
   async setStatus(id: string, status: "OPEN" | "RESOLVED" | "CLOSED") {
     await wait();
     tickets = tickets.map((t) => (t.id === id ? { ...t, status, resolvedAt: status === "OPEN" ? null : new Date().toISOString() } : t));
+  },
+  async setPriority(id: string, priority: "LOW" | "NORMAL" | "HIGH") {
+    await wait();
+    tickets = tickets.map((t) => (t.id === id ? { ...t, priority } : t));
   },
   async assign(id: string, selfId: string) {
     await wait();
