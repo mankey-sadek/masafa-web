@@ -1,6 +1,7 @@
 import { Card, EmptyState, PageHeader } from "@masafa/ui";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { getCurrentStore } from "@/lib/session";
+import { DraftRedirect } from "./draft-redirect";
 import { OrdersBoard } from "./orders-board";
 
 export default async function OrdersPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ q?: string }> }) {
@@ -13,7 +14,7 @@ export default async function OrdersPage({ params, searchParams }: { params: Pro
   return (
     <div className="flex flex-col gap-6">
       {storeId ? (
-        <OrdersBoard key={q ?? ""} storeId={storeId} q={q} />
+        <><DraftRedirect storeId={storeId} /><OrdersBoard key={q ?? ""} storeId={storeId} q={q} /></>
       ) : (
         <Card>
           <PageHeader title={t("merchant.nav.orders")} />

@@ -2,7 +2,9 @@
 
 import { ApiError, unwrap } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
-import { Badge, Button, Card, CardTitle, EmptyState, ErrorState, Input, LoadingState } from "@masafa/ui";
+import { Badge, Button, Card, CardTitle, DataTable, Input, PageHeader } from "@masafa/ui";
+import type { ColumnDef } from "@tanstack/react-table";
+import { Check, Plus, X } from "lucide-react";
 import { normalizeEgyptPhone } from "@masafa/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -21,12 +23,21 @@ const staffMocks = {
   async remove(id: string) { await wait(); mockStaff = mockStaff.filter((m) => m.id !== id); },
 };
 
+const PERMS: { key: string; owner: boolean; staff: boolean }[] = [
+  { key: "orders", owner: true, staff: true },
+  { key: "menu", owner: true, staff: true },
+  { key: "reports", owner: true, staff: false },
+  { key: "staff", owner: true, staff: false },
+];
+
+/** الموظفون (التصميم M06): جدول (الهاتف، الدور، الحالة، آخر دخول، إجراءات) وجدول صلاحيات الأدوار، و«إضافة موظف». */
 export function StaffView({ storeId, selfId }: { storeId: string; selfId: string }) {
   const t = useTranslations("merchant.staff");
   const c = useTranslations("common");
   const locale = useLocale();
   const { api, mock } = useApi();
   const qc = useQueryClient();
+  const [adding, setAdding] = useState(false);
   const [phone, setPhone] = useState("");
   const [error, setError] = useState<string>();
   const key = ["merchant", "staff", storeId, mock];
@@ -39,6 +50,7 @@ export function StaffView({ storeId, selfId }: { storeId: string; selfId: string
     mutationFn: async (p: string) => (mock ? staffMocks.add(p) : unwrap(await api.POST("/merchant/staff/{storeId}", { params: { path: { storeId } }, body: { phone: p } }))),
     onSuccess: () => {
       setPhone("");
+      setAdding(false);
       void qc.invalidateQueries({ queryKey: key });
     },
     onError: (e) => setError(e instanceof ApiError && e.status === 403 ? t("ownerOnly") : c("error")),
@@ -57,43 +69,71 @@ export function StaffView({ storeId, selfId }: { storeId: string; selfId: string
     add.mutate(p);
   };
   const fmt = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-EG", { dateStyle: "medium", timeStyle: "short" });
+  const columns: ColumnDef<Member>[] = [
+    { accessorKey: "phone", header: t("phoneCol"), cell: ({ row }) => <span dir="ltr" className="font-semibold tabular-nums">{row.original.phone}</span> },
+    { id: "role", header: t("role"), cell: ({ row }) => <Badge tone={row.original.role === "MERCHANT_OWNER" ? "dark" : "neutral"}>{t(`roles.${row.original.role}`)}</Badge> },
+    { id: "status", header: t("status"), cell: ({ row }) => (row.original.isActive ? <Badge tone="success">{t("active")}</Badge> : <Badge tone="danger">{t("blocked")}</Badge>) },
+    { id: "last", header: t("lastLoginCol"), cell: ({ row }) => <span className="text-muted">{row.original.lastLoginAt ? fmt.format(new Date(row.original.lastLoginAt)) : t("neverLoggedIn")}</span> },
+    {
+      id: "actions",
+      header: t("actions"),
+      cell: ({ row }) =>
+        row.original.role === "MERCHANT_STAFF" && row.original.id !== selfId ? (
+          <Button size="sm" variant="link" disabled={remove.isPending} aria-label={`${t("remove")} ${row.original.phone}`} onClick={() => remove.mutate(row.original.id)}>{t("remove")}</Button>
+        ) : null,
+    },
+  ];
+  const mark = (on: boolean) => (on ? <Check className="mx-auto size-4 text-[var(--ms-mint-700)]" aria-label={t("yes")} /> : <X className="mx-auto size-4 text-muted" aria-label={t("no")} />);
 
   return (
-    <Card className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <CardTitle>{t("title")}</CardTitle>
-        <p className="text-label text-muted">{t("hint")}</p>
-      </div>
-      <form className="flex flex-wrap items-end gap-3" onSubmit={submit} aria-label={t("add")}>
-        <Input label={t("phone")} inputMode="tel" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} />
-        <Button type="submit" disabled={add.isPending}>{t("add")}</Button>
-      </form>
-      {error && <p role="alert" className="text-label text-danger">{error}</p>}
-      {list.isPending ? (
-        <LoadingState label={c("loading")} />
-      ) : list.isError ? (
-        <ErrorState title={c("error")} retryLabel={c("retry")} onRetry={() => list.refetch()} error={list.error} />
-      ) : list.data.length === 0 ? (
-        <EmptyState title={c("empty")} />
-      ) : (
-        <ul className="flex flex-col" aria-label={t("title")}>
-          {list.data.map((m) => (
-            <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-border py-3 last:border-0">
-              <div className="flex flex-col">
-                <span dir="ltr" className="text-start font-semibold">{m.phone}</span>
-                <span className="text-caption text-muted">{m.lastLoginAt ? t("lastLogin", { time: fmt.format(new Date(m.lastLoginAt)) }) : t("neverLoggedIn")}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Badge tone={m.role === "MERCHANT_OWNER" ? "brand" : "neutral"}>{t(`roles.${m.role}`)}</Badge>
-                {!m.isActive && <Badge tone="danger">{t("blocked")}</Badge>}
-                {m.role === "MERCHANT_STAFF" && m.id !== selfId && (
-                  <Button size="sm" variant="ghost" disabled={remove.isPending} aria-label={`${t("remove")} ${m.phone}`} onClick={() => remove.mutate(m.id)}>{t("remove")}</Button>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title={t("title")}
+        subtitle={t("hint")}
+        actions={<Button onClick={() => setAdding((v) => !v)} aria-expanded={adding}><Plus className="size-[18px]" aria-hidden />{t("add")}</Button>}
+      />
+      {adding && (
+        <Card>
+          <form className="flex flex-wrap items-end gap-3" onSubmit={submit} aria-label={t("add")}>
+            <div className="min-w-64"><Input label={t("phone")} inputMode="tel" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} autoFocus /></div>
+            <Button type="submit" disabled={add.isPending}>{t("addConfirm")}</Button>
+            <Button type="button" variant="ghost" onClick={() => setAdding(false)}>{c("cancel")}</Button>
+          </form>
+        </Card>
       )}
-    </Card>
+      {error && <p role="alert" className="text-label text-danger">{error}</p>}
+      <DataTable
+        columns={columns}
+        data={list.data ?? []}
+        getRowId={(r) => r.id}
+        isLoading={list.isPending}
+        error={list.isError && list.error}
+        onRetry={() => list.refetch()}
+        labels={{ loading: c("loading"), empty: c("empty"), error: c("error"), retry: c("retry"), next: c("next"), previous: c("previous"), page: (n: number) => String(n) } as never}
+      />
+      <Card className="flex flex-col gap-3">
+        <CardTitle>{t("matrix")}</CardTitle>
+        <div className="ms-glass-flat overflow-x-auto rounded-[18px] px-1.5 py-1">
+          <table className="w-full text-[14px]">
+            <thead>
+              <tr className="text-[12px] text-muted">
+                <th className="px-3.5 py-2.5 text-start font-medium">{t("permission")}</th>
+                <th className="px-3.5 py-2.5 font-medium">{t("roles.MERCHANT_OWNER")}</th>
+                <th className="px-3.5 py-2.5 font-medium">{t("roles.MERCHANT_STAFF")}</th>
+              </tr>
+            </thead>
+            <tbody className="ms-zebra">
+              {PERMS.map((p) => (
+                <tr key={p.key} className="border-t border-black/5">
+                  <td className="px-3.5 py-[11px]">{t(`perm.${p.key}`)}</td>
+                  <td className="px-3.5 py-[11px]">{mark(p.owner)}</td>
+                  <td className="px-3.5 py-[11px]">{mark(p.staff)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </div>
   );
 }

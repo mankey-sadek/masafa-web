@@ -25,8 +25,9 @@ test("merchant sees the store statement", async ({ page }) => {
 test("merchant staff: add and remove a staff member", async ({ page }) => {
   await page.goto("/staff");
   await expect(page.getByText("+201011110000")).toBeVisible();
-  await page.getByLabel("رقم موبايل الموظف").fill("01022220000");
   await page.getByRole("button", { name: "إضافة موظف" }).click();
+  await page.getByLabel("رقم موبايل الموظف").fill("01022220000");
+  await page.getByRole("button", { name: "إضافة", exact: true }).click();
   await expect(page.getByText("+201022220000")).toBeVisible();
   await page.getByRole("button", { name: "إزالة +201011110000" }).click();
   await expect(page.getByText("+201011110000")).toHaveCount(0);
@@ -64,9 +65,11 @@ test("merchant store: pause and save hours", async ({ page }) => {
   await expect(page.getByRole("main").getByText("مشويات أبو علي")).toBeVisible();
   await page.getByRole("button", { name: "إيقاف المتجر مؤقتًا" }).click();
   await expect(page.getByText("متوقف مؤقتًا")).toBeVisible();
-  await page.getByRole("button", { name: "حذف السبت" }).click();
-  await page.getByRole("button", { name: "حفظ" }).last().click();
+  await expect(page.getByLabel("يفتح الجمعة")).toHaveValue("10:00");
+  await page.getByRole("switch", { name: "السبت" }).click();
+  await page.getByRole("button", { name: "حفظ التغييرات" }).click();
   await expect(page.getByText("تم الحفظ")).toBeVisible();
+  await expect(page.getByRole("switch", { name: "السبت" })).toHaveAttribute("aria-checked", "false");
 });
 
 test("merchant menu: rename, hide and delete a category", async ({ page }) => {
@@ -148,14 +151,14 @@ test("merchant menu: sale price, unit and category image", async ({ page }) => {
 
 test("merchant store: delivery promise", async ({ page }) => {
   await page.goto("/store");
-  const form = page.getByRole("form", { name: "إعدادات الطلبات" });
+  const form = page.getByRole("region", { name: "التوصيل" });
   await expect(form.getByLabel(/متوسط وقت التحضير/)).toHaveValue("20");
   await form.getByLabel(/وعد التوصيل/).fill("200");
-  await form.getByRole("button", { name: "حفظ" }).click();
-  await expect(form.getByRole("alert")).toHaveText("وعد التوصيل من ٥ إلى ١٨٠ دقيقة");
+  await page.getByRole("button", { name: "حفظ التغييرات" }).click();
+  await expect(form.getByText("وعد التوصيل من ٥ إلى ١٨٠ دقيقة")).toBeVisible();
   await form.getByLabel(/وعد التوصيل/).fill("25");
-  await form.getByRole("button", { name: "حفظ" }).click();
-  await expect(form.getByText("تم الحفظ")).toBeVisible();
+  await page.getByRole("button", { name: "حفظ التغييرات" }).click();
+  await expect(page.getByText("تم الحفظ")).toBeVisible();
 });
 
 test("merchant orders: reject asks for a reason; header search filters by number", async ({ page }) => {

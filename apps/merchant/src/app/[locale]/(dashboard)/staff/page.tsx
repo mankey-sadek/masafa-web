@@ -10,11 +10,10 @@ export default async function StaffPage({ params }: { params: Promise<{ locale: 
   const { user, storeId } = await getCurrentStore();
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-h1 font-bold">{t("merchant.nav.staff")}</h1>
       {!storeId || !user ? (
-        <Card><EmptyState title={t("merchant.orders.noStore")} /></Card>
+        <><h1 className="text-h1 font-bold">{t("merchant.nav.staff")}</h1><Card><EmptyState title={t("merchant.orders.noStore")} /></Card></>
       ) : user.role !== "MERCHANT_OWNER" ? (
-        <Card><EmptyState title={t("merchant.staff.ownerOnly")} /></Card>
+        <><h1 className="text-h1 font-bold">{t("merchant.nav.staff")}</h1><Card><EmptyState title={t("merchant.staff.ownerOnly")} /></Card></>
       ) : (
         <StaffView storeId={storeId} selfId={user.id} />
       )}

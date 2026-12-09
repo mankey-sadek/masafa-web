@@ -3,3 +3,4 @@
 
 /* تجعل Tailwind يقرأ كلاسات المكونات المشتركة */
 @source "../../../../packages/ui/src";
+@source "../../../../packages/api/src/react";
