@@ -11,7 +11,7 @@ const all: OrderView[] = Array.from({ length: 87 }, (_, i) => {
     status: statuses[i % statuses.length]!,
     storeId: `store-${(i % 4) + 1}`,
     customerId: `customer-${i + 1}`,
-    driverId: null,
+    driverId: i % 7 >= 3 && i % 7 <= 5 ? "driver-1" : null,
     totals: { subtotal, deliveryFee: 1500, serviceFee: 0, discount: 0, total: subtotal + 1500 },
     paymentMethod: (["CASH", "CARD", "WALLET"] as const)[i % 3]!,
     paymentId: i % 3 === 0 ? null : `pay-${i + 1}`,

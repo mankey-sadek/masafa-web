@@ -2,13 +2,15 @@
 
 import { ApiError, unwrap, type AdminDriver, type AdminDriverDetail, type AdminDriversPage, type DriverStatus } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
-import { Badge, type BadgeProps, Button, Card, EmptyState, ErrorState, Input, LoadingState, Select } from "@masafa/ui";
+import { Badge, type BadgeProps, Button, Card, DataTable, ErrorState, FilterPill, Input, LoadingState, PageHeader } from "@masafa/ui";
+import type { ColumnDef } from "@tanstack/react-table";
+import { Bike, Car, CarFront, Image as ImageIcon, Plus, X } from "lucide-react";
+import { useTableLabels } from "@/lib/labels";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { driverMocks } from "./mock-drivers";
 
-const STATUSES: DriverStatus[] = ["UNDER_REVIEW", "PENDING_DOCUMENTS", "APPROVED", "REJECTED", "SUSPENDED"];
 const tone: Record<DriverStatus, NonNullable<BadgeProps["tone"]>> = {
   PENDING_DOCUMENTS: "neutral",
   UNDER_REVIEW: "info",
@@ -52,13 +54,12 @@ function DocumentHistory({ id }: { id: string }) {
   );
 }
 
-function DriverCard({ d }: { d: AdminDriver }) {
+/** لوحة المراجعة الجانبية (التصميم A05): المستندات بصورة مصغرة وقبول/رفض، سبب الرفض، واعتماد الحساب. */
+function ReviewPanel({ d, onClose }: { d: AdminDriver; onClose: () => void }) {
   const t = useTranslations("admin.drivers");
   const c = useTranslations("common");
-  const v = useTranslations("vehicle");
   const { api, mock } = useApi();
   const qc = useQueryClient();
-  const [open, setOpen] = useState(d.status === "UNDER_REVIEW");
   const [history, setHistory] = useState(false);
   const [docDecisions, setDocDecisions] = useState<Record<string, "APPROVED" | "REJECTED">>({});
   const [reason, setReason] = useState("");
@@ -75,125 +76,146 @@ function DriverCard({ d }: { d: AdminDriver }) {
         }),
       );
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "drivers"] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["admin", "drivers"] });
+      onClose();
+    },
     onError: (e) => setError(e instanceof ApiError && e.status === 409 ? t("notReady") : e instanceof ApiError && e.code === "REASON_REQUIRED" ? t("reasonRequired") : c("error")),
   });
-
   const decide = (decision: Decision) => {
     if (decision !== "APPROVE" && !reason.trim()) return setError(t("reasonRequired"));
     setError(undefined);
     review.mutate(decision);
   };
 
-  const vehicle = d.vehicle;
   return (
-    <Card className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-col">
-          <span className="font-semibold">{d.fullName ?? "—"}</span>
-          <span className="text-label text-muted" dir="ltr">{d.phone}</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <Badge tone={tone[d.status]}>{t(`status.${d.status}`)}</Badge>
-          <Button size="sm" variant="ghost" aria-expanded={open} onClick={() => setOpen((o) => !o)}>{t("review")}</Button>
-        </div>
+    <Card className="flex flex-col gap-3 self-start" role="region" aria-label={`${t("reviewOf")} ${d.fullName ?? d.phone}`}>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-[16px] font-bold">{t("reviewOf")} {d.fullName ?? <span dir="ltr">{d.phone}</span>}</h2>
+        <Button variant="ghost" size="sm" aria-label={c("cancel")} onClick={onClose}><X className="size-4" aria-hidden /></Button>
       </div>
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-label text-muted">
-        {vehicle?.type && <span>{t("vehicle")}: {v(vehicle.type as "ECONOMY_CAR")} {[vehicle.make, vehicle.model].filter(Boolean).join(" ")}</span>}
-        {vehicle?.plateNumber && <span>{t("plate")}: {vehicle.plateNumber}</span>}
-        {d.rating > 0 && <span>{t("rating")}: {d.rating.toFixed(1)}</span>}
-        {d.missingDocuments.length > 0 && (
-          <span className="text-danger">{t("missing")}: {d.missingDocuments.map((m) => t(`docType.${m}`)).join("، ")}</span>
-        )}
-      </div>
+      {d.missingDocuments.length > 0 && <p className="text-label text-danger">{t("missing")}: {d.missingDocuments.map((m) => t(`docType.${m}`)).join("، ")}</p>}
       {d.rejectionReason && <p className="text-label text-danger">{t("rejectionReason")}: {d.rejectionReason}</p>}
-
-      {open && (
-        <div className="flex flex-col gap-4 border-t border-border pt-3">
-          {d.documents.length > 0 && (
-            <ul className="grid grid-cols-1 gap-2 md:grid-cols-2" aria-label={t("documents")}>
-              {d.documents.map((doc) => {
-                const decided = docDecisions[doc.id];
-                return (
-                  <li key={doc.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border p-2">
-                    <div className="flex flex-col gap-1">
-                      <span className="text-body font-medium">{t(`docType.${doc.type}`)}</span>
-                      <Badge tone={docTone[decided ?? doc.status]}>{t(`docStatus.${decided ?? doc.status}`)}</Badge>
-                    </div>
-                    <div className="flex gap-1">
-                      {doc.url && (
-                        <a className="inline-flex min-h-9 items-center px-2 text-label text-link" href={doc.url} target="_blank" rel="noreferrer">{t("view")}</a>
-                      )}
-                      <Button size="sm" variant={decided === "APPROVED" ? "primary" : "outline"} onClick={() => setDocDecisions((s) => ({ ...s, [doc.id]: "APPROVED" }))}>{t("acceptDoc")}</Button>
-                      <Button size="sm" variant={decided === "REJECTED" ? "danger" : "outline"} onClick={() => setDocDecisions((s) => ({ ...s, [doc.id]: "REJECTED" }))}>{t("rejectDoc")}</Button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          {d.documents.some((doc) => !doc.url) && <p className="text-caption text-tertiary">{t("noPreview")}</p>}
-          <div>
-            <Button size="sm" variant="ghost" aria-expanded={history} onClick={() => setHistory((h) => !h)}>{t("history")}</Button>
-            {history && <DocumentHistory id={d.id} />}
-          </div>
-          <Input label={t("reason")} value={reason} onChange={(e) => setReason(e.target.value)} />
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="brand" disabled={review.isPending || d.status === "APPROVED"} onClick={() => decide("APPROVE")}>{t("approve")}</Button>
-            <Button variant="outline" disabled={review.isPending} onClick={() => decide("REJECT")}>{t("reject")}</Button>
-            <Button variant="danger" disabled={review.isPending || d.status === "SUSPENDED"} onClick={() => decide("SUSPEND")}>{t("suspend")}</Button>
-            {error && <span role="alert" className="text-label text-danger">{error}</span>}
-            {review.isSuccess && <span role="status" className="text-label text-success">{c("saved")}</span>}
-          </div>
-        </div>
-      )}
+      <ul className="flex flex-col gap-2.5" aria-label={t("documents")}>
+        {d.documents.map((doc) => {
+          const state = docDecisions[doc.id] ?? doc.status;
+          return (
+            <li key={doc.id} className="flex items-center gap-2.5">
+              {doc.url ? (
+                <a href={doc.url} target="_blank" rel="noreferrer" className="h-11 w-16 flex-none overflow-hidden rounded-[6px] bg-[#D1FAE5]" aria-label={`${t("view")} ${t(`docType.${doc.type}`)}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={doc.url} alt="" className="size-full object-cover" />
+                </a>
+              ) : (
+                <span className="flex h-11 w-16 flex-none items-center justify-center rounded-[6px] bg-[#D1FAE5] text-[#065F46]"><ImageIcon className="size-4" aria-hidden /></span>
+              )}
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="text-[14px]">{t(`docType.${doc.type}`)}</span>
+                {state !== "PENDING" && <span className={`text-caption ${state === "APPROVED" ? "text-success" : "text-danger"}`}>{t(`docStatus.${state}`)}</span>}
+              </span>
+              <span className="flex gap-1.5">
+                <Button size="sm" variant={state === "APPROVED" ? "success" : "outline"} aria-pressed={state === "APPROVED"} aria-label={`${t("acceptDoc")} ${t(`docType.${doc.type}`)}`} onClick={() => setDocDecisions((x) => ({ ...x, [doc.id]: "APPROVED" }))}>{t("acceptDoc")}</Button>
+                <Button size="sm" variant={state === "REJECTED" ? "danger" : "outline"} aria-pressed={state === "REJECTED"} aria-label={`${t("rejectDoc")} ${t(`docType.${doc.type}`)}`} onClick={() => setDocDecisions((x) => ({ ...x, [doc.id]: "REJECTED" }))}>{t("rejectDoc")}</Button>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <Input label={t("reasonVisible")} value={reason} onChange={(e) => setReason(e.target.value)} />
+      <Button className="w-full" disabled={review.isPending || d.status === "APPROVED"} onClick={() => decide("APPROVE")}>{t("approve")}</Button>
+      <div className="flex flex-wrap items-center gap-4">
+        <Button variant="link" className="!text-danger" disabled={review.isPending} onClick={() => decide("REJECT")}>{t("reject")}</Button>
+        <Button variant="link" className="!text-danger" disabled={review.isPending || d.status === "SUSPENDED"} onClick={() => decide("SUSPEND")}>{t("suspend")}</Button>
+        <Button variant="link" aria-expanded={history} onClick={() => setHistory((h) => !h)}>{t("history")}</Button>
+      </div>
+      {error && <span role="alert" className="text-label text-danger">{error}</span>}
+      {history && <DocumentHistory id={d.id} />}
     </Card>
   );
 }
 
-export function DriversView() {
+const TABS: (DriverStatus | "")[] = ["", "UNDER_REVIEW", "APPROVED", "SUSPENDED"];
+const VEHICLE_ICON = { MOTORCYCLE: Bike, ECONOMY_CAR: Car, PREMIUM_CAR: CarFront } as const;
+const maskPhone = (p: string) => {
+  const local = p.replace(/^\+20/, "0");
+  return local.length > 6 ? `${local.slice(0, 3)}${"•".repeat(local.length - 5)}${local.slice(-2)}` : local;
+};
+
+/** التصميم A05: تبويبات الحالة، جدول المناديب، ولوحة مراجعة جانبية. */
+export function DriversView({ initialQuery = "" }: { initialQuery?: string }) {
   const t = useTranslations();
+  const locale = useLocale();
+  const labels = useTableLabels();
   const { api, mock } = useApi();
-  const [status, setStatus] = useState<DriverStatus | "">("UNDER_REVIEW");
+  const [status, setStatus] = useState<DriverStatus | "">("");
+  const [selected, setSelected] = useState<string>();
+  const [howTo, setHowTo] = useState(false);
   const [stack, setStack] = useState<(string | undefined)[]>([undefined]);
   const cursor = stack[stack.length - 1];
+  const term = initialQuery.trim().toLowerCase();
 
-  const q = useQuery({
-    queryKey: ["admin", "drivers", status, cursor, mock],
-    queryFn: async (): Promise<AdminDriversPage> =>
-      mock
-        ? driverMocks.list(status || undefined)
-        : (unwrap(await api.GET("/admin/drivers", { params: { query: { status: status || undefined, cursor, limit: 20 } } })) as unknown as AdminDriversPage),
-  });
+  const fetchList = async (st: DriverStatus | "", cur?: string): Promise<AdminDriversPage> =>
+    mock
+      ? driverMocks.list(st || undefined)
+      : (unwrap(await api.GET("/admin/drivers", { params: { query: { status: st || undefined, cursor: cur, limit: 20 } } })) as unknown as AdminDriversPage);
+  const q = useQuery({ queryKey: ["admin", "drivers", status, cursor, mock], queryFn: () => fetchList(status, cursor) });
+  const pending = useQuery({ queryKey: ["admin", "drivers", "UNDER_REVIEW", "count", mock], queryFn: () => fetchList("UNDER_REVIEW") });
   const next = q.data?.nextCursor ?? q.data?.page?.nextCursor;
+  const items = (q.data?.items ?? []).filter((d) => !term || [d.fullName, d.phone].some((v) => v?.toLowerCase().includes(term)));
+  const current = items.find((d) => d.id === selected);
+  const nf = new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-EG", { maximumFractionDigits: 1 });
+  const v = useTranslations("vehicle");
+
+  const columns: ColumnDef<AdminDriver>[] = [
+    { id: "name", header: t("admin.drivers.driver"), cell: ({ row }) => <span className="font-semibold">{row.original.fullName ?? "—"}</span> },
+    { id: "phone", header: t("admin.drivers.phone"), cell: ({ row }) => <span dir="ltr" className="tabular-nums" title={row.original.phone}>{maskPhone(row.original.phone)}</span> },
+    {
+      id: "vehicle",
+      header: t("admin.drivers.vehicle"),
+      cell: ({ row }) => {
+        const type = row.original.vehicle?.type as keyof typeof VEHICLE_ICON | undefined;
+        const Icon = type ? VEHICLE_ICON[type] : null;
+        return Icon ? <span title={v(type!)} aria-label={v(type!)} role="img"><Icon className="size-5" strokeWidth={1.8} aria-hidden /></span> : <span className="text-muted">—</span>;
+      },
+    },
+    { id: "rating", header: t("admin.drivers.rating"), cell: ({ row }) => (row.original.rating > 0 ? <span className="tabular-nums">{nf.format(row.original.rating)} ★</span> : <span className="text-muted">—</span>) },
+    { id: "status", header: t("admin.drivers.statusCol"), cell: ({ row }) => <Badge tone={tone[row.original.status]}>{t(`admin.drivers.status.${row.original.status}`)}</Badge> },
+    {
+      id: "act",
+      header: "",
+      cell: ({ row }) => (
+        <Button variant="link" aria-label={`${row.original.status === "UNDER_REVIEW" ? t("admin.drivers.reviewDocs") : t("admin.drivers.view")} ${row.original.fullName ?? row.original.phone}`} onClick={() => setSelected(row.original.id)}>
+          {row.original.status === "UNDER_REVIEW" ? t("admin.drivers.reviewDocs") : t("admin.drivers.view")}
+        </Button>
+      ),
+    },
+  ];
+  const pendingCount = pending.data?.items.length;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-h1 font-bold">{t("admin.nav.drivers")}</h1>
-        <div className="w-64">
-          <Select label={t("admin.drivers.filter")} value={status} onChange={(e) => { setStatus(e.target.value as DriverStatus | ""); setStack([undefined]); }}>
-            <option value="">{t("common.all")}</option>
-            {STATUSES.map((s) => <option key={s} value={s}>{t(`admin.drivers.status.${s}`)}</option>)}
-          </Select>
-        </div>
+    <div className="flex flex-col gap-5">
+      <PageHeader title={t("admin.nav.drivers")} actions={<Button aria-expanded={howTo} onClick={() => setHowTo((x) => !x)}><Plus className="size-[18px]" aria-hidden />{t("admin.drivers.add")}</Button>} />
+      {howTo && <Card role="note" className="text-label">{t("admin.drivers.addHint")}</Card>}
+      <div role="group" aria-label={t("admin.drivers.filter")} className="flex flex-wrap gap-1.5">
+        {TABS.map((st) => (
+          <FilterPill key={st || "all"} selected={status === st} onClick={() => { setStatus(st); setStack([undefined]); setSelected(undefined); }}>
+            {st === "" ? t("common.all") : st === "UNDER_REVIEW" ? `${t("admin.drivers.pendingReview")}${pendingCount != null ? ` (${nf.format(pendingCount)})` : ""}` : t(`admin.drivers.status.${st}`)}
+          </FilterPill>
+        ))}
       </div>
-      {q.isPending ? (
-        <LoadingState label={t("common.loading")} />
-      ) : q.isError ? (
-        <ErrorState title={t("common.error")} retryLabel={t("common.retry")} onRetry={() => q.refetch()} error={q.error} />
-      ) : q.data.items.length === 0 ? (
-        <Card><EmptyState title={t("common.empty")} /></Card>
-      ) : (
-        <div className="ms-stagger flex flex-col gap-3">{q.data.items.map((d) => <DriverCard key={d.id} d={d} />)}</div>
-      )}
-      <nav className="flex items-center justify-between text-label text-muted" aria-label="pagination">
-        <span>{t("common.page", { page: stack.length })}</span>
-        <div className="flex gap-2">
-          <Button size="sm" variant="outline" disabled={stack.length <= 1} onClick={() => setStack((s) => s.slice(0, -1))}>{t("common.previous")}</Button>
-          <Button size="sm" variant="outline" disabled={!next} onClick={() => next && setStack((s) => [...s, next])}>{t("common.next")}</Button>
-        </div>
-      </nav>
+      <div className={current ? "grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_380px]" : "flex flex-col"}>
+        <DataTable
+          columns={columns}
+          data={items}
+          getRowId={(r) => r.id}
+          isLoading={q.isPending}
+          error={q.isError && q.error}
+          onRetry={() => q.refetch()}
+          labels={labels}
+          pagination={{ page: stack.length, canPrev: stack.length > 1, canNext: !!next, onPrev: () => setStack((x) => x.slice(0, -1)), onNext: () => next && setStack((x) => [...x, next]) }}
+        />
+        {current && <ReviewPanel key={current.id} d={current} onClose={() => setSelected(undefined)} />}
+      </div>
     </div>
   );
 }

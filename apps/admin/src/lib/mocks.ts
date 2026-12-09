@@ -63,7 +63,8 @@ export const adminMocks = {
     await wait();
     return {
       items: [
-        { storeId: "store-1", orders: 412, completed: 390, cancelled: 22, cancellationRate: 0.053, sales: 6_120_000, discounts: 120_000, commission: 734_400, net: 5_385_600, avgPrepMinutes: 14 },
+        { storeId: "5b1c0e2a-0000-4000-8000-000000000001", orders: 412, completed: 390, cancelled: 22, cancellationRate: 0.053, sales: 6_120_000, discounts: 120_000, commission: 734_400, net: 5_385_600, avgPrepMinutes: 14 },
+        { storeId: "5b1c0e2a-0000-4000-8000-000000000003", orders: 87, completed: 80, cancelled: 7, cancellationRate: 0.08, sales: 940_000, discounts: 0, commission: 94_000, net: 846_000, avgPrepMinutes: 7 },
         { storeId: "store-2", orders: 201, completed: 188, cancelled: 13, cancellationRate: 0.065, sales: 2_840_000, discounts: 0, commission: 340_800, net: 2_499_200, avgPrepMinutes: 9 },
       ],
       nextCursor: null,

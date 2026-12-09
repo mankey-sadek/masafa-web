@@ -14,6 +14,8 @@ export const buttonVariants = cva(
         outline: "ms-glass-flat text-text hover:bg-white/80",
         ghost: "text-text hover:bg-white/50",
         danger: "bg-danger text-white hover:opacity-90",
+        /** قبول (أخضر غامق، نص أبيض) */
+        success: "ms-gloss bg-[#15803D] text-white hover:opacity-90",
         /** إجراء داخل صف جدول: رابط أخضر عريض (عرض، تعديل، إيقاف) كما في التصميم. */
         link: "!min-h-0 !px-0 text-[13px] font-bold text-link underline-offset-4 hover:underline",
       },

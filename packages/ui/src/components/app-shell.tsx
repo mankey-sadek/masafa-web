@@ -101,6 +101,7 @@ export function AppShell({ title, nav, activeHref, Link, menuLabel, headerStart,
           {headerStart && <div className="hidden min-w-0 flex-1 md:block md:max-w-[320px]">{headerStart}</div>}
           <div className="ms-auto flex min-w-0 items-center gap-2">{headerEnd}</div>
         </header>
+        {headerStart && <div className="px-3 pt-2 md:hidden">{headerStart}</div>}
         <main className="p-4 lg:px-7 lg:pb-6 lg:pt-3">{children}</main>
       </div>
     </div>

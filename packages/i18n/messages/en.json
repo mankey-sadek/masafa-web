@@ -345,9 +345,9 @@
       "search": "Search by name or owner phone",
       "status_": "Status",
       "status": {
-        "DRAFT": "Draft (unpublished)",
-        "ACTIVE": "Published",
-        "PAUSED": "Paused",
+        "DRAFT": "Awaiting activation",
+        "ACTIVE": "Active",
+        "PAUSED": "Temporarily closed",
         "CLOSED": "Closed"
       },
       "manage": "Manage",
@@ -357,12 +357,20 @@
       "activate": "Activate",
       "pause": "Pause",
       "close": "Close",
-      "commissionRange": "Share between 0 and 100"
+      "commissionRange": "Share between 0 and 100",
+      "category": "Category",
+      "monthOrders": "Orders this month",
+      "editCommission": "Edit commission",
+      "editCommissionOf": "Edit commission:",
+      "view": "View",
+      "add": "Add merchant",
+      "commissionPct": "Commission %",
+      "commissionFrom": "Applies to new orders from the moment you save."
     },
     "drivers": {
       "status": {
-        "PENDING_DOCUMENTS": "Waiting for documents",
-        "UNDER_REVIEW": "Under review",
+        "PENDING_DOCUMENTS": "Missing documents",
+        "UNDER_REVIEW": "Pending review",
         "APPROVED": "Approved",
         "REJECTED": "Rejected",
         "SUSPENDED": "Suspended"
@@ -382,7 +390,7 @@
       },
       "filter": "Filter by status",
       "name": "Name",
-      "phone": "Mobile",
+      "phone": "Phone",
       "services": "Services",
       "rating": "Rating",
       "vehicle": "Vehicle",
@@ -390,7 +398,7 @@
       "documents": "Documents",
       "missing": "Missing documents",
       "review": "Review",
-      "approve": "Approve driver",
+      "approve": "Approve account",
       "reject": "Reject driver",
       "suspend": "Suspend driver",
       "reason": "Reason (required to reject or suspend)",
@@ -402,7 +410,15 @@
       "view": "View",
       "notReady": "Driver isn't under review or documents are incomplete",
       "rejectionReason": "Previous rejection reason",
-      "history": "Document history"
+      "history": "Document history",
+      "driver": "Driver",
+      "statusCol": "Status",
+      "reviewDocs": "Review documents",
+      "pendingReview": "Pending review",
+      "add": "Add driver",
+      "addHint": "Drivers sign up themselves in the driver app with their phone number and upload documents; they then appear here under “Pending review”.",
+      "reviewOf": "Review:",
+      "reasonVisible": "Rejection reason (shown to the driver)"
     },
     "finance": {
       "deliveryCommission": "Platform share of delivery fees",
@@ -499,12 +515,17 @@
       "show": "Show",
       "account": "Account",
       "active": "Active",
-      "blocked": "Blocked",
+      "blocked": "Suspended",
       "block": "Block account",
       "unblock": "Unblock",
       "blockReason": "Write the reason first",
       "blockReasonLabel": "Block reason",
-      "forbidden": "Only admins can do this"
+      "forbidden": "Only admins can do this",
+      "customer": "Customer",
+      "orders": "Orders",
+      "spent": "Total spent",
+      "status": "Status",
+      "rowBlock": "Suspend"
     },
     "liveMap": {
       "zone": "Zone",
@@ -863,6 +884,27 @@
         "REFUND_EXCEEDS_PAYMENT": "Amount is more than what's left of the payment",
         "REFUND_EXCEEDS_CARD": "Amount is more than the card paid; choose the wallet",
         "PAYMENT_NOT_CAPTURED": "Payment isn't captured yet"
+      }
+    },
+    "orders": {
+      "order": "Order",
+      "service": "Service",
+      "customer": "Customer",
+      "store": "Store",
+      "driver": "Driver",
+      "view": "View",
+      "clearSearch": "Clear search",
+      "serviceSoon": "Rides and parcels will appear here after the server update.",
+      "serviceName": {
+        "orders": "Delivery",
+        "rides": "Ride",
+        "parcels": "Parcel"
+      },
+      "tab": {
+        "all": "All",
+        "orders": "Delivery",
+        "rides": "Rides",
+        "parcels": "Parcels"
       }
     }
   },

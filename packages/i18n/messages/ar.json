@@ -345,9 +345,9 @@
       "search": "بحث بالاسم أو رقم صاحبه",
       "status_": "الحالة",
       "status": {
-        "DRAFT": "مسودة (غير منشور)",
-        "ACTIVE": "منشور",
-        "PAUSED": "متوقف",
+        "DRAFT": "بانتظار التفعيل",
+        "ACTIVE": "نشط",
+        "PAUSED": "مغلق مؤقتًا",
         "CLOSED": "مقفول"
       },
       "manage": "إدارة",
@@ -357,12 +357,20 @@
       "activate": "تشغيل",
       "pause": "إيقاف",
       "close": "قفل",
-      "commissionRange": "النسبة بين ٠ و١٠٠"
+      "commissionRange": "النسبة بين ٠ و١٠٠",
+      "category": "الفئة",
+      "monthOrders": "طلبات الشهر",
+      "editCommission": "تعديل العمولة",
+      "editCommissionOf": "تعديل عمولة",
+      "view": "عرض",
+      "add": "إضافة تاجر",
+      "commissionPct": "نسبة العمولة %",
+      "commissionFrom": "تسري على الطلبات الجديدة من لحظة الحفظ."
     },
     "drivers": {
       "status": {
-        "PENDING_DOCUMENTS": "بانتظار المستندات",
-        "UNDER_REVIEW": "قيد المراجعة",
+        "PENDING_DOCUMENTS": "مستندات ناقصة",
+        "UNDER_REVIEW": "بانتظار المراجعة",
         "APPROVED": "معتمد",
         "REJECTED": "مرفوض",
         "SUSPENDED": "موقوف"
@@ -382,7 +390,7 @@
       },
       "filter": "تصفية بالحالة",
       "name": "الاسم",
-      "phone": "الموبايل",
+      "phone": "الهاتف",
       "services": "الخدمات",
       "rating": "التقييم",
       "vehicle": "المركبة",
@@ -390,7 +398,7 @@
       "documents": "المستندات",
       "missing": "مستندات ناقصة",
       "review": "مراجعة",
-      "approve": "اعتماد المندوب",
+      "approve": "اعتماد الحساب",
       "reject": "رفض المندوب",
       "suspend": "إيقاف المندوب",
       "reason": "السبب (مطلوب للرفض والإيقاف)",
@@ -402,7 +410,15 @@
       "view": "عرض",
       "notReady": "المندوب ليس في مرحلة المراجعة أو مستنداته ناقصة",
       "rejectionReason": "سبب الرفض السابق",
-      "history": "سجل المستندات"
+      "history": "سجل المستندات",
+      "driver": "المندوب",
+      "statusCol": "الحالة",
+      "reviewDocs": "مراجعة المستندات",
+      "pendingReview": "بانتظار المراجعة",
+      "add": "إضافة مندوب",
+      "addHint": "المندوب يسجّل بنفسه من تطبيق المندوب برقم موبايله ويرفع مستنداته، ثم يظهر هنا في «بانتظار المراجعة» لتعتمده.",
+      "reviewOf": "مراجعة:",
+      "reasonVisible": "سبب الرفض (يظهر للمندوب)"
     },
     "finance": {
       "deliveryCommission": "نسبة المنصة من رسوم التوصيل",
@@ -499,12 +515,17 @@
       "show": "عرض",
       "account": "الحساب",
       "active": "نشط",
-      "blocked": "محظور",
+      "blocked": "موقوف",
       "block": "حظر الحساب",
       "unblock": "فك الحظر",
       "blockReason": "اكتب سبب الحظر أولًا",
       "blockReasonLabel": "سبب الحظر",
-      "forbidden": "هذا الإجراء للأدمن فقط"
+      "forbidden": "هذا الإجراء للأدمن فقط",
+      "customer": "العميل",
+      "orders": "الطلبات",
+      "spent": "إجمالي الإنفاق",
+      "status": "الحالة",
+      "rowBlock": "إيقاف"
     },
     "liveMap": {
       "zone": "المنطقة",
@@ -863,6 +884,27 @@
         "REFUND_EXCEEDS_PAYMENT": "المبلغ أكبر من المتبقي من الدفعة",
         "REFUND_EXCEEDS_CARD": "المبلغ أكبر من المدفوع بالبطاقة، اختر المحفظة",
         "PAYMENT_NOT_CAPTURED": "الدفعة لم تكتمل بعد"
+      }
+    },
+    "orders": {
+      "order": "الطلب",
+      "service": "الخدمة",
+      "customer": "العميل",
+      "store": "المتجر",
+      "driver": "المندوب",
+      "view": "عرض",
+      "clearSearch": "مسح البحث",
+      "serviceSoon": "قائمة المشاوير والطرود تظهر هنا بعد تحديث الخادم.",
+      "serviceName": {
+        "orders": "توصيل",
+        "rides": "مشوار",
+        "parcels": "طرد"
+      },
+      "tab": {
+        "all": "الكل",
+        "orders": "التوصيل",
+        "rides": "المشاوير",
+        "parcels": "الطرود"
       }
     }
   },

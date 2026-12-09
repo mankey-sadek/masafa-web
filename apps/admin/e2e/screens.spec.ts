@@ -104,6 +104,7 @@ test("zones: invalid GeoJSON is rejected", async ({ page }) => {
 test("merchants: add a store", async ({ page }) => {
   await page.goto("/merchants");
   await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "إضافة تاجر" }).click();
   await page.getByLabel("موبايل صاحب المتجر").fill("01012345678");
   await page.getByLabel("اسم المتجر بالعربية").fill("مطعم تجربة");
   await page.getByLabel("اسم المتجر بالإنجليزية").fill("Test Restaurant");
@@ -111,22 +112,23 @@ test("merchants: add a store", async ({ page }) => {
   await page.getByLabel("خط العرض").fill("30.0074");
   await page.getByLabel("خط الطول").fill("31.4913");
   await page.getByLabel("العنوان").fill("شارع التسعين");
-  await page.getByRole("button", { name: "إضافة" }).click();
+  await page.getByRole("button", { name: "إضافة", exact: true }).click();
   await expect(page.getByText("تم إنشاء المتجر")).toBeVisible();
 });
 
 test("drivers: approve a driver under review", async ({ page }) => {
   await page.goto("/drivers");
-  await expect(page.getByText("محمد علي")).toBeVisible();
-  await page.getByRole("button", { name: "اعتماد المندوب" }).click();
-  await expect(page.getByText("محمد علي")).toHaveCount(0);
-  await page.getByLabel("تصفية بالحالة").selectOption("APPROVED");
-  await expect(page.getByText("محمد علي")).toBeVisible();
+  await page.getByRole("button", { name: /^بانتظار المراجعة/ }).click();
+  await page.getByRole("button", { name: "مراجعة المستندات محمد علي" }).click();
+  await page.getByRole("button", { name: "اعتماد الحساب" }).click();
+  await expect(page.getByRole("cell", { name: "محمد علي", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "معتمد", exact: true }).click();
+  await expect(page.getByRole("cell", { name: "محمد علي", exact: true })).toBeVisible();
 });
 
 test("drivers: rejecting needs a reason", async ({ page }) => {
   await page.goto("/drivers");
-  await expect(page.getByText("محمد علي")).toBeVisible();
+  await page.getByRole("button", { name: "مراجعة المستندات محمد علي" }).click();
   await page.getByRole("button", { name: "رفض المندوب" }).click();
   await expect(page.getByText("اكتب سبب القرار")).toBeVisible();
 });
@@ -183,16 +185,18 @@ test("audit log filters by service", async ({ page }) => {
 test("customers: search and open details", async ({ page }) => {
   await page.goto("/customers");
   await expect(page.getByRole("cell", { name: "سارة محمود", exact: true })).toBeVisible();
-  await page.getByLabel("ابحث بالاسم أو الرقم أو البريد").fill("omar");
+  await page.getByRole("searchbox").first().fill("omar");
+  await page.getByRole("searchbox").first().press("Enter");
+  await expect(page).toHaveURL(/customers\?q=omar/);
   await expect(page.getByRole("cell", { name: "سارة محمود", exact: true })).toHaveCount(0);
-  await page.getByLabel("ابحث بالاسم أو الرقم أو البريد").fill("");
+  await page.goto("/customers");
   await page.getByRole("button", { name: "عرض سارة محمود" }).click();
   await expect(page.getByRole("region", { name: "التفاصيل" }).getByText("التجمع الخامس")).toBeVisible();
 });
 
 test("drivers: document history", async ({ page }) => {
   await page.goto("/drivers");
-  await expect(page.getByText("محمد علي")).toBeVisible();
+  await page.getByRole("button", { name: "مراجعة المستندات محمد علي" }).click();
   await page.getByRole("button", { name: "سجل المستندات" }).click();
   await expect(page.getByText("الصورة غير واضحة")).toBeVisible();
 });
@@ -212,16 +216,24 @@ test("live map shows moving drivers (mock tracking)", async ({ page }) => {
 test("stores: publish a draft, pause with a reason", async ({ page }) => {
   await page.goto("/merchants");
   await expect(page.getByText("صيدلية الشفاء")).toBeVisible();
-  await page.getByRole("button", { name: "إدارة صيدلية الشفاء" }).click();
-  await page.getByRole("button", { name: "نشر" }).click();
-  const row = page.getByRole("row", { name: /صيدلية الشفاء/ });
-  await expect(row.getByText("منشور", { exact: true })).toBeVisible();
-  await row.getByRole("button", { name: /إدارة/ }).click();
-  await row.getByRole("button", { name: "إيقاف" }).click();
-  await expect(row.getByText("اكتب السبب أولًا")).toBeVisible();
-  await row.getByRole("textbox", { name: /السبب/ }).fill("مراجعة الأسعار");
-  await row.getByRole("button", { name: "إيقاف" }).click();
-  await expect(page.getByRole("row", { name: /صيدلية الشفاء/ }).getByText("متوقف")).toBeVisible();
+  await page.getByRole("button", { name: "عرض صيدلية الشفاء" }).click();
+  const panel = page.getByRole("region", { name: "صيدلية الشفاء" });
+  await panel.getByRole("button", { name: "نشر" }).click();
+  await expect(page.getByRole("row", { name: /صيدلية الشفاء/ }).getByText("نشط", { exact: true })).toBeVisible();
+  await panel.getByRole("button", { name: "إيقاف" }).click();
+  await expect(panel.getByText("اكتب السبب أولًا")).toBeVisible();
+  await panel.getByRole("textbox", { name: /السبب/ }).fill("مراجعة الأسعار");
+  await panel.getByRole("button", { name: "إيقاف" }).click();
+  await expect(page.getByRole("row", { name: /صيدلية الشفاء/ }).getByText("مغلق مؤقتًا")).toBeVisible();
+});
+
+test("stores: edit commission from the side panel", async ({ page }) => {
+  await page.goto("/merchants");
+  await page.getByRole("button", { name: "تعديل العمولة مشويات أبو علي" }).click();
+  const panel = page.getByRole("region", { name: "تعديل عمولة مشويات أبو علي" });
+  await panel.getByLabel("نسبة العمولة %").fill("12");
+  await panel.getByRole("button", { name: "حفظ" }).click();
+  await expect(page.getByRole("row", { name: /مشويات أبو علي/ }).getByText("12٪")).toBeVisible();
 });
 
 test("team: add support member; last admin is protected", async ({ page }) => {
@@ -270,7 +282,7 @@ test("support: filters with no results offer clear filters", async ({ page }) =>
 
 test("orders: wallet credit for an order", async ({ page }) => {
   await page.goto("/orders");
-  await page.getByRole("button", { name: "تعويض MS-10006" }).click();
+  await page.getByRole("button", { name: "عرض MS-10006" }).click();
   const panel = page.getByRole("region", { name: "تعويض في المحفظة MS-10006" });
   await panel.getByRole("button", { name: "إضافة التعويض" }).click();
   await expect(panel.getByText(/أدخل مبلغًا أكبر من صفر/)).toBeVisible();
@@ -286,7 +298,7 @@ test("orders: wallet credit for an order", async ({ page }) => {
 
 test("orders: refund a card payment to the card", async ({ page }) => {
   await page.goto("/orders");
-  await page.getByRole("button", { name: "تعويض MS-10001" }).click();
+  await page.getByRole("button", { name: "عرض MS-10001" }).click();
   const form = page.getByRole("form", { name: "استرداد من الدفعة" });
   await form.getByLabel("المبلغ (ج.م)").fill("100000");
   await form.getByLabel("السبب").fill("صنف ناقص");

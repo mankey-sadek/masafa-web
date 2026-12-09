@@ -13,6 +13,8 @@ const ICONS: Record<AdminSectionKey, typeof Home> = {
   marketing: Gift, banners: ImageIcon, ads: Megaphone, offers: Percent, finance: Wallet, support: HelpCircle, reports: BarChart3, roles: Shield, audit: FileText, settings: Flag,
 };
 
+const SEARCHABLE = ["/customers", "/drivers", "/merchants"];
+
 export function Shell({ nav, role, children }: { nav: (NavItem & { key: string })[]; role: string; children: ReactNode }) {
   const t = useTranslations();
   const pathname = usePathname();
@@ -35,7 +37,11 @@ export function Shell({ nav, role, children }: { nav: (NavItem & { key: string }
         <HeaderSearch
           label={t("common.search")}
           placeholder={t("common.searchPlaceholder")}
-          onSearch={(q) => router.push(q ? `/orders?q=${encodeURIComponent(q)}` : "/orders")}
+          onSearch={(q) => {
+            // البحث يخص الصفحة الحالية لو بتدعمه (العملاء، المناديب)، وإلا يدور في الطلبات.
+            const base = SEARCHABLE.find((p) => pathname.startsWith(p)) ?? "/orders";
+            router.push(q ? `${base}?q=${encodeURIComponent(q)}` : base);
+          }}
         />
       }
       headerEnd={

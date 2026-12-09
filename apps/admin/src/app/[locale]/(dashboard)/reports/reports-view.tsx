@@ -30,7 +30,8 @@ function useCursor() {
 
 const shortId = (id?: string) => <span dir="ltr" className="font-mono text-label">{id?.slice(0, 8)}</span>;
 
-const MOCK_NAMES: Record<string, string> = { "store-1": "مشويات أبو علي", "store-2": "بيتزا الحي", "store-3": "سوبر ماركت النور", "store-4": "حلواني الشام", "driver-1": "محمود سامي", "customer-1": "سارة أحمد", "customer-2": "كريم محمد", "customer-3": "منى علي", "customer-4": "أحمد حسن", "customer-5": "ياسمين عادل" };
+const MOCK_CUSTOMERS = ["هالة سمير", "مصطفى كمال", "نور الهدى", "طارق فؤاد", "ريم خالد", "عمرو جمال"];
+const MOCK_NAMES: Record<string, string> = { "store-1": "مشويات أبو علي", "5b1c0e2a-0000-4000-8000-000000000001": "مشويات أبو علي", "5b1c0e2a-0000-4000-8000-000000000003": "بقالة الحي", "store-2": "بيتزا الحي", "store-3": "سوبر ماركت النور", "store-4": "حلواني الشام", "driver-1": "محمود سامي", "customer-1": "سارة أحمد", "customer-2": "كريم محمد", "customer-3": "منى علي", "customer-4": "أحمد حسن", "customer-5": "ياسمين عادل" };
 
 /** اسم المتجر أو المندوب أو العميل بدل المعرّف. التقارير ترجع المعرّف فقط، فنجيب الاسم من ملفه (مخزن 10 دقائق). */
 export function NameCell({ kind, id }: { kind: "store" | "driver" | "customer"; id?: string }) {
@@ -41,7 +42,7 @@ export function NameCell({ kind, id }: { kind: "store" | "driver" | "customer"; 
     enabled: !!id,
     staleTime: 10 * 60_000,
     queryFn: async (): Promise<string | null> => {
-      if (mock) return MOCK_NAMES[id!] ?? null;
+      if (mock) return MOCK_NAMES[id!] ?? (id!.startsWith("customer-") ? MOCK_CUSTOMERS[Number(id!.slice(9)) % MOCK_CUSTOMERS.length]! : null);
       if (kind === "store") {
         const s = unwrap(await api.GET("/admin/stores/{storeId}", { params: { path: { storeId: id! } } })) as unknown as { nameAr?: string; nameEn?: string };
         return (locale === "ar" ? s.nameAr : s.nameEn) ?? s.nameAr ?? null;
