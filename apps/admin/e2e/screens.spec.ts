@@ -248,8 +248,8 @@ test("support: filters with no results offer clear filters", async ({ page }) =>
 
 test("orders: wallet credit for an order", async ({ page }) => {
   await page.goto("/orders");
-  await page.getByRole("button", { name: "تعويض #10006" }).click();
-  const panel = page.getByRole("region", { name: "تعويض في المحفظة #10006" });
+  await page.getByRole("button", { name: "تعويض MS-10006" }).click();
+  const panel = page.getByRole("region", { name: "تعويض في المحفظة MS-10006" });
   await panel.getByRole("button", { name: "إضافة التعويض" }).click();
   await expect(panel.getByText(/أدخل مبلغًا أكبر من صفر/)).toBeVisible();
   await panel.getByLabel("المبلغ (ج.م)").fill("2000");
@@ -264,7 +264,7 @@ test("orders: wallet credit for an order", async ({ page }) => {
 
 test("orders: refund a card payment to the card", async ({ page }) => {
   await page.goto("/orders");
-  await page.getByRole("button", { name: "تعويض #10001" }).click();
+  await page.getByRole("button", { name: "تعويض MS-10001" }).click();
   const form = page.getByRole("form", { name: "استرداد من الدفعة" });
   await form.getByLabel("المبلغ (ج.م)").fill("100000");
   await form.getByLabel("السبب").fill("صنف ناقص");

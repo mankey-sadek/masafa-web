@@ -13,7 +13,7 @@ export default async function DashboardLayout({ children, params }: { children: 
   if (!user) redirect({ href: "/login", locale });
 
   const t = await getTranslations({ locale, namespace: "admin.nav" });
-  const nav = adminSections.map((s) => ({ href: s.href, label: t(s.key), visible: can(user, s.permission) }));
+  const nav = adminSections.map((s) => ({ key: s.key, href: s.href, label: t(s.key), visible: can(user, s.permission) }));
 
-  return <Shell nav={nav}>{children}</Shell>;
+  return <Shell nav={nav} role={user?.role ?? ""}>{children}</Shell>;
 }

@@ -8,6 +8,8 @@ import { Button } from "./button";
 export interface NavItem {
   href: string;
   label: string;
+  /** أيقونة القسم (lucide بحجم 18) قبل الاسم. */
+  icon?: ReactNode;
   /** يُخفى العنصر إن لم يملك المستخدم الصلاحية. الفحص الحقيقي في الخادم. */
   visible?: boolean;
 }
@@ -20,6 +22,8 @@ export interface AppShellProps {
   activeHref: string;
   Link: LinkComponent;
   menuLabel: string;
+  /** بداية الشريط العلوي (البحث). */
+  headerStart?: ReactNode;
   headerEnd?: ReactNode;
   children: ReactNode;
 }
@@ -38,12 +42,12 @@ function Brand({ title, compact }: { title: string; compact?: boolean }) {
  * الهيكل المشترك للوحتين: شريط جانبي على الكمبيوتر وقائمة منسدلة على الجوال.
  * يستخدم خصائص منطقية (start/end) ليعمل في RTL و LTR بدون تعديل.
  */
-export function AppShell({ title, nav, activeHref, Link, menuLabel, headerEnd, children }: AppShellProps) {
+export function AppShell({ title, nav, activeHref, Link, menuLabel, headerStart, headerEnd, children }: AppShellProps) {
   const [open, setOpen] = useState(false);
   const items = nav.filter((i) => i.visible !== false);
 
   const links = (
-    <ul className="flex flex-col gap-1 p-3">
+    <ul className="flex flex-col gap-0.5 p-3 pt-1">
       {items.map((item) => {
         const active = activeHref === item.href || activeHref.startsWith(`${item.href}/`);
         return (
@@ -53,10 +57,11 @@ export function AppShell({ title, nav, activeHref, Link, menuLabel, headerEnd, c
               onClick={() => setOpen(false)}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex min-h-touch items-center rounded-[12px] px-3 text-body font-medium text-muted transition-colors hover:bg-white/50 hover:text-text",
+                "flex min-h-10 items-center gap-2.5 rounded-[12px] px-3 text-label font-medium text-muted transition-colors hover:bg-white/50 hover:text-text [&_svg]:shrink-0",
                 active && "bg-[var(--ms-tint-active)] font-semibold text-link hover:bg-[var(--ms-tint-active)]",
               )}
             >
+              {item.icon}
               {item.label}
             </Link>
           </li>
@@ -93,6 +98,7 @@ export function AppShell({ title, nav, activeHref, Link, menuLabel, headerEnd, c
             <Menu aria-hidden size={22} strokeWidth={1.8} />
           </Button>
           <span className="lg:hidden"><Brand title={title} compact /></span>
+          {headerStart && <div className="hidden min-w-0 flex-1 md:block md:max-w-sm">{headerStart}</div>}
           <div className="ms-auto flex min-w-0 items-center gap-2">{headerEnd}</div>
         </header>
         <main className="p-4 lg:px-8 lg:py-6">{children}</main>

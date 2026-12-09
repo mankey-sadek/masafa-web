@@ -7,5 +7,8 @@ export { StatCard, type StatCardProps } from "./components/stat-card";
 export { EmptyState, ErrorState, ForbiddenState, LoadingState, NoResultsState, StateProvider, useToast, type StateLabels } from "./components/state";
 export { DataTable, type DataTableProps } from "./components/data-table";
 export { AppShell, type AppShellProps, type NavItem } from "./components/app-shell";
+export { PageHeader } from "./components/page-header";
+export { Switch } from "./components/switch";
+export { AvatarMenu, HeaderIconLink, HeaderSearch } from "./components/header-bits";
 export { BarList, DateRange, Select, Textarea, type SelectProps, type TextareaProps } from "./components/fields";
 export { FilterPill, Segmented, type SegmentedOption } from "./components/segmented";

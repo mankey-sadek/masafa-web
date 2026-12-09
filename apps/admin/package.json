@@ -11,19 +11,20 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.0",
+    "@masafa/api": "workspace:*",
     "@masafa/i18n": "workspace:*",
     "@masafa/tokens": "workspace:*",
     "@masafa/ui": "workspace:*",
     "@masafa/utils": "workspace:*",
     "@tanstack/react-query": "^5.90.0",
     "@tanstack/react-table": "^8.21.3",
+    "lucide-react": "^1.89.0",
     "next": "^16.5.0",
     "next-intl": "^4.16.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-hook-form": "^7.66.0",
-    "zod": "^4.1.0",
-    "@masafa/api": "workspace:*"
+    "zod": "^4.1.0"
   },
   "devDependencies": {
     "@masafa/tsconfig": "workspace:*",

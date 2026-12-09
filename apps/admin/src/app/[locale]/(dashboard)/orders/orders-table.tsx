@@ -1,25 +1,29 @@
 "use client";
 
-import { ORDER_STATUS_TONE, ORDER_STATUSES, unwrap, type CursorPage, type OrderStatus, type OrderView } from "@masafa/api";
+import { ORDER_STATUS_TONE, unwrap, type CursorPage, type OrderStatus, type OrderView } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
-import { Badge, Button, Card, CardTitle, DataTable } from "@masafa/ui";
-import { formatMoney } from "@masafa/utils";
+import { Badge, Button, Card, CardTitle, DataTable, FilterPill, PageHeader } from "@masafa/ui";
+import { formatMoney, lastDays, orderRef } from "@masafa/utils";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { GoodwillCredit } from "@/components/goodwill-credit";
 import { PaymentRefund } from "@/components/payment-refund";
+import { ExportButton } from "../reports/export-button";
 import { fetchMockOrders, type OrdersQuery } from "./mock-orders";
 
 const PAGE_SIZE = 20;
 
-export function OrdersTable() {
+/** فلاتر الحالة السريعة كما في التصميم (16). */
+const STATUS_PILLS: (OrderStatus | "")[] = ["", "PENDING", "ACCEPTED", "PICKED_UP", "DELIVERED", "CANCELLED"];
+
+export function OrdersTable({ initialQuery = "" }: { initialQuery?: string }) {
   const t = useTranslations();
   const locale = useLocale() as "ar" | "en";
   const { api, mock } = useApi();
   const [status, setStatus] = useState<OrderStatus | "">("");
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialQuery);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [crediting, setCrediting] = useState<OrderView | null>(null);
@@ -41,7 +45,7 @@ export function OrdersTable() {
 
   const dateFmt = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-EG", { dateStyle: "short", timeStyle: "short" });
   const columns: ColumnDef<OrderView>[] = [
-    { accessorKey: "number", header: t("orders.number"), cell: ({ row }) => <span dir="ltr">#{row.original.number}</span> },
+    { accessorKey: "number", header: t("orders.number"), cell: ({ row }) => <span dir="ltr" className="font-semibold">{orderRef(row.original.number)}</span> },
     { accessorKey: "status", header: t("orders.status_"), cell: ({ row }) => <Badge tone={ORDER_STATUS_TONE[row.original.status]}>{t(`orders.status.${row.original.status}`)}</Badge> },
     { accessorKey: "paymentMethod", header: t("orders.paymentMethod"), cell: ({ row }) => t(`orders.payment.${row.original.paymentMethod}`) },
     { id: "total", header: t("orders.total"), cell: ({ row }) => <span className="tabular-nums">{formatMoney(row.original.totals.total, locale)}</span> },
@@ -50,7 +54,7 @@ export function OrdersTable() {
       id: "actions",
       header: "",
       cell: ({ row }) => (
-        <Button size="sm" variant="ghost" aria-label={`${t("admin.goodwill.action")} #${row.original.number}`} onClick={() => setCrediting(row.original)}>
+        <Button size="sm" variant="ghost" aria-label={`${t("admin.goodwill.action")} ${orderRef(row.original.number)}`} onClick={() => setCrediting(row.original)}>
           {t("admin.goodwill.action")}
         </Button>
       ),
@@ -59,7 +63,15 @@ export function OrdersTable() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <PageHeader title={t("admin.nav.orders")} actions={<ExportButton report="ORDERS" range={from && to ? { from, to } : lastDays(30)} />} />
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t("orders.filterStatus")}>
+        {STATUS_PILLS.map((st) => (
+          <FilterPill key={st || "all"} selected={status === st} onClick={() => { setStatus(st); setCursors([undefined]); }}>
+            {st ? t(`orders.status.${st}`) : t("orders.allStatuses")}
+          </FilterPill>
+        ))}
+      </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <label className="flex flex-col gap-1.5 text-label font-semibold">
           {t("orders.searchNumber")}
           <input
@@ -73,24 +85,6 @@ export function OrdersTable() {
               setCursors([undefined]);
             }}
           />
-        </label>
-        <label className="flex flex-col gap-1.5 text-label font-semibold">
-          {t("orders.filterStatus")}
-          <select
-            className="min-h-touch rounded-md border border-border bg-surface px-3 text-body font-normal"
-            value={status}
-            onChange={(e) => {
-              setStatus(e.target.value as OrderStatus | "");
-              setCursors([undefined]);
-            }}
-          >
-            <option value="">{t("common.all")}</option>
-            {ORDER_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {t(`orders.status.${s}`)}
-              </option>
-            ))}
-          </select>
         </label>
         <label className="flex flex-col gap-1.5 text-label font-semibold">
           {t("orders.from")}
@@ -145,9 +139,9 @@ export function OrdersTable() {
         }}
       />
       {crediting && (
-        <Card className="ms-screen-enter flex flex-col gap-2" role="region" aria-label={`${t("admin.goodwill.title")} #${crediting.number}`}>
+        <Card className="ms-screen-enter flex flex-col gap-2" role="region" aria-label={`${t("admin.goodwill.title")} ${orderRef(crediting.number)}`}>
           <div className="flex items-center justify-between gap-2">
-            <CardTitle>{t(crediting.paymentId ? "admin.refund.panel" : "admin.goodwill.title")} · <span dir="ltr">#{crediting.number}</span></CardTitle>
+            <CardTitle>{t(crediting.paymentId ? "admin.refund.panel" : "admin.goodwill.title")} · <span dir="ltr">{orderRef(crediting.number)}</span></CardTitle>
             <Button size="sm" variant="ghost" onClick={() => setCrediting(null)}>{t("common.cancel")}</Button>
           </div>
           {crediting.paymentId && (

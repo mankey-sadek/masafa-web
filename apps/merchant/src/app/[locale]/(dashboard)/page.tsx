@@ -1,21 +1,22 @@
-import { Card, EmptyState } from "@masafa/ui";
+import { Card, EmptyState, PageHeader } from "@masafa/ui";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { getCurrentStore } from "@/lib/session";
 import { OrdersBoard } from "./orders-board";
 
-export default async function OrdersPage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function OrdersPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ q?: string }> }) {
   const { locale } = await params;
+  const { q } = await searchParams;
   setRequestLocale(locale);
   const t = await getTranslations();
-  const { user, storeId } = await getCurrentStore();
+  const { storeId } = await getCurrentStore();
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-h1 font-bold">{t("merchant.nav.orders")}</h1>
       {storeId ? (
-        <OrdersBoard storeId={storeId} />
+        <OrdersBoard key={q ?? ""} storeId={storeId} q={q} />
       ) : (
         <Card>
+          <PageHeader title={t("merchant.nav.orders")} />
           <EmptyState title={t("merchant.orders.noStore")} />
         </Card>
       )}

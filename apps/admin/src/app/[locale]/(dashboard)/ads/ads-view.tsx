@@ -2,7 +2,7 @@
 
 import { ApiError, unwrap, type AdCampaign, type AdPlacement, type Banner } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
-import { Badge, type BadgeProps, Button, Card, CardTitle, DataTable, Input, Segmented, Select, useToast } from "@masafa/ui";
+import { Badge, type BadgeProps, Button, Card, CardTitle, DataTable, Input, Segmented, Select, useToast , PageHeader } from "@masafa/ui";
 import { formatMoney, parsePounds } from "@masafa/utils";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -169,10 +169,7 @@ export function AdsView() {
   ];
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-h1 font-bold">{tn("admin.nav.ads")}</h1>
-        <p className="text-label text-muted">{t("hint")}</p>
-      </div>
+      <PageHeader title={tn("admin.nav.ads")} subtitle={t("subtitle")} />
       <div className="ms-stagger grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {(placements.data ?? []).map((p) => <PlacementCard key={p.key} p={p} />)}
       </div>

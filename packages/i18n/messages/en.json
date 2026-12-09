@@ -43,7 +43,11 @@
       "noResults": "No results for these filters",
       "noResultsHint": "Try changing or clearing the filters.",
       "clearFilters": "Clear filters"
-    }
+    },
+    "searchPlaceholder": "Search by order number, name or phone",
+    "alerts": "Alerts",
+    "account": "Account",
+    "avatarInitial": "M"
   },
   "auth": {
     "title": "Sign in",
@@ -541,7 +545,7 @@
       "titleAr": "Title (Arabic)",
       "titleEn": "Title (English)",
       "kicker": "Kicker",
-      "subtitle": "Subtitle",
+      "subtitle": "Banners at the top of the home and category pages.",
       "ctaAr": "Button text (Arabic)",
       "ctaEn": "Button text (English)",
       "deepLink": "Link on tap (masafa://store/… or https://…)",
@@ -630,10 +634,11 @@
         "approve": "Approved {store}'s campaign",
         "reject": "Rejected {store}'s campaign",
         "end": "Ended {store}'s campaign"
-      }
+      },
+      "subtitle": "Paid placements merchants buy to promote their stores. «Ad» always shows; payment comes out of the merchant's dues."
     },
     "offers": {
-      "hint": "Merchant offers need your approval before they go live. Platform-wide offers (no store) are paid by the platform.",
+      "hint": "Discount badges on stores and items, plus coupon codes. Merchant offers need your approval before they show.",
       "new": "New offer",
       "edit": "Edit",
       "offer": "Offer",
@@ -647,7 +652,8 @@
       "reject": "Reject",
       "reason": "Rejection reason",
       "approved": "Approved “{title}”",
-      "rejected": "Rejected “{title}”"
+      "rejected": "Rejected “{title}”",
+      "title": "Store offers"
     },
     "refund": {
       "panel": "Refund & credit",
@@ -697,7 +703,15 @@
       "assigned": "Driver on the way",
       "noNew": "No new orders right now",
       "noNewHint": "You'll hear an alert when an order arrives. Make sure sound works.",
-      "testSound": "Test sound"
+      "testSound": "Test sound",
+      "subtitle": "Updates automatically. A new order rings until you accept or reject it.",
+      "receiving": "Store is taking orders",
+      "outsideHours": "Outside opening hours now",
+      "newTag": "New order",
+      "since": "{n} min ago",
+      "waitingDriver": "Waiting for the driver",
+      "emptyColumn": "No orders here",
+      "confirmReject": "Confirm reject"
     },
     "reports": {
       "summary": "Sales summary",
@@ -728,7 +742,7 @@
         "PAYOUT_HOLD": "Payout hold",
         "PAYOUT_RELEASE": "Payout hold released"
       },
-      "orderRef": "Order #{n} due"
+      "orderRef": "Order MS-{n} due"
     },
     "staff": {
       "title": "Store staff",
@@ -856,7 +870,8 @@
         "PACK": "Pack"
       },
       "categoryImage": "Category image",
-      "removeImage": "Remove image"
+      "removeImage": "Remove image",
+      "subtitle": "Turn off any sold-out item and it disappears from the app right away."
     },
     "switcher": {
       "label": "Store",
@@ -895,7 +910,8 @@
         "clicks": "Clicks",
         "orders": "Orders",
         "status": "Status"
-      }
+      },
+      "subtitle": "Create discounts for your store and book ad placements in the app."
     }
   },
   "orders": {
@@ -934,7 +950,8 @@
     "readyBy": "Ready at {time}",
     "searchNumber": "Search by order number",
     "from": "From",
-    "to": "To"
+    "to": "To",
+    "allStatuses": "All statuses"
   },
   "vehicle": {
     "ECONOMY_CAR": "Economy car",

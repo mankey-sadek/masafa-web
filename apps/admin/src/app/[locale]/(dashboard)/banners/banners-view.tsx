@@ -2,7 +2,8 @@
 
 import { ApiError, unwrap, type Banner, type BannerInput, type BannerPlacement } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
-import { Badge, type BadgeProps, Button, Card, CardTitle, EmptyState, ErrorState, Input, LoadingState, Segmented, Select, StatCard, useToast } from "@masafa/ui";
+import { Badge, type BadgeProps, Button, Card, CardTitle, EmptyState, ErrorState, Input, LoadingState, PageHeader, Segmented, Select, StatCard, useToast } from "@masafa/ui";
+import { Plus } from "lucide-react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
@@ -166,21 +167,24 @@ export function BannersView() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-h1 font-bold">{tn("admin.nav.banners")}</h1>
-        {!editing && <Button variant="brand" onClick={() => setEditing({ id: null, draft: empty(placement) })}>{t("new")}</Button>}
-      </div>
+      <PageHeader
+        title={tn("admin.nav.banners")}
+        subtitle={t("subtitle")}
+        actions={
+          <>
+            <Segmented label={t("placement")} value={placement} onChange={setPlacement} options={PLACEMENTS.map((p) => ({ value: p, label: t(`placements.${p}`) }))} />
+            {!editing && <Button onClick={() => setEditing({ id: null, draft: empty(placement) })}><Plus aria-hidden size={16} />{t("new")}</Button>}
+          </>
+        }
+      />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label={t("kpi.active")} value={stats.data ? nf.format(stats.data.activeBanners) : "…"} />
         <StatCard label={t("kpi.impressions")} value={stats.data ? nf.format(stats.data.impressions) : "…"} />
         <StatCard label={t("kpi.ctr")} value={stats.data ? `${nf.format(stats.data.ctr)}٪` : "…"} />
         <StatCard label={t("kpi.orders")} value={stats.data ? nf.format(stats.data.orders) : "…"} />
       </div>
-      {editing && <Editor key={editing.id ?? "new"} id={editing.id} initial={editing.draft} onDone={() => setEditing(null)} />}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Segmented label={t("placement")} value={placement} onChange={setPlacement} options={PLACEMENTS.map((p) => ({ value: p, label: t(`placements.${p}`) }))} />
-        <span className="text-caption text-muted">{t("maxHint")}</span>
-      </div>
+      <div className={editing ? "grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]" : "flex flex-col"}>
+      <div className="flex min-w-0 flex-col gap-2">
       <Card className="p-2">
         {list.isPending ? (
           <LoadingState rows={4} columns={5} />
@@ -229,6 +233,10 @@ export function BannersView() {
         )}
         {(patch.error as ApiError | null)?.code === "PLACEMENT_FULL" && <p role="alert" className="p-2 text-label text-danger">{t("placementFull")}</p>}
       </Card>
+      <span className="text-caption text-muted">{t("maxHint")}</span>
+      </div>
+      {editing && <Editor key={editing.id ?? "new"} id={editing.id} initial={editing.draft} onDone={() => setEditing(null)} />}
+      </div>
     </div>
   );
 }
