@@ -11,6 +11,7 @@ import { useState } from "react";
 import { RefundPanel } from "@/components/refund-panel";
 import { Link } from "@/i18n/navigation";
 import { NameCell } from "../../reports/reports-view";
+import { OrderNotes, ReassignAction } from "./order-admin-bits";
 import { fetchMockOrderDetail, fetchMockOrders, type OrderDetail } from "../mock-orders";
 
 const FLOW: OrderStatus[] = ["PENDING", "ACCEPTED", "READY", "PICKED_UP", "DELIVERED"];
@@ -110,6 +111,7 @@ export function OrderDetailView({ number }: { number: string }) {
                 <MessageSquare className="size-[18px]" aria-hidden />{o("contactCustomer")}
               </a>
             )}
+            <ReassignAction orderId={d.id} status={d.status} onDone={() => void q.refetch()} />
             <Button variant="danger" onClick={() => setRefund((v) => !v)} aria-expanded={refund}>
               <Wallet className="size-[18px]" aria-hidden />{o("refund")}
             </Button>
@@ -194,6 +196,7 @@ export function OrderDetailView({ number }: { number: string }) {
               <p className="py-3 text-[13px] text-muted">{o("noDriver")}</p>
             )}
           </Card>
+          <OrderNotes orderId={d.id} />
         </div>
       </div>
     </div>

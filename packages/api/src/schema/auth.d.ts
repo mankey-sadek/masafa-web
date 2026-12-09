@@ -280,6 +280,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/step-up/otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * رمز تأكيد عملية حساسة على رقم الحساب الداخل
+         * @description بيبعت SMS برمز لرقم الحساب نفسه (لتغيير حساب البنك مثلًا). الرمز بيتبعت مع الطلب الحساس في حقل otpCode، والخدمة بتتأكد منه. ما بيدخّلش أي تطبيق. نفس حدود الإرسال بتاعة رمز الدخول (429 OTP_RESEND_TOO_SOON / OTP_LIMIT_REACHED). أرقام الاختبار = TEST_OTP.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description { expiresInS, resendAfterS, phoneMasked } */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Too many */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/account": {
         parameters: {
             query?: never;

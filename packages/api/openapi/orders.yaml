@@ -199,8 +199,36 @@ paths:
     get:
       summary: (إدارة) بحث وتصفية كل الطلبات
       description: 'كل عنصر = Order + customerName و driverName (من users، null لو مش متاح) و storeName (لقطة الطلب).'
-      parameters: [{ name: q, in: query, description: رقم الطلب, schema: { type: string, pattern: '^[0-9]{1,12}$' } }, { name: status, in: query, schema: { $ref: '#/components/schemas/OrderStatus' } }, { name: storeId, in: query, schema: { type: string, format: uuid } }, { name: customerId, in: query, schema: { type: string, format: uuid } }, { name: from, in: query, schema: { type: string, format: date } }, { name: to, in: query, description: شامل اليوم كله, schema: { type: string, format: date } }, { $ref: './_common.yaml#/components/parameters/Cursor' }, { $ref: './_common.yaml#/components/parameters/Limit' }]
+      parameters: [{ name: q, in: query, description: رقم الطلب, schema: { type: string, pattern: '^[0-9]{1,12}$' } }, { name: status, in: query, schema: { $ref: '#/components/schemas/OrderStatus' } }, { name: storeId, in: query, schema: { type: string, format: uuid } }, { name: customerId, in: query, schema: { type: string, format: uuid } }, { name: driverId, in: query, description: طلبات مندوب معين, schema: { type: string, format: uuid } }, { name: from, in: query, schema: { type: string, format: date } }, { name: to, in: query, description: شامل اليوم كله, schema: { type: string, format: date } }, { $ref: './_common.yaml#/components/parameters/Cursor' }, { $ref: './_common.yaml#/components/parameters/Limit' }]
       responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/OrderPage' } } } } }
+  /admin/orders/{orderId}/notes:
+    parameters: [{ $ref: '#/components/parameters/OrderId' }]
+    get:
+      summary: (إدارة/دعم) ملاحظات داخلية على الطلب، الأحدث أولًا
+      description: العميل والتاجر والمندوب ما بيشوفوهاش. آخر 200 ملاحظة.
+      security: [{ bearer: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/OrderNote' } } } } } } }
+        '404': { $ref: './_common.yaml#/components/responses/NotFound' }
+    post:
+      summary: (إدارة/دعم) إضافة ملاحظة داخلية
+      security: [{ bearer: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [text], properties: { text: { type: string, minLength: 1, maxLength: 1000 } } } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/OrderNote' } } } }
+        '400': { $ref: './_common.yaml#/components/responses/BadRequest' }
+        '404': { $ref: './_common.yaml#/components/responses/NotFound' }
+  /admin/orders/{orderId}/reassign:
+    parameters: [{ $ref: '#/components/parameters/OrderId' }]
+    post:
+      summary: (إدارة/دعم) سحب الطلب من المندوب وإعادة البحث عن غيره
+      description: "للطلب ASSIGNED قبل الاستلام بس (غير كده 409 INVALID_ORDER_STATE). الطلب يرجع READY و driverId = null، والمندوب القديم يوصله job.ended بسبب reassigned على اتصاله، والبحث يبدأ من جديد من غيره (حدث order.reassigned). الرد = الطلب بعد التغيير."
+      security: [{ bearer: [] }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { reason: { type: string, maxLength: 300 } } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Order' } } } }
+        '404': { $ref: './_common.yaml#/components/responses/NotFound' }
+        '409': { $ref: './_common.yaml#/components/responses/Conflict' }
   /driver/orders/active:
     get:
       summary: (مندوب) الطلب الجاري المسند لي، لاسترجاعه بعد إعادة تشغيل التطبيق
@@ -223,6 +251,9 @@ components:
   parameters:
     OrderId: { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
   schemas:
+    OrderNote:
+      type: object
+      properties: { id: { type: string, format: uuid }, authorId: { type: string, format: uuid }, text: { type: string }, createdAt: { type: string, format: date-time } }
     RateCustomer:
       type: object
       required: [rating]

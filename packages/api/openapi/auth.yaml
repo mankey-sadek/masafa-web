@@ -83,6 +83,15 @@ paths:
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Me' } } } }
         '401': { $ref: './_common.yaml#/components/responses/Unauthorized' }
+  /auth/step-up/otp:
+    post:
+      summary: رمز تأكيد عملية حساسة على رقم الحساب الداخل
+      description: "بيبعت SMS برمز لرقم الحساب نفسه (لتغيير حساب البنك مثلًا). الرمز بيتبعت مع الطلب الحساس في حقل otpCode، والخدمة بتتأكد منه. ما بيدخّلش أي تطبيق. نفس حدود الإرسال بتاعة رمز الدخول (429 OTP_RESEND_TOO_SOON / OTP_LIMIT_REACHED). أرقام الاختبار = TEST_OTP."
+      security: [{ bearer: [] }]
+      responses:
+        '202': { description: "{ expiresInS, resendAfterS, phoneMasked }" }
+        '401': { $ref: './_common.yaml#/components/responses/Unauthorized' }
+        '429': { description: Too many }
   /auth/account:
     delete:
       summary: حذف الحساب من التطبيق

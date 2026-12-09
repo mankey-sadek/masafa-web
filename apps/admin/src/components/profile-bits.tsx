@@ -44,7 +44,7 @@ const TONE: Record<string, "info" | "warning" | "success" | "brand" | "danger" |
 };
 type RawJob = { id: string; number: number; status: string; total: number; createdAt: string; customerId?: string };
 
-/** أحدث مهام العميل أو المندوب في الخدمات الثلاث (أول صفحة من كل خدمة). الطلبات مش بتتفلتر بالمندوب لسه. */
+/** أحدث مهام العميل أو المندوب في الخدمات الثلاث (أول صفحة من كل خدمة).  */
 export function useProfileJobs(by: { customerId?: string; driverId?: string }) {
   const { api, mock } = useApi();
   return useQuery({
@@ -52,9 +52,7 @@ export function useProfileJobs(by: { customerId?: string; driverId?: string }) {
     queryFn: async (): Promise<ProfileJob[]> => {
       const query = { ...by, limit: 20 };
       const [orders, rides, parcels] = await Promise.allSettled([
-        by.customerId
-          ? mock ? fetchMockOrders({ customerId: by.customerId, limit: 20 }) : (unwrap(await api.GET("/admin/orders", { params: { query: { customerId: by.customerId, limit: 20 } } })) as unknown as CursorPage<OrderView>)
-          : Promise.resolve({ items: [] as OrderView[], nextCursor: null }),
+        mock ? fetchMockOrders(query) : (unwrap(await api.GET("/admin/orders", { params: { query } })) as unknown as CursorPage<OrderView>),
         mock ? fetchMockJobs("rides", query) : unwrap(await api.GET("/admin/rides", { params: { query } })) as unknown as { items: RawJob[] },
         mock ? fetchMockJobs("parcels", query) : unwrap(await api.GET("/admin/parcels", { params: { query } })) as unknown as { items: RawJob[] },
       ]);

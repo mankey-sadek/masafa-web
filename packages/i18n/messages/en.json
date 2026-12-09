@@ -1128,7 +1128,21 @@
       "customer": "Customer",
       "store": "Store",
       "noDriver": "No driver assigned yet",
-      "profile": "Profile"
+      "profile": "Profile",
+      "notes": "Internal notes",
+      "noNotes": "No notes yet.",
+      "addNote": "New note",
+      "addNotePh": "Add a note…",
+      "saveNote": "Add",
+      "noteFailed": "Couldn't save the note",
+      "reassign": "Reassign driver",
+      "reassignHint": "The order is taken from the current driver and the search starts again without them.",
+      "reassignOnlyAssigned": "Only for orders assigned to a driver before pickup",
+      "reassignConfirm": "Reassign",
+      "reassignFailed": "Couldn't reassign",
+      "reassigned": "Order is back to searching for a driver",
+      "reason": "Reason (optional)",
+      "cancel": "Cancel"
     },
     "profile": {
       "job": "Job",
@@ -1158,6 +1172,18 @@
         "jobs": "Orders",
         "tickets": "Tickets",
         "log": "Account log"
+      },
+      "wallet": "Wallet",
+      "noWalletTx": "No transactions.",
+      "walletKind": {
+        "TOPUP": "Top-up",
+        "WALLET_PAYMENT": "Payment",
+        "WALLET_PAYMENT_REVERSAL": "Payment reversed",
+        "REFUND": "Refund",
+        "GOODWILL_CREDIT": "Goodwill credit",
+        "GOODWILL_REFUND": "Goodwill refund",
+        "WALLET_TRANSFER": "Transfer",
+        "CARD_PAYMENT": "Card payment"
       }
     },
     "driverProfile": {
@@ -1190,7 +1216,17 @@
         "ORDERS": "Orders",
         "RIDES": "Rides",
         "PARCELS": "Parcels"
-      }
+      },
+      "tripsMonth": "{n} trips this month",
+      "bank": "Bank account",
+      "acceptance": "Acceptance",
+      "acceptanceTarget": "Target 80%",
+      "cancelSplit": "{n} by the driver",
+      "onlineHours": "Online hours",
+      "hours": "{n} h",
+      "daily": "Daily trips",
+      "noDaily": "No trips in the last 14 days.",
+      "dailySummary": "{n} trips in the last {days} days"
     }
   },
   "merchant": {

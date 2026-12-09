@@ -124,6 +124,8 @@ export interface paths {
                     from: string;
                     to: string;
                     zoneId?: string;
+                    /** @description مندوب واحد بس */
+                    driverId?: string;
                     cursor?: components["parameters"]["Cursor"];
                     limit?: components["parameters"]["Limit"];
                 };
@@ -155,6 +157,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/reports/drivers/{driverId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * (إدارة/دعم) رأس ملف المندوب
+         * @description الشهر الحالي بتوقيت القاهرة (من أول الشهر لحد النهارده): الأرباح بالقروش، المهام، نسبة الإلغاء من المهام اللي اتسندت له (أيًا كان اللي لغى)، والعروض ونسبة القبول وساعات الأونلاين من tracking (null لو tracking مش متاح أو لسه مفيش بيانات قبل النشر). daily = المهام المنفذة في آخر 14 يوم بالترتيب، صفر للأيام الفاضية.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    driverId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            driverId?: string;
+                            month?: {
+                                /** Format: date */
+                                from?: string;
+                                /** Format: date */
+                                to?: string;
+                                /** @description قروش */
+                                earnings?: number;
+                                completedJobs?: number;
+                                assignedJobs?: number;
+                                cancelledJobs?: number;
+                                cancelledByDriver?: number;
+                                /** @description نسبة مئوية، null لو مفيش مهام */
+                                cancelRate?: number | null;
+                                offersReceived?: number | null;
+                                offersAccepted?: number | null;
+                                offersDeclined?: number | null;
+                                /** @description نسبة مئوية */
+                                acceptanceRate?: number | null;
+                                onlineHours?: number | null;
+                            };
+                            daily?: {
+                                /** Format: date */
+                                day?: string;
+                                jobs?: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/driver/jobs": {
         parameters: {
             query?: never;
@@ -164,7 +235,7 @@ export interface paths {
         };
         /**
          * (مندوب) سجل مهامي بأرباح كل مهمة + ملخص الفترة
-         * @description المكتملة والمرتجعة والملغية بعد الإسناد، الأحدث أولًا، أيام القاهرة على وقت الانتهاء. المبالغ بالقروش. onlineSeconds وacceptanceRate لسه null.
+         * @description المكتملة والمرتجعة والملغية بعد الإسناد، الأحدث أولًا، أيام القاهرة على وقت الانتهاء. المبالغ بالقروش. onlineSeconds وacceptanceRate (نسبة مئوية) من tracking: محفوظة آخر 45 يوم، وnull لو المدة أكتر من 62 يوم أو tracking مش متاح.
          */
         get: {
             parameters: {
