@@ -14,3 +14,4 @@ export { BarList, DateRange, Select, Textarea, type SelectProps, type TextareaPr
 export { FilterPill, Segmented, type SegmentedOption } from "./components/segmented";
 export * from "./components/period-pills";
 export { ColumnChart } from "./components/column-chart";
+export * from "./components/auth-shell";

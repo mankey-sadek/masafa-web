@@ -3,3 +3,4 @@ export { proxyToApi } from "./proxy-route";
 export { createSessionHandler } from "./session-routes";
 export { getSession, type DashboardSession } from "./session";
 export { refreshIfNeeded } from "./refresh-middleware";
+export { getSupportContact, type PublicSupport } from "./app-config";

@@ -14,9 +14,10 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "openapi-fetch": "^0.17.0",
     "@masafa/ui": "workspace:*",
-    "@masafa/utils": "workspace:*"
+    "@masafa/utils": "workspace:*",
+    "lucide-react": "^1.89.0",
+    "openapi-fetch": "^0.17.0"
   },
   "peerDependencies": {
     "next": "^16.0.0",
@@ -25,12 +26,12 @@
   },
   "devDependencies": {
     "@masafa/tsconfig": "workspace:*",
+    "@types/react": "^19.2.0",
     "next": "^16.5.0",
-    "openapi-typescript": "^7.13.0",
-    "typescript": "^5.9.3",
-    "vitest": "^4.0.0",
     "next-intl": "^4.16.0",
+    "openapi-typescript": "^7.13.0",
     "react": "^19.2.0",
-    "@types/react": "^19.2.0"
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.0"
   }
 }

@@ -12,6 +12,8 @@ const badgeVariants = cva("inline-flex h-[26px] flex-none items-center gap-1.5 w
       info: "bg-info-bg text-info",
       /** نعناعي ونص أسود (في الطريق) */
       brand: "bg-brand text-brand-fg",
+      /** أسود (دور مدير) */
+      dark: "bg-[#18181B] text-white",
     },
   },
   defaultVariants: { tone: "neutral" },

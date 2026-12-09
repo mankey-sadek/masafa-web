@@ -55,7 +55,8 @@
       "lastMonth": "Last month",
       "custom": "Custom",
       "lastWeek": "Last week"
-    }
+    },
+    "brand": "Masafet El Sekka"
   },
   "auth": {
     "title": "Sign in",
@@ -66,15 +67,26 @@
     "sendCode": "Send code",
     "code": "Verification code",
     "codeHint": "Enter the 6-digit code",
-    "verify": "Sign in",
+    "verify": "Confirm",
     "changePhone": "Change number",
     "invalidCode": "The code is 6 digits",
     "wrongCode": "Wrong or expired code",
     "tooMany": "Too many attempts, wait a bit and try again",
     "notAllowed": "This account can't access this dashboard",
-    "codeSent": "We sent a code to {phone}",
-    "resendIn": "Resend in {s}s",
-    "resend": "Resend code"
+    "codeSent": "We sent a 6-digit code to {phone}",
+    "resendIn": "Resend in <b>{time}</b>",
+    "resend": "Resend code",
+    "subtitle": "Enter your mobile number and we'll send you a code.",
+    "codeTitle": "Enter the verification code",
+    "lockedTitle": "Attempts paused",
+    "lockedWait": "You entered a wrong code too many times. Try again in <b>{time}</b> minutes, or contact support.",
+    "lockedBody": "You entered a wrong code too many times. Request a new code shortly, or contact support.",
+    "contactSupport": "Contact support",
+    "newCode": "Request a new code",
+    "tagline": {
+      "admin": "Manage orders, drivers, merchants and finance for the whole platform.",
+      "merchant": "Track your store's orders, menu and payouts in one place."
+    }
   },
   "admin": {
     "title": "Admin dashboard",
@@ -1157,7 +1169,7 @@
       "netCol": "Net"
     },
     "staff": {
-      "title": "Store staff",
+      "title": "Staff",
       "hint": "Staff sign in to the merchant dashboard with their number and an OTP, take orders and edit the menu.",
       "add": "Add staff",
       "phone": "Staff mobile number",
@@ -1168,9 +1180,26 @@
       "remove": "Remove",
       "lastLogin": "Last login {time}",
       "neverLoggedIn": "Hasn't logged in yet",
-      "blocked": "Blocked",
+      "blocked": "Suspended",
       "invalidPhone": "Invalid Egyptian mobile number",
-      "ownerOnly": "Only the store owner manages staff"
+      "ownerOnly": "Only the store owner manages staff",
+      "addConfirm": "Add",
+      "phoneCol": "Phone",
+      "role": "Role",
+      "status": "Status",
+      "lastLoginCol": "Last login",
+      "actions": "Actions",
+      "active": "Active",
+      "matrix": "Role permissions",
+      "permission": "Permission",
+      "yes": "Allowed",
+      "no": "Not allowed",
+      "perm": {
+        "orders": "Accept and reject orders",
+        "menu": "Edit menu and prices",
+        "reports": "View reports and statement",
+        "staff": "Manage staff"
+      }
     },
     "store": {
       "statusTitle": "Store status",
@@ -1222,7 +1251,18 @@
       },
       "etaPromise": "Delivery promise (min)",
       "etaPromiseHint": "Empty = no promise",
-      "etaRange": "Delivery promise is 5 to 180 minutes"
+      "etaRange": "Delivery promise is 5 to 180 minutes",
+      "title": "Store details",
+      "saveAll": "Save changes",
+      "identity": "Identity",
+      "changeLogo": "Change logo",
+      "changeCover": "Change cover",
+      "nameAr": "Store name (Arabic)",
+      "nameEn": "Store name (English)",
+      "phone": "Store phone",
+      "identityHint": "Name and phone are changed by the admin team; contact support.",
+      "closedDay": "Closed",
+      "delivery": "Delivery"
     },
     "menu": {
       "products": "Items ({n})",
@@ -1333,6 +1373,19 @@
         "status": "Status"
       },
       "subtitle": "Create discounts for your store and book ad placements in the app."
+    },
+    "pending": {
+      "title": "Your store is under review",
+      "body": "We received {store}'s details. Our team reviews them within two working days and will message you when it's live.",
+      "steps": "Activation steps",
+      "inProgress": "In progress",
+      "step": {
+        "received": "Request received",
+        "review": "Document review",
+        "menu": "Menu setup with our team",
+        "live": "Store activation"
+      },
+      "prepareMenu": "Prepare your menu now"
     }
   },
   "orders": {
