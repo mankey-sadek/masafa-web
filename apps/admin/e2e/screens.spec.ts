@@ -69,25 +69,28 @@ test("reports render store and driver tables", async ({ page }) => {
   expect((await download).suggestedFilename()).toMatch(/^stores-/);
 });
 
-test("settings: edit a platform setting, see fixed rules, undo", async ({ page }) => {
+test("settings: tabs, save changes, fixed rules, undo", async ({ page }) => {
   await page.goto("/settings");
+  await expect(page.getByRole("region", { name: "المنصة" }).getByLabel("رقم الدعم")).toHaveValue("+20225550000");
+  await expect(page.getByText("بوابة الدفع")).toBeVisible();
+  await page.getByRole("radio", { name: "الدفع" }).click();
   const finance = page.getByRole("region", { name: "المالية" });
   const field = finance.getByLabel("نسبة المنصة من رسوم التوصيل (٪)");
   await expect(field).toHaveValue("10");
   await field.fill("80");
-  await finance.getByRole("form", { name: "نسبة المنصة من رسوم التوصيل" }).getByRole("button", { name: "حفظ" }).click();
+  await page.getByRole("button", { name: "حفظ التغييرات" }).click();
   await expect(finance.getByText(/القيمة لازم تكون بين/)).toBeVisible();
   await field.fill("12.5");
-  await finance.getByRole("form", { name: "نسبة المنصة من رسوم التوصيل" }).getByRole("button", { name: "حفظ" }).click();
+  await page.getByRole("button", { name: "حفظ التغييرات" }).click();
   await expect(page.getByText("تم حفظ «نسبة المنصة من رسوم التوصيل»")).toBeVisible();
   await expect(finance.getByText(/الافتراضي/)).toBeVisible();
   await page.getByRole("button", { name: "تراجع" }).click();
   await expect(field).toHaveValue("10");
+  await page.getByRole("radio", { name: "الطلبات" }).click();
   const dispatch = page.getByRole("region", { name: "الإسناد (ثابت)" });
   await expect(dispatch.getByText("٦٠ ثانية")).toBeVisible();
   await expect(dispatch.getByText("ثابت", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "المناطق ورسوم التوصيل" })).toBeVisible();
-  await expect(page.getByText("قيد البناء")).toHaveCount(0);
 });
 
 test("zones: invalid GeoJSON is rejected", async ({ page }) => {
@@ -152,53 +155,49 @@ test("drivers: rejecting needs a reason", async ({ page }) => {
   await expect(page.getByText("اكتب سبب القرار")).toBeVisible();
 });
 
-test("finance: change delivery share and record a cash remittance", async ({ page }) => {
+test("finance: KPIs and record a cash remittance", async ({ page }) => {
   await page.goto("/finance");
-  const share = page.getByRole("form", { name: "نسبة المنصة من رسوم التوصيل" });
-  await expect(share.getByLabel(/النسبة/)).toHaveValue("10");
-  await share.getByLabel(/النسبة/).fill("60");
-  await share.getByRole("button", { name: "حفظ" }).click();
-  await expect(share.getByText("النسبة يجب أن تكون بين ٠ و٥٠")).toBeVisible();
-  await share.getByLabel(/النسبة/).fill("12.5");
-  await share.getByRole("button", { name: "حفظ" }).click();
-  await expect(share.getByText("تم الحفظ")).toBeVisible();
-
+  await expect(page.getByText("إجمالي المدفوعات")).toBeVisible();
+  await page.getByRole("radio", { name: "نقدية المناديب" }).click();
   const remit = page.getByRole("form", { name: "توريد نقدية من مندوب" });
   await expect(remit.getByRole("option", { name: /أحمد حسن/ })).toBeAttached();
   await remit.getByLabel("المندوب").selectOption({ label: "أحمد حسن (+201022223333)" });
   await remit.getByLabel(/المبلغ/).fill("1500");
   await remit.getByRole("button", { name: "تسجيل التوريد" }).click();
   await expect(page.getByText("ضمن الحد")).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "نقدية مورّدة" })).toBeVisible();
 });
 
-test("finance: approve, reject and pay out requests; settlements", async ({ page }) => {
+test("finance: approve, reject and pay out requests", async ({ page }) => {
   await page.goto("/finance");
+  await page.getByRole("radio", { name: "سحوبات المناديب" }).click();
   const row = page.getByRole("row", { name: /فودافون كاش/ });
   await expect(row).toBeVisible();
   await row.getByRole("button", { name: "رفض" }).click();
+  await row.getByRole("button", { name: "تأكيد" }).click();
   await expect(row.getByText("اكتب سبب الرفض أولًا")).toBeVisible();
+  await row.getByRole("button", { name: "إلغاء" }).click();
   await row.getByRole("button", { name: "اعتماد" }).click();
-  await expect(page.getByRole("row", { name: /فودافون كاش/ })).toHaveCount(0);
+  await expect(row.getByText("معتمد بانتظار التحويل")).toBeVisible();
 
-  await page.getByRole("radio", { name: "معتمد بانتظار التحويل" }).click();
+  await page.getByRole("radio", { name: "تسويات التجار" }).click();
   const approved = page.getByRole("row", { name: /تحويل بنكي/ });
-  await approved.getByRole("textbox").fill("TRX-1");
   await approved.getByRole("button", { name: "تأكيد التحويل" }).click();
-  await expect(page.getByRole("row", { name: /تحويل بنكي/ })).toHaveCount(0);
-
-  await expect(page.getByRole("columnheader", { name: "نقدية مورّدة" })).toBeVisible();
-  await page.getByLabel("صاحب الطلب").last().selectOption("STORE");
+  await approved.getByRole("textbox").fill("TRX-1");
+  await approved.getByRole("button", { name: "تأكيد", exact: true }).click();
+  await expect(page.getByRole("row", { name: /تحويل بنكي/ }).getByText("تم التحويل")).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "نقدية مورّدة" })).toHaveCount(0);
 });
 
-test("audit log filters by service", async ({ page }) => {
+test("audit log filters by action type", async ({ page }) => {
   await page.goto("/audit");
-  await expect(page.getByRole("cell", { name: "catalog" })).toBeVisible();
-  await page.getByLabel("الخدمة").selectOption("payments");
-  await expect(page.getByRole("cell", { name: "catalog" })).toHaveCount(0);
-  await expect(page.getByRole("cell", { name: "payments" })).toBeVisible();
-  await page.getByText("عرض").first().click();
+  await expect(page.getByRole("cell", { name: "تعديل العمولة" })).toBeVisible();
+  await page.getByLabel("نوع العملية").selectOption("payments");
+  await expect(page.getByRole("cell", { name: "تعديل العمولة" })).toHaveCount(0);
+  await expect(page.getByRole("cell", { name: "تعديل نسبة التوصيل" })).toBeVisible();
+  await page.getByText("bps: 1000").click();
   await expect(page.getByText('"bps": 1000')).toBeVisible();
+  await expect(page.getByText("السجل للقراءة فقط")).toBeVisible();
 });
 
 test("customers: search and open details", async ({ page }) => {
@@ -258,10 +257,11 @@ test("stores: edit commission from the side panel", async ({ page }) => {
 test("team: add support member; last admin is protected", async ({ page }) => {
   await page.goto("/roles");
   await expect(page.getByText("+201099000002")).toBeVisible();
+  await page.getByRole("button", { name: "دعوة مستخدم" }).click();
   await page.getByLabel("رقم الموبايل").fill("01099000003");
   await page.getByRole("button", { name: "إضافة عضو" }).click();
   await expect(page.getByText("+201099000003")).toBeVisible();
-  await page.getByRole("button", { name: "سحب أدمن +201099000001" }).click();
+  await page.getByRole("button", { name: "سحب مدير عام +201099000001" }).click();
   await expect(page.getByText("لا يمكن سحب آخر أدمن")).toBeVisible();
 });
 
@@ -289,14 +289,13 @@ test("support: reply to a ticket and resolve it", async ({ page }) => {
   await expect(panel.getByText("محلولة")).toBeVisible();
 });
 
-test("support: filters with no results offer clear filters", async ({ page }) => {
+test("support: status pills and priority", async ({ page }) => {
   await page.goto("/support");
   await expect(page.getByRole("button", { name: /الطلب وصل ناقص صنف/ })).toBeVisible();
-  await page.getByLabel("النوع").selectOption("PARCEL");
-  await expect(page.getByText("لا نتائج بهذه الفلاتر")).toBeVisible();
-  await page.getByRole("button", { name: "مسح الفلاتر" }).click();
-  await expect(page.getByRole("button", { name: /الطلب وصل ناقص صنف/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: /#1041/ })).toBeVisible();
+  await expect(page.getByText("عاجل")).toBeVisible();
+  await page.getByRole("button", { name: "قيد المعالجة" }).click();
+  await expect(page.getByRole("button", { name: /السحب متأخر/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /الطلب وصل ناقص صنف/ })).toHaveCount(0);
 });
 
 test("orders: wallet credit for an order", async ({ page }) => {

@@ -505,10 +505,31 @@
       "cashDebtNow": "Cash held now",
       "balanceNow": "Balance now",
       "onHoldNow": "On hold for payout",
-      "rangeTooLong": "Range can't exceed 92 days"
+      "rangeTooLong": "Range can't exceed 92 days",
+      "party": "Party",
+      "periodCol": "Date",
+      "receipt": "Receipt",
+      "confirm": "Confirm",
+      "settlementsOf": "Period summary {period}",
+      "kpiPayments": "Total payments",
+      "kpiPaymentsHint": "All services",
+      "kpiCommission": "Platform commission",
+      "kpiStoresDue": "Due to merchants",
+      "kpiStoresDueHint": "Paid out on request",
+      "kpiCash": "Cash held by drivers",
+      "kpiCashHint": "{n} over the limit",
+      "tabs": "Finance sections",
+      "tab": {
+        "stores": "Merchant settlements",
+        "drivers": "Driver withdrawals",
+        "refunds": "Refunds",
+        "cash": "Driver cash"
+      },
+      "refundsHint": "Refunds are issued from the order itself: open it from Orders, then refund to the card or credit the wallet.",
+      "goOrders": "Open orders"
     },
     "audit": {
-      "hint": "Every successful action by an admin account in any service, newest first. Sensitive values are masked.",
+      "hint": "Every change to money, permissions or accounts is recorded here.",
       "target": "Search path or ID",
       "service": "Service",
       "method": "Action type",
@@ -523,6 +544,48 @@
         "PUT": "Update (PUT)",
         "PATCH": "Partial update (PATCH)",
         "DELETE": "Delete (DELETE)"
+      },
+      "role": "Role",
+      "ip": "IP address",
+      "kind": "Action type",
+      "period": "Period",
+      "allUsers": "All users",
+      "allKinds": "All actions",
+      "allTime": "All time",
+      "last7": "Last 7 days",
+      "parcels": "Parcels",
+      "readOnly": "The log is read-only and cannot be edited or deleted.",
+      "kinds": {
+        "finance": "Finance",
+        "merchants": "Merchants and offers",
+        "people": "Drivers and customers",
+        "accounts": "Accounts and permissions",
+        "pricing": "Pricing",
+        "orders": "Orders",
+        "marketing": "Marketing and notifications",
+        "reports": "Reports",
+        "tracking": "Tracking"
+      },
+      "op": {
+        "deliveryCommission": "Delivery share changed",
+        "commission": "Commission changed",
+        "storeStatus": "Store status changed",
+        "storeCreate": "Store added",
+        "driverReview": "Driver reviewed",
+        "pricing": "Pricing changed",
+        "zones": "Zones changed",
+        "campaign": "Broadcast",
+        "accountStatus": "Account suspended/enabled",
+        "payout": "Payout decision",
+        "refund": "Refund",
+        "credit": "Wallet credit",
+        "remittance": "Cash remittance",
+        "settings": "Settings changed",
+        "staff": "Permissions changed",
+        "offer": "Offers and codes",
+        "banner": "Banners",
+        "ad": "Partner ads",
+        "support": "Support"
       }
     },
     "customers": {
@@ -604,7 +667,7 @@
       "phone": "Mobile number",
       "role": "Role",
       "roles": {
-        "ADMIN": "Admin",
+        "ADMIN": "General manager",
         "SUPPORT": "Support"
       },
       "revoke": "Revoke",
@@ -614,7 +677,27 @@
       "invalidPhone": "Invalid Egyptian mobile number",
       "lastAdmin": "You can't remove the last admin",
       "cannotRevokeSelf": "You can't revoke your own role",
-      "forbidden": "Only admins can do this"
+      "forbidden": "Only admins can do this",
+      "invite": "Invite user",
+      "matrix": "Permissions matrix",
+      "permission": "Permission",
+      "allowed": "Allowed",
+      "notAllowed": "Not allowed",
+      "area": {
+        "orders": "Orders",
+        "drivers": "Drivers and document review",
+        "merchants": "Merchants and commission",
+        "pricing": "Pricing and zones",
+        "finance": "Finance and settlements",
+        "support": "Support and refunds",
+        "roles": "Permissions"
+      },
+      "user": "User",
+      "email": "Email",
+      "lastLoginCol": "Last login",
+      "edit": "Edit",
+      "suspend": "Suspend",
+      "makeRole": "Add role {role}"
     },
     "support": {
       "search": "Ticket number or subject",
@@ -658,7 +741,24 @@
       "reply": "Reply",
       "send": "Send",
       "replyHint": "The user gets a push notification; your name isn't shown.",
-      "closedHint": "The ticket is closed. Reopen it to reply."
+      "closedHint": "The ticket is closed. Reopen it to reply.",
+      "ticketCol": "Ticket",
+      "customerCol": "Customer",
+      "subjectCol": "Subject",
+      "orderCol": "Order",
+      "agoCol": "Since",
+      "priorityLabel": "Priority",
+      "priority": {
+        "HIGH": "Urgent",
+        "NORMAL": "Medium",
+        "LOW": "Low"
+      },
+      "pill": {
+        "OPEN": "Open",
+        "PENDING_USER": "In progress",
+        "CLOSED": "Closed"
+      },
+      "fullRefund": "Full refund"
     },
     "settings": {
       "account": "Your account",
@@ -698,7 +798,20 @@
         "notificationTemplates": "Notification templates"
       },
       "envDev": "Development",
-      "envStaging": "Staging"
+      "envStaging": "Staging",
+      "saveAll": "Save changes",
+      "savedMany": "{n} changes saved",
+      "platform": "Platform",
+      "operations": "Operations",
+      "gateway": "Payment gateway",
+      "gatewayHint": "Not chosen yet. Options: Paymob or Fawry. This section changes after the decision.",
+      "notificationsHint": "Notification texts and broadcasts are managed from Marketing.",
+      "tabs": {
+        "general": "General",
+        "payments": "Payments",
+        "notifications": "Notifications",
+        "orders": "Orders"
+      }
     },
     "goodwill": {
       "title": "Wallet credit",

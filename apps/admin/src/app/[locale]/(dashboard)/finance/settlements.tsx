@@ -2,8 +2,9 @@
 
 import { ApiError, unwrap } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
-import { Card, CardTitle, DataTable, DateRange, Select } from "@masafa/ui";
-import { addDays, cairoToday, formatMoney } from "@masafa/utils";
+import { Card, CardTitle, DataTable } from "@masafa/ui";
+import { NameCell } from "../reports/reports-view";
+import { formatMoney } from "@masafa/utils";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useLocale, useTranslations } from "next-intl";
@@ -26,14 +27,11 @@ export interface Settlement {
 const MAX_DAYS = 92;
 
 /** تسويات الفترة لكل مندوب أو متجر من دفتر القيود (أيام القاهرة، حد أقصى 92 يومًا). */
-export function Settlements() {
+export function Settlements({ ownerType, range }: { ownerType: "DRIVER" | "STORE"; range: { from: string; to: string } }) {
   const t = useTranslations();
   const locale = useLocale() as "ar" | "en";
   const labels = useTableLabels();
   const { api, mock } = useApi();
-  const today = cairoToday();
-  const [ownerType, setOwnerType] = useState<"DRIVER" | "STORE">("DRIVER");
-  const [range, setRange] = useState({ from: addDays(today, -6), to: today });
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
   const cursor = cursors[cursors.length - 1];
   const tooLong = (Date.parse(range.to) - Date.parse(range.from)) / 86_400_000 + 1 > MAX_DAYS || range.to < range.from;
@@ -52,7 +50,7 @@ export function Settlements() {
 
   const money = (v?: number) => (v == null ? "—" : formatMoney(v, locale));
   const columns: ColumnDef<Settlement>[] = [
-    { accessorKey: "ownerId", header: t(`admin.finance.ownerType.${ownerType}`), cell: ({ row }) => <span dir="ltr" className="font-mono text-caption" title={row.original.ownerId}>…{row.original.ownerId.slice(-6)}</span> },
+    { accessorKey: "ownerId", header: t(`admin.finance.ownerType.${ownerType}`), cell: ({ row }) => <span className="font-semibold"><NameCell kind={ownerType === "STORE" ? "store" : "driver"} id={row.original.ownerId} /></span> },
     { accessorKey: "jobs", header: t("admin.finance.jobs"), cell: ({ row }) => <span className="tabular-nums">{row.original.jobs}</span> },
     { accessorKey: "earned", header: t("admin.finance.earned"), cell: ({ row }) => money(row.original.earned) },
     { accessorKey: "paidOut", header: t("admin.finance.paidOut"), cell: ({ row }) => money(row.original.paidOut) },
@@ -69,18 +67,7 @@ export function Settlements() {
 
   return (
     <Card className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <CardTitle>{t("admin.finance.settlements")}</CardTitle>
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="w-40">
-            <Select label={t("admin.finance.owner")} value={ownerType} onChange={(e) => { setOwnerType(e.target.value as "DRIVER" | "STORE"); setCursors([undefined]); }}>
-              <option value="DRIVER">{t("admin.finance.ownerType.DRIVER")}</option>
-              <option value="STORE">{t("admin.finance.ownerType.STORE")}</option>
-            </Select>
-          </div>
-          <DateRange from={range.from} to={range.to} labels={{ from: t("common.from"), to: t("common.to") }} onChange={(r) => { setRange(r); setCursors([undefined]); }} />
-        </div>
-      </div>
+      <CardTitle>{t("admin.finance.settlementsOf", { period: `${range.from} → ${range.to}` })}</CardTitle>
       {tooLong ? (
         <p role="alert" className="text-label text-danger">{t("admin.finance.rangeTooLong")}</p>
       ) : (
