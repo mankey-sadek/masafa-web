@@ -439,7 +439,29 @@
       "mapNote": "Simplified view without street tiles until a Google Maps web key is available. Grey: no location for 30 seconds.",
       "activeNow": "Active drivers now",
       "list": "Drivers on the map",
-      "secondsAgo": "{s}s ago"
+      "secondsAgo": "{s}s ago",
+      "filter": "Driver state",
+      "mode": {
+        "all": "All drivers",
+        "available": "Available",
+        "delivery": "On delivery",
+        "ride": "On ride"
+      },
+      "driverCard": "Driver card",
+      "currentJob": "Current job",
+      "lastSeen": "Last update",
+      "call": "Call",
+      "profile": "Profile",
+      "job": {
+        "order": "Order",
+        "ride": "Ride",
+        "parcel": "Parcel"
+      },
+      "vehicle": {
+        "MOTORCYCLE": "Motorcycle",
+        "CAR": "Car",
+        "BICYCLE": "Bicycle"
+      }
     },
     "team": {
       "hint": "The admin dashboard team. Support can view only; decisions (approvals, commissions, blocking, finance) are for admins.",

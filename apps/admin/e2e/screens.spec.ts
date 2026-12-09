@@ -188,7 +188,12 @@ test("live map shows moving drivers (mock tracking)", async ({ page }) => {
   await page.goto("/live-map");
   await expect(page.getByText("متصل")).toBeVisible();
   await expect(page.getByTestId("driver-dot")).toHaveCount(6);
-  await expect(page.getByTestId("active-count")).toHaveText("6");
+  await expect(page.getByTestId("active-count")).toHaveText(/^(6|٦)$/);
+  const card = page.getByRole("region", { name: "بطاقة المندوب" });
+  await expect(card).toContainText("MS-10001");
+  await page.getByRole("button", { name: "في مشوار" }).click();
+  await expect(page.getByTestId("driver-dot")).toHaveCount(2);
+  await expect(card).toContainText("في مشوار");
 });
 
 test("stores: publish a draft, pause with a reason", async ({ page }) => {
