@@ -10,8 +10,14 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
   const { storeId } = await getCurrentStore();
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("merchant.nav.menu")} subtitle={t("merchant.menu.subtitle")} />
-      {storeId ? <MenuView storeId={storeId} /> : <Card><EmptyState title={t("merchant.orders.noStore")} /></Card>}
+      {storeId ? (
+        <MenuView storeId={storeId} />
+      ) : (
+        <>
+          <PageHeader title={t("merchant.nav.menu")} subtitle={t("merchant.menu.subtitle")} />
+          <Card><EmptyState title={t("merchant.orders.noStore")} /></Card>
+        </>
+      )}
     </div>
   );
 }

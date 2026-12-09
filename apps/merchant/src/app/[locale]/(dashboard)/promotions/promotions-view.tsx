@@ -7,12 +7,14 @@ import { bpsToPercent, formatMoney, parsePounds } from "@masafa/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
+import { LayoutGrid, Megaphone, Plus, Search } from "lucide-react";
 import { OfferForm } from "@/components/offer-form";
 import { merchantPromoMocks } from "@/lib/promo-mocks";
 
 const offerTone: Record<string, NonNullable<BadgeProps["tone"]>> = { DRAFT: "neutral", PENDING: "warning", ACTIVE: "success", SCHEDULED: "info", ENDED: "neutral", REJECTED: "danger" };
 const campaignTone: Record<string, NonNullable<BadgeProps["tone"]>> = { PENDING: "warning", APPROVED: "info", ACTIVE: "success", EXHAUSTED: "neutral", ENDED: "neutral", REJECTED: "danger" };
 const DAY = 86_400_000;
+const PLACEMENT_ICON: Record<string, typeof Megaphone> = { FEATURED_CARD: Megaphone, SEARCH_TOP: Search, STORE_LIST_TOP: LayoutGrid, BANNER_SLOT: LayoutGrid };
 const dateInput = (d: Date) => d.toISOString().slice(0, 10);
 
 /** عدد الوحدات المدفوعة للحجز بالوقت: الكسر وحدة كاملة (نفس قاعدة الخادم). */
@@ -69,7 +71,7 @@ function Offers({ storeId }: { storeId: string }) {
     <Card className="flex flex-col gap-3" role="region" aria-label={t("offers")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <CardTitle>{t("offers")}</CardTitle>
-        {!editing && <Button variant="brand" size="sm" onClick={() => setEditing({})}>{t("newOffer")}</Button>}
+        {!editing && <Button size="sm" onClick={() => setEditing({})}><Plus aria-hidden size={14} />{t("newOffer")}</Button>}
       </div>
       {editing && (
         <OfferForm
@@ -91,13 +93,16 @@ function Offers({ storeId }: { storeId: string }) {
         <ul className="ms-stagger flex flex-col">
           {list.data.map((o) => (
             <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-2 last:border-0">
-              <div className="flex flex-col">
+              <div className="flex min-w-0 items-center gap-2">
+              <span className="shrink-0 rounded-full bg-[var(--ms-mint-500)] px-2.5 py-0.5 text-caption font-bold text-black">{value(o)}</span>
+              <div className="flex min-w-0 flex-col">
                 <span className="font-semibold">{locale === "ar" ? o.titleAr : o.titleEn}</span>
                 <span className="text-caption text-muted">
-                  {value(o)} · {df.format(new Date(o.startsAt))} – {df.format(new Date(o.endsAt))}
+                  {df.format(new Date(o.startsAt))} – {df.format(new Date(o.endsAt))}
                   {o.code && <span dir="ltr" className="ms-2 rounded-full bg-surface-muted px-2 font-mono">{o.code}</span>}
                 </span>
                 {o.rejectionReason && <span className="text-caption text-danger">{t("rejectedBecause", { reason: o.rejectionReason })}</span>}
+              </div>
               </div>
               <div className="flex items-center gap-1">
                 <Badge tone={offerTone[o.status!]}>{tp(`statuses.${o.status}`)}</Badge>
@@ -155,14 +160,24 @@ function Promote({ storeId, placements }: { storeId: string; placements: AdPlace
     <Card className="flex flex-col gap-3" role="region" aria-label={t("promote")}>
       <CardTitle>{t("promote")}</CardTitle>
       <p className="text-label text-muted">{t("promoteHint")}</p>
-      <form className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" onSubmit={submit}>
-        <Select label={t("placement")} value={key} onChange={(e) => setKey(e.target.value as AdPlacementKey)}>
-          {available.map((x) => (
-            <option key={x.key} value={x.key}>
-              {ta(`placements.${x.key}`)} · {formatMoney(x.price ?? 0, locale)}/{ta(`pricing.${x.pricing}`)}
-            </option>
-          ))}
-        </Select>
+      <form className="grid grid-cols-1 gap-3 sm:grid-cols-2" onSubmit={submit} aria-label={t("promote")}>
+        <fieldset className="flex flex-col gap-2 sm:col-span-2">
+          <legend className="mb-1 text-label font-semibold">{t("placement")}</legend>
+          {available.map((x) => {
+            const Icon = PLACEMENT_ICON[x.key!] ?? Megaphone;
+            const on = key === x.key;
+            return (
+              <label key={x.key} className={`flex cursor-pointer items-center gap-3 rounded-[14px] p-3 ${on ? "bg-white ring-2 ring-[var(--ms-mint-500)]" : "bg-white/60 ring-1 ring-[var(--ms-border)] hover:bg-white"}`}>
+                <input type="radio" name="placement" className="size-5" value={x.key} checked={on} onChange={() => setKey(x.key!)} />
+                <span className="flex flex-1 flex-col">
+                  <span className="text-label font-bold">{ta(`placements.${x.key}`)}</span>
+                  <span className="text-caption text-muted">{formatMoney(x.price ?? 0, locale)} / {ta(`pricing.${x.pricing}`)}</span>
+                </span>
+                <Icon aria-hidden size={18} className="text-muted" />
+              </label>
+            );
+          })}
+        </fieldset>
         <Input type="date" label={t("from")} value={start} min={dateInput(new Date())} onChange={(e) => setStart(e.target.value)} />
         <Input type="date" label={t("to")} value={end} min={start} onChange={(e) => setEnd(e.target.value)} />
         {perClick ? (
@@ -173,10 +188,10 @@ function Promote({ storeId, placements }: { storeId: string; placements: AdPlace
             <span className="text-h3 font-bold tabular-nums">{estimate !== null ? formatMoney(estimate, locale) : "—"}</span>
           </div>
         )}
-        {p && (p.used ?? 0) >= (p.capacity ?? 1) && <p className="text-caption text-warning sm:col-span-2 xl:col-span-4">{t("full")}</p>}
-        {error && <p role="alert" className="text-label text-danger sm:col-span-2 xl:col-span-4">{error}</p>}
-        <div className="sm:col-span-2 xl:col-span-4">
-          <Button type="submit" variant="brand" disabled={send.isPending || !p}>{t("sendRequest")}</Button>
+        {p && (p.used ?? 0) >= (p.capacity ?? 1) && <p className="text-caption text-warning sm:col-span-2">{t("full")}</p>}
+        {error && <p role="alert" className="text-label text-danger sm:col-span-2">{error}</p>}
+        <div className="sm:col-span-2">
+          <Button type="submit" className="w-full" disabled={send.isPending || !p}>{t("sendRequest")}</Button>
         </div>
       </form>
       <p className="text-caption text-muted">{t("billingHint")}</p>
@@ -245,8 +260,10 @@ export function PromotionsView({ storeId }: { storeId: string }) {
   });
   return (
     <div className="flex flex-col gap-4">
-      <Offers storeId={storeId} />
-      {placements.data && <Promote storeId={storeId} placements={placements.data} />}
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
+        <Offers storeId={storeId} />
+        {placements.data && <Promote storeId={storeId} placements={placements.data} />}
+      </div>
       <Campaigns storeId={storeId} />
     </div>
   );
