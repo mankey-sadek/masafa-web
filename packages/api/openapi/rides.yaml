@@ -81,6 +81,12 @@ paths:
       summary: (إدارة) إضافة قاعدة تسعير جديدة (لا تعديل على القديمة، فقط validTo)
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/FareRule' } } } }
       responses: { '201': { description: Created }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' } }
+  /admin/rides:
+    get:
+      summary: (إدارة/دعم) كل المشاوير، بنفس شكل /admin/orders (الأحدث أولًا)
+      security: [{ bearer: [] }]
+      parameters: [{ name: q, in: query, description: الرقم, schema: { type: string, pattern: '^[0-9]{1,12}$' } }, { name: status, in: query, schema: { type: string, enum: [REQUESTED, ASSIGNED, DRIVER_ARRIVED, IN_PROGRESS, COMPLETED, CANCELLED, NO_DRIVER_FOUND] } }, { name: customerId, in: query, schema: { type: string, format: uuid } }, { name: driverId, in: query, schema: { type: string, format: uuid } }, { name: from, in: query, schema: { type: string, format: date } }, { name: to, in: query, description: شامل اليوم كله, schema: { type: string, format: date } }, { $ref: './_common.yaml#/components/parameters/Cursor' }, { $ref: './_common.yaml#/components/parameters/Limit' }]
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: object, required: [items, nextCursor], properties: { items: { type: array, items: { type: object, description: 'Ride (زي GET /rides/{id}) + total (finalFare أو estimatedFare) + customerName + driverName', additionalProperties: true } }, nextCursor: { type: string, nullable: true } } } } } } }
   /admin/peak-windows:
     get:
       summary: (إدارة/دعم) أوقات الذروة للمشاوير

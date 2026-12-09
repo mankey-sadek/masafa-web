@@ -3,10 +3,10 @@ import type { WalletTx } from "./statement-view";
 const base = Date.UTC(2026, 11, 8, 12, 0);
 let balance = 0;
 const rows: WalletTx[] = [
-  { kind: "ORDER_SETTLEMENT", direction: "CREDIT", amount: 21_250, referenceType: "ORDER", referenceId: "1042", referenceNumber: 1042 },
-  { kind: "ORDER_SETTLEMENT", direction: "CREDIT", amount: 13_600, referenceType: "ORDER", referenceId: "1043", referenceNumber: 1043 },
+  { kind: "ORDER_SETTLEMENT", direction: "CREDIT", amount: 21_250, gross: 25_000, commission: 3_750, commissionBps: 1500, discount: 0, referenceType: "ORDER", referenceId: "1042", referenceNumber: 1042 },
+  { kind: "ORDER_SETTLEMENT", direction: "CREDIT", amount: 13_600, gross: 16_000, commission: 2_400, commissionBps: 1500, discount: 0, referenceType: "ORDER", referenceId: "1043", referenceNumber: 1043 },
   { kind: "REFUND", direction: "DEBIT", amount: 4_500, referenceType: "ORDER", referenceId: "1043" },
-  { kind: "ORDER_SETTLEMENT", direction: "CREDIT", amount: 38_250, referenceType: "ORDER", referenceId: "1047", referenceNumber: 1047 },
+  { kind: "ORDER_SETTLEMENT", direction: "CREDIT", amount: 38_250, gross: 45_000, commission: 6_750, commissionBps: 1500, discount: 0, referenceType: "ORDER", referenceId: "1047", referenceNumber: 1047 },
 ]
   .map((r, i) => {
     balance += r.direction === "CREDIT" ? r.amount : -r.amount;

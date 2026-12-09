@@ -260,7 +260,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** بطاقاتي المحفوظة (آخر 4 أرقام فقط) */
+        /** بطاقاتي المحفوظة (آخر 4 أرقام فقط، رمز البوابة مش بيطلع) */
         get: {
             parameters: {
                 query?: never;
@@ -275,12 +275,51 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["CardList"];
+                    };
                 };
             };
         };
         put?: never;
-        post?: never;
+        /** حفظ بطاقة. البوابة الوهمية بترجع { card } (VISA 4242) على طول؛ البوابة الحقيقية هترجع { redirectUrl } لصفحة الحفظ */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            card?: components["schemas"]["Card"];
+                            redirectUrl?: string;
+                        };
+                    };
+                };
+                /** @description TOO_MANY_CARDS (10) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description CARD_SAVE_NOT_AVAILABLE */
+                501: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -297,7 +336,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** حذف بطاقة */
+        /** حذف بطاقة (لو كانت الافتراضية، الأحدث بتبقى الافتراضية) */
         delete: {
             parameters: {
                 query?: never;
@@ -316,8 +355,187 @@ export interface paths {
                     };
                     content?: never;
                 };
+                404: components["responses"]["NotFound"];
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cards/{cardId}/default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** البطاقة الافتراضية */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    cardId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CardList"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/wallets/recipients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** (عميل) التحويل لصاحب، التأكد من المستلم بالرقم (01x أو +201x) */
+        get: {
+            parameters: {
+                query: {
+                    phone: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description مقنّع: "محمد ع."، أو الرقم مقنّع لو مفيش اسم */
+                            name: string;
+                            verified: boolean;
+                        };
+                    };
+                };
+                /** @description INVALID_PHONE أو SELF_TRANSFER */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description RECIPIENT_NOT_FOUND */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/wallets/me/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * (عميل) تحويل فوري من محفظتي لمحفظة صاحب، مايترجعش
+         * @description MAIN لـ MAIN. الحد اليومي (يوم القاهرة) إعداد WALLET_TRANSFER_DAILY_LIMIT (افتراضي 2,000 جنيه). في كشف الحساب: kind WALLET_TRANSFER، direction DEBIT للمرسل وCREDIT للمستلم، description = الملاحظة.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        phone: string;
+                        /** @description قروش */
+                        amount: number;
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            amount: number;
+                            recipient: {
+                                name?: string;
+                            };
+                            note: string | null;
+                            /** @description رصيدي بعد التحويل */
+                            balance: number;
+                            /** Format: date-time */
+                            createdAt: string;
+                        };
+                    };
+                };
+                /** @description INVALID_PHONE، SELF_TRANSFER، IDEMPOTENCY_KEY_REQUIRED */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description RECIPIENT_NOT_FOUND */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description INSUFFICIENT_BALANCE، أو DAILY_LIMIT مع details { limit, remaining } */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -372,7 +590,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** كشف الحساب */
+        /**
+         * كشف الحساب
+         * @description صفوف التسوية (*_SETTLEMENT، CREDIT على MAIN للتاجر والمندوب) فيها كمان gross (قيمة الأصناف أو رسوم التوصيل/الأجرة) وcommission وcommissionBps وdiscount (نصيب التاجر من الخصم)، وamount = الصافي. nextPayoutAt دايمًا null: السحب بالطلب ومفيش تسوية مجدولة.
+         */
         get: {
             parameters: {
                 query?: {
@@ -380,6 +601,10 @@ export interface paths {
                     storeId?: string;
                     /** @description الافتراضي MAIN للتاجر (الرصيد يمشي متصل) وALL لغيره */
                     purpose?: "ALL" | "MAIN" | "PAYOUT_HOLD" | "CASH_DEBT" | "AD_DEBT";
+                    /** @description YYYY-MM-DD القاهرة شامل */
+                    from?: string;
+                    /** @description YYYY-MM-DD القاهرة شامل */
+                    to?: string;
                     cursor?: components["parameters"]["Cursor"];
                     limit?: components["parameters"]["Limit"];
                 };
@@ -396,8 +621,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            items?: components["schemas"]["WalletEntry"][];
-                            page?: components["schemas"]["PageInfo"];
+                            items?: (components["schemas"]["WalletEntry"] & {
+                                gross?: number;
+                                commission?: number;
+                                commissionBps?: number;
+                                discount?: number;
+                            })[];
+                            nextCursor?: string | null;
+                            /** Format: date-time */
+                            nextPayoutAt?: string | null;
                         };
                     };
                 };
@@ -405,6 +637,106 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/driver/debt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * (مندوب) مديونية الكاش
+         * @description outstanding = الكاش اللي حصّلته ولسه ما اتورّدش، netOutstanding = بعد خصم أرباحك (الإيقاف على الصافي)، cap = الحد، blocked = موقوف عن مهام الكاش.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DriverDebt"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/driver/debt/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * (مندوب) سداد المديونية
+         * @description EARNINGS يحوّل من أرباحك للمديونية فورًا (409 INSUFFICIENT_BALANCE لو الأرباح أقل). TOPUP بالكارت: status REQUIRES_ACTION مع paymentAction.redirectUrl، والمديونية تقل بعد تأكيد البوابة. 400 AMOUNT_EXCEEDS_DEBT لو أكبر من outstanding.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description مفتاح فريد (UUID) يولّده العميل. تكرار نفس الطلب بنفس المفتاح يعيد نفس النتيجة. */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        amount: number;
+                        /** @enum {string} */
+                        source: "EARNINGS" | "TOPUP";
+                        /** Format: uuid */
+                        savedCardId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            status?: "CAPTURED" | "REQUIRES_ACTION";
+                            /** Format: uuid */
+                            paymentId?: string;
+                            paymentAction?: {
+                                redirectUrl?: string;
+                            };
+                            debt?: components["schemas"]["DriverDebt"];
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -960,6 +1292,20 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Card: {
+            /** Format: uuid */
+            id: string;
+            /** @example VISA */
+            brand: string;
+            /** @example 4242 */
+            last4: string;
+            expMonth: number;
+            expYear: number;
+            isDefault: boolean;
+        };
+        CardList: {
+            cards: components["schemas"]["Card"][];
+        };
         PlatformSetting: {
             key?: string;
             /** @enum {string} */
@@ -999,6 +1345,14 @@ export interface components {
             cashDebtLimit?: components["schemas"]["Money"];
             canReceiveCashJobs?: boolean;
         };
+        DriverDebt: {
+            outstanding?: number;
+            earnings?: number;
+            netOutstanding?: number;
+            cap?: number;
+            blocked?: boolean;
+            currency?: string;
+        };
         /** @description بترتيب القيد (الأحدث أولًا). balanceAfter = رصيد المحفظة الفرعية purpose بعد الحركة */
         WalletEntry: {
             /** @description رقم تسلسلي (bigint كنص) */
@@ -1032,9 +1386,6 @@ export interface components {
                 [key: string]: unknown;
             };
         };
-        PageInfo: {
-            nextCursor?: string | null;
-        };
     };
     responses: {
         /** @description لا تملك الصلاحية */
@@ -1048,6 +1399,15 @@ export interface components {
         };
         /** @description تعارض (انتقال حالة غير مسموح أو Idempotency-Key مستخدم بطلب مختلف) */
         Conflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description غير موجود */
+        NotFound: {
             headers: {
                 [name: string]: unknown;
             };

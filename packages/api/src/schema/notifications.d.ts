@@ -99,6 +99,8 @@ export interface paths {
                 query?: {
                     /** @description إشعارات تطبيق واحد */
                     app?: "CUSTOMER" | "DRIVER" | "MERCHANT";
+                    /** @description ORDERS = طلبات/مشاوير/طرود، OFFERS = الحملات، ACCOUNT = الباقي (الدعم...). unread بيتحسب على نفس الفلتر */
+                    category?: "ORDERS" | "OFFERS" | "ACCOUNT";
                     cursor?: components["parameters"]["Cursor"];
                     limit?: components["parameters"]["Limit"];
                 };
@@ -121,6 +123,197 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** تفضيلات الإشعارات (من غير ما يتحفظ حاجة = الكل true) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Preferences"];
+                    };
+                };
+            };
+        };
+        /** تعديل جزئي. offers=false يوقف Push الحملات، orderUpdates=false يوقف Push حالات الطلب (بتفضل في الصندوق). sms محفوظ بس */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Preferences"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Preferences"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jobs/{jobType}/{jobId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jobType: "order" | "ride" | "parcel";
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * شات المهمة (العميل والمندوب المسند بس)
+         * @description بيفتح لما مندوب يتسند، وبيقفل بعد 24 ساعة من التسليم/الانتهاء/الإلغاء وساعتها الرسائل بتتمسح. كل رسالة بتبعت FCM للطرف التاني data { type: 'chat', jobType, jobId, messageId } (مش بتظهر في صندوق الإشعارات). v1: Push + polling.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description id آخر رسالة عندك */
+                    after?: string;
+                };
+                header?: never;
+                path: {
+                    jobType: "order" | "ride" | "parcel";
+                    jobId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK (الأقدم أولًا، أقصى 100) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["ChatMessage"][];
+                            open: boolean;
+                            /** Format: date-time */
+                            closesAt: string | null;
+                        };
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        /** إرسال رسالة */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    jobType: "order" | "ride" | "parcel";
+                    jobId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        text: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChatMessage"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                /** @description CHAT_CLOSED */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jobs/{jobType}/{jobId}/messages/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jobType: "order" | "ride" | "parcel";
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** تعليم رسايل الطرف التاني كمقروءة */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    jobType: "order" | "ride" | "parcel";
+                    jobId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description تم */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -594,6 +787,7 @@ export interface paths {
                     /** @description me أو معرّف موظف */
                     assignedTo?: string;
                     accountId?: string;
+                    priority?: "LOW" | "NORMAL" | "HIGH";
                     /** @description رقم التذكرة أو جزء من العنوان */
                     q?: string;
                     cursor?: components["parameters"]["Cursor"];
@@ -755,6 +949,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/support/tickets/{id}/priority": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** (دعم) أولوية التذكرة */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["TicketId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        priority: "LOW" | "NORMAL" | "HIGH";
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Ticket"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/support/tickets/{id}/assign": {
         parameters: {
             query?: never;
@@ -804,6 +1044,21 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Preferences: {
+            orderUpdates?: boolean;
+            offers?: boolean;
+            sms?: boolean;
+        };
+        ChatMessage: {
+            id: string;
+            /** @enum {string} */
+            from: "CUSTOMER" | "DRIVER";
+            text: string;
+            /** Format: date-time */
+            sentAt: string;
+            /** Format: date-time */
+            readAt: string | null;
+        };
         /**
          * @description PENDING_USER = الدعم رد ومستني العميل
          * @enum {string}
@@ -828,6 +1083,19 @@ export interface components {
             jobType?: "order" | "ride" | "parcel" | null;
             /** Format: uuid */
             jobId?: string | null;
+            /** @description رقم الطلب المعروض (الطلبات بس حاليًا) */
+            jobNumber?: number | null;
+            /**
+             * Format: uuid
+             * @description = jobId لو jobType order
+             */
+            orderId?: string | null;
+            orderNumber?: number | null;
+            /**
+             * @description الافتراضي NORMAL
+             * @enum {string}
+             */
+            priority?: "LOW" | "NORMAL" | "HIGH";
             status?: components["schemas"]["TicketStatus"];
             /** Format: uuid */
             assignedTo?: string | null;
@@ -869,6 +1137,10 @@ export interface components {
                 data: {
                     [key: string]: unknown;
                 };
+                /** @enum {string} */
+                category?: "ORDERS" | "OFFERS" | "ACCOUNT";
+                /** @description masafa://orders/{id} | rides/{id} | parcels/{id} | support/{ticketId} */
+                deepLink?: string | null;
                 /** Format: date-time */
                 readAt: string | null;
                 /** Format: date-time */
@@ -916,8 +1188,8 @@ export interface components {
         };
     };
     responses: {
-        /** @description لا تملك الصلاحية */
-        Forbidden: {
+        /** @description غير موجود */
+        NotFound: {
             headers: {
                 [name: string]: unknown;
             };
@@ -925,8 +1197,8 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description غير موجود */
-        NotFound: {
+        /** @description لا تملك الصلاحية */
+        Forbidden: {
             headers: {
                 [name: string]: unknown;
             };

@@ -1,13 +1,16 @@
 "use client";
 
-import { ApiError, unwrap } from "@masafa/api";
+import { ApiError, unwrap, type StoreReport } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
-import { Badge, type BadgeProps, Button, Card, CardTitle, DataTable, Input, Select } from "@masafa/ui";
-import { bpsToPercent, percentToBps } from "@masafa/utils";
+import { Badge, type BadgeProps, Button, Card, DataTable, Input } from "@masafa/ui";
+import { Store, X } from "lucide-react";
+import { Link } from "@/i18n/navigation";
+import { adminMocks } from "@/lib/mocks";
+import { bpsToPercent, percentToBps, thisMonth } from "@masafa/utils";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { useTableLabels } from "@/lib/labels";
 import { storeMocks } from "./mock-stores";
 
@@ -26,27 +29,29 @@ export interface AdminStore {
   rating: number;
   createdAt: string;
 }
-const STATUSES: StoreStatus[] = ["DRAFT", "ACTIVE", "PAUSED", "CLOSED"];
 export const storeTone: Record<StoreStatus, NonNullable<BadgeProps["tone"]>> = { DRAFT: "info", ACTIVE: "success", PAUSED: "warning", CLOSED: "danger" };
 
-/** إجراءات صف المتجر: النشر/الإيقاف/القفل بسبب، وتعديل العمولة. */
-function StoreActions({ s }: { s: AdminStore }) {
+type Panel = { id: string; mode: "commission" | "view" };
+
+/** لوحة جانبية: «تعديل عمولة X» أو «عرض» (حالة المتجر بسبب). */
+function StorePanel({ s, mode, onClose }: { s: AdminStore; mode: Panel["mode"]; onClose: () => void }) {
   const t = useTranslations("admin.merchants");
   const c = useTranslations("common");
+  const locale = useLocale();
   const { api, mock } = useApi();
   const qc = useQueryClient();
-  const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [pct, setPct] = useState(String(bpsToPercent(s.commissionBps)));
   const [error, setError] = useState<string>();
   const done = () => qc.invalidateQueries({ queryKey: ["admin", "stores"] });
+  const name = locale === "ar" ? s.nameAr : s.nameEn;
 
   const status = useMutation({
     mutationFn: async (next: Exclude<StoreStatus, "DRAFT">) =>
       mock
         ? storeMocks.setStatus(s.id, next)
         : unwrap(await api.PUT("/admin/stores/{storeId}/status", { params: { path: { storeId: s.id } }, body: { status: next, ...(reason.trim() ? { reason: reason.trim() } : {}) } })),
-    onSuccess: done,
+    onSuccess: () => { setReason(""); void done(); },
     onError: (e) => setError(e instanceof ApiError && e.status === 409 ? (e.body?.message ?? c("error")) : c("error")),
   });
   const commission = useMutation({
@@ -55,120 +60,141 @@ function StoreActions({ s }: { s: AdminStore }) {
     onSuccess: done,
     onError: () => setError(c("error")),
   });
-
   const act = (next: Exclude<StoreStatus, "DRAFT">) => {
     if (next !== "ACTIVE" && !reason.trim()) return setError(t("reasonRequired"));
     setError(undefined);
     status.mutate(next);
   };
-  const saveCommission = () => {
+  const saveCommission = (e: FormEvent) => {
+    e.preventDefault();
     const v = Number(pct);
     if (!(v >= 0 && v <= 100) || pct === "") return setError(t("commissionRange"));
     setError(undefined);
     commission.mutate(percentToBps(v));
   };
 
-  if (!open) return <Button size="sm" variant="outline" aria-label={`${t("manage")} ${s.nameAr}`} onClick={() => setOpen(true)}>{t("manage")}</Button>;
   return (
-    <div className="flex min-w-64 flex-col gap-2">
-      <Input aria-label={t("statusReason")} placeholder={t("statusReason")} value={reason} onChange={(e) => setReason(e.target.value)} className="min-h-touch text-body" />
-      <div className="flex flex-wrap gap-1">
-        {s.status !== "ACTIVE" && <Button size="sm" variant="primary" disabled={status.isPending} onClick={() => act("ACTIVE")}>{s.status === "DRAFT" ? t("publish") : t("activate")}</Button>}
-        {s.status === "ACTIVE" && <Button size="sm" variant="outline" disabled={status.isPending} onClick={() => act("PAUSED")}>{t("pause")}</Button>}
-        {s.status !== "CLOSED" && <Button size="sm" variant="danger" disabled={status.isPending} onClick={() => act("CLOSED")}>{t("close")}</Button>}
+    <Card className="flex flex-col gap-3 self-start" role="region" aria-label={mode === "commission" ? `${t("editCommissionOf")} ${name}` : name}>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-[16px] font-bold">{mode === "commission" ? `${t("editCommissionOf")} ${name}` : name}</h2>
+        <Button variant="ghost" size="sm" aria-label={c("cancel")} onClick={onClose}><X className="size-4" aria-hidden /></Button>
       </div>
-      <div className="flex items-end gap-2">
-        <div className="w-28">
-          <Input label={`${t("commission")} (${c("percent")})`} inputMode="decimal" dir="ltr" value={pct} onChange={(e) => setPct(e.target.value)} className="min-h-touch text-body" />
+      {mode === "commission" ? (
+        <form className="flex flex-col gap-3" onSubmit={saveCommission}>
+          <Input label={t("commissionPct")} inputMode="decimal" dir="ltr" value={pct} onChange={(e) => setPct(e.target.value)} />
+          <p className="text-caption text-muted">{t("commissionFrom")}</p>
+          <Button type="submit" className="w-full" disabled={commission.isPending}>{c("save")}</Button>
+        </form>
+      ) : (
+        <div className="flex flex-col gap-3">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-label">
+            <dt className="text-muted">{t("status_")}</dt><dd><Badge tone={storeTone[s.status]}>{t(`status.${s.status}`)}</Badge></dd>
+            <dt className="text-muted">{t("ownerPhone")}</dt><dd dir="ltr" className="text-start">{s.ownerPhone}</dd>
+            {s.phone && <><dt className="text-muted">{t("phone")}</dt><dd dir="ltr" className="text-start">{s.phone}</dd></>}
+            <dt className="text-muted">{t("commission")}</dt><dd className="tabular-nums">{bpsToPercent(s.commissionBps)}٪</dd>
+          </dl>
+          {s.status !== "CLOSED" && <Input label={t("statusReason")} value={reason} onChange={(e) => setReason(e.target.value)} />}
+          <div className="flex flex-wrap gap-2">
+            {s.status !== "ACTIVE" && <Button disabled={status.isPending} onClick={() => act("ACTIVE")}>{s.status === "DRAFT" ? t("publish") : t("activate")}</Button>}
+            {s.status === "ACTIVE" && <Button variant="outline" disabled={status.isPending} onClick={() => act("PAUSED")}>{t("pause")}</Button>}
+            {s.status !== "CLOSED" && <Button variant="danger" disabled={status.isPending} onClick={() => act("CLOSED")}>{t("close")}</Button>}
+          </div>
         </div>
-        <Button size="sm" disabled={commission.isPending} onClick={saveCommission}>{c("save")}</Button>
-      </div>
+      )}
       {error && <span role="alert" className="text-caption text-danger">{error}</span>}
       {(status.isSuccess || commission.isSuccess) && !error && <span role="status" className="text-caption text-success">{c("saved")}</span>}
-    </div>
+    </Card>
   );
 }
 
-export function StoresList() {
+/** التصميم A06: جدول المتاجر (صورة، الاسم، الفئة، العمولة، طلبات الشهر، الحالة) وروابط تعديل العمولة/عرض. البحث من الشريط العلوي. */
+export function StoresList({ q = "", onAdd }: { q?: string; onAdd?: ReactNode }) {
   const t = useTranslations();
   const locale = useLocale();
   const labels = useTableLabels();
   const { api, mock } = useApi();
-  const [search, setSearch] = useState("");
-  const [q, setQ] = useState("");
-  const [status, setStatus] = useState<StoreStatus | "">("");
+  const [panel, setPanel] = useState<Panel>();
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
   const cursor = cursors[cursors.length - 1];
-  useEffect(() => {
-    const next = search.trim();
-    if (next === q) return;
-    const id = setTimeout(() => { setQ(next); setCursors([undefined]); }, 300);
-    return () => clearTimeout(id);
-  }, [search, q]);
+  const month = thisMonth();
 
   const list = useQuery({
-    queryKey: ["admin", "stores", q, status, cursor, mock],
+    queryKey: ["admin", "stores", q, cursor, mock],
     queryFn: async (): Promise<{ items: AdminStore[]; nextCursor: string | null }> =>
       mock
-        ? storeMocks.list(q, status || undefined)
-        : (unwrap(await api.GET("/admin/stores", { params: { query: { q: q || undefined, status: status || undefined, cursor, limit: 20 } } })) as unknown as { items: AdminStore[]; nextCursor: string | null }),
+        ? storeMocks.list(q)
+        : (unwrap(await api.GET("/admin/stores", { params: { query: { q: q || undefined, cursor, limit: 20 } } })) as unknown as { items: AdminStore[]; nextCursor: string | null }),
     placeholderData: keepPreviousData,
   });
+  // طلبات الشهر من تقرير المتاجر (نفس الفترة)، صفحة واحدة تكفي لمعظم الحالات.
+  const monthly = useQuery({
+    queryKey: ["admin", "reports", "stores", month, "map", mock],
+    staleTime: 5 * 60_000,
+    queryFn: async (): Promise<Record<string, number>> => {
+      const page = mock ? await adminMocks.stores() : (unwrap(await api.GET("/admin/reports/stores", { params: { query: { ...month, limit: 100 } } })) as { items: StoreReport[] });
+      return Object.fromEntries(page.items.map((r) => [r.storeId!, r.orders ?? 0]));
+    },
+  });
+  const nf = new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-EG");
+  const name = (s: AdminStore) => (locale === "ar" ? s.nameAr : s.nameEn);
+  const current = list.data?.items.find((s) => s.id === panel?.id);
 
   const columns: ColumnDef<AdminStore>[] = [
     {
       accessorKey: "nameAr",
       header: t("admin.merchants.store"),
       cell: ({ row }) => (
-        <span className="flex items-center gap-2">
-          {row.original.logoUrl ? <img src={row.original.logoUrl} alt="" className="size-8 rounded-sm object-cover" /> : <span className="size-8 rounded-sm bg-surface-muted" aria-hidden />}
-          <span className="flex flex-col">
-            <span className="font-semibold">{locale === "ar" ? row.original.nameAr : row.original.nameEn}</span>
-            <span className="text-caption text-muted">{t(`admin.merchants.types.${row.original.type as "OTHER"}`)}</span>
-          </span>
+        <span className="flex items-center gap-2.5">
+          {row.original.logoUrl ? <img src={row.original.logoUrl} alt="" className="size-9 rounded-[8px] object-cover" /> : <span className="flex size-9 items-center justify-center rounded-[8px] bg-[#D1FAE5] text-[#065F46]" aria-hidden><Store className="size-4" /></span>}
+          <span className="font-semibold">{name(row.original)}</span>
         </span>
       ),
     },
-    { accessorKey: "status", header: t("admin.merchants.status_"), cell: ({ row }) => <Badge tone={storeTone[row.original.status]}>{t(`admin.merchants.status.${row.original.status}`)}</Badge> },
-    { accessorKey: "ownerPhone", header: t("admin.merchants.ownerPhone"), cell: ({ row }) => <span dir="ltr">{row.original.ownerPhone}</span> },
+    { accessorKey: "type", header: t("admin.merchants.category"), cell: ({ row }) => t(`admin.merchants.types.${row.original.type as "OTHER"}`) },
     { accessorKey: "commissionBps", header: t("admin.merchants.commission"), cell: ({ row }) => <span className="tabular-nums">{bpsToPercent(row.original.commissionBps)}٪</span> },
-    { id: "actions", header: "", cell: ({ row }) => <StoreActions key={`${row.original.id}-${row.original.status}`} s={row.original} /> },
+    { id: "monthOrders", header: t("admin.merchants.monthOrders"), cell: ({ row }) => <span className="tabular-nums">{monthly.data ? nf.format(monthly.data[row.original.id] ?? 0) : "…"}</span> },
+    { accessorKey: "status", header: t("admin.merchants.status_"), cell: ({ row }) => <Badge tone={storeTone[row.original.status]}>{t(`admin.merchants.status.${row.original.status}`)}</Badge> },
+    {
+      id: "actions",
+      header: "",
+      cell: ({ row }) => (
+        <span className="flex gap-3">
+          <Button variant="link" aria-label={`${t("admin.merchants.editCommission")} ${name(row.original)}`} onClick={() => setPanel({ id: row.original.id, mode: "commission" })}>{t("admin.merchants.editCommission")}</Button>
+          <Button variant="link" aria-label={`${t("admin.merchants.view")} ${name(row.original)}`} onClick={() => setPanel({ id: row.original.id, mode: "view" })}>{t("admin.merchants.view")}</Button>
+        </span>
+      ),
+    },
   ];
 
   return (
-    <Card className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <CardTitle>{t("admin.merchants.storesTitle")}</CardTitle>
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1.5 text-label font-semibold">
-            {t("admin.merchants.search")}
-            <input type="search" className="min-h-touch rounded-md border border-border bg-surface px-3 text-body font-normal" value={search} onChange={(e) => setSearch(e.target.value)} />
-          </label>
-          <div className="w-44">
-            <Select label={t("admin.merchants.status_")} value={status} onChange={(e) => { setStatus(e.target.value as StoreStatus | ""); setCursors([undefined]); }}>
-              <option value="">{t("common.all")}</option>
-              {STATUSES.map((s) => <option key={s} value={s}>{t(`admin.merchants.status.${s}`)}</option>)}
-            </Select>
-          </div>
+    <div className="flex flex-col gap-4">
+      {q && (
+        <div>
+          <Link href="/merchants" className="ms-glass-flat inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold" aria-label={t("admin.orders.clearSearch")}>
+            {q} <X className="size-3.5" aria-hidden />
+          </Link>
         </div>
+      )}
+      {onAdd}
+      <div className={current ? "grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]" : "flex flex-col"}>
+        <DataTable
+          columns={columns}
+          data={list.data?.items ?? []}
+          getRowId={(r) => r.id}
+          isLoading={list.isPending}
+          error={list.isError && list.error}
+          onRetry={() => list.refetch()}
+          labels={labels}
+          pagination={{
+            page: cursors.length,
+            canPrev: cursors.length > 1,
+            canNext: Boolean(list.data?.nextCursor),
+            onPrev: () => setCursors((s) => s.slice(0, -1)),
+            onNext: () => list.data?.nextCursor && setCursors((s) => [...s, list.data!.nextCursor!]),
+          }}
+        />
+        {current && panel && <StorePanel key={`${current.id}-${panel.mode}-${current.status}`} s={current} mode={panel.mode} onClose={() => setPanel(undefined)} />}
       </div>
-      <DataTable
-        columns={columns}
-        data={list.data?.items ?? []}
-        getRowId={(r) => r.id}
-        isLoading={list.isPending}
-        error={list.isError && list.error}
-        onRetry={() => list.refetch()}
-        onClearFilters={search || status ? () => { setSearch(""); setStatus(""); setCursors([undefined]); } : undefined}
-        labels={labels}
-        pagination={{
-          page: cursors.length,
-          canPrev: cursors.length > 1,
-          canNext: Boolean(list.data?.nextCursor),
-          onPrev: () => setCursors((s) => s.slice(0, -1)),
-          onNext: () => list.data?.nextCursor && setCursors((s) => [...s, list.data!.nextCursor!]),
-        }}
-      />
-    </Card>
+    </div>
   );
 }

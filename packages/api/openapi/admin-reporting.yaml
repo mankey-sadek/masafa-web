@@ -20,6 +20,8 @@ paths:
                   rides: { $ref: '#/components/schemas/ServiceKpi' }
                   parcels: { $ref: '#/components/schemas/ServiceKpi' }
                   activeDriversNow: { type: integer }
+                  driverRatingAvg: { type: number, nullable: true, description: 'متوسط تقييم العملاء للمناديب على مهام الفترة (رقمين عشريين)، null لو مفيش تقييمات' }
+                  driverRatingCount: { type: integer }
                   series: { type: array, items: { $ref: '#/components/schemas/DayPoint' } }
                   hourly: { type: array, description: "لما from == to بس: 24 ساعة بتوقيت القاهرة (0-23). count كل المهام، orders الطلبات، completed وgmv للمكتمل", items: { type: object, properties: { hour: { type: integer, minimum: 0, maximum: 23 }, count: { type: integer }, orders: { type: integer }, completed: { type: integer }, gmv: { $ref: './_common.yaml#/components/schemas/Money' } } } }
   /admin/reports/stores:
@@ -66,7 +68,7 @@ paths:
       summary: (صاحب المتجر أو الأدمن) ملخص المبيعات والعمولة لمتجره
       parameters: [{ name: storeId, in: query, required: true, schema: { type: string, format: uuid } }, { name: from, in: query, required: true, schema: { type: string, format: date } }, { name: to, in: query, required: true, schema: { type: string, format: date } }]
       responses:
-        '200': { description: OK, content: { application/json: { schema: { allOf: [{ $ref: '#/components/schemas/StoreReport' }, { type: object, properties: { series: { type: array, items: { $ref: '#/components/schemas/DayPoint' } } } }] } } } }
+        '200': { description: OK, content: { application/json: { schema: { allOf: [{ $ref: '#/components/schemas/StoreReport' }, { type: object, properties: { series: { type: array, items: { $ref: '#/components/schemas/DayPoint' } }, topItems: { type: array, nullable: true, description: 'أكثر 5 أصناف بالكمية في الطلبات المسلّمة (null لو orders مش متاح)', items: { type: object, properties: { productId: { type: string }, name: { type: string }, quantity: { type: integer }, sales: { $ref: './_common.yaml#/components/schemas/Money' } } } } } }] } } } }
         '403': { $ref: './_common.yaml#/components/responses/Forbidden' }
   /exports:
     post:

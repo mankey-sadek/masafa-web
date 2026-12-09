@@ -25,6 +25,11 @@ export interface WalletTx {
   referenceNumber?: number | null;
   description: string | null;
   createdAt: string;
+  /** صفوف التسوية فقط: قيمة الأصناف، والعمولة، ونصيب التاجر من الخصم (amount = الصافي). */
+  gross?: number | null;
+  commission?: number | null;
+  commissionBps?: number | null;
+  discount?: number | null;
 }
 const KINDS = ["ORDER_SETTLEMENT", "REFUND", "WALLET_PAYMENT", "WALLET_PAYMENT_REVERSAL", "CARD_PAYMENT", "PAYOUT", "PAYOUT_HOLD", "PAYOUT_RELEASE"];
 const PAGE_SIZE = 20;
@@ -41,7 +46,8 @@ export function StatementView({ storeId }: { storeId: string }) {
   const s = useTranslations("merchant.statement");
   const locale = useLocale() as "ar" | "en";
   const { api, mock } = useApi();
-  const [range, setRange] = useState<Range>(() => thisWeek());
+  const [range, setRangeRaw] = useState<Range>(() => thisWeek());
+  const setRange = (r: Range) => { setRangeRaw(r); setCursors([undefined]); };
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
   const cursor = cursors[cursors.length - 1];
   const money = (v?: number | null) => (v == null ? "—" : formatMoney(v, locale));
@@ -58,11 +64,11 @@ export function StatementView({ storeId }: { storeId: string }) {
     placeholderData: keepPreviousData,
   });
   const tx = useQuery({
-    queryKey: ["merchant", "wallet-tx", storeId, cursor, mock],
+    queryKey: ["merchant", "wallet-tx", storeId, range, cursor, mock],
     queryFn: async (): Promise<{ items: WalletTx[]; nextCursor: string | null }> =>
       mock
         ? statementMocks.transactions()
-        : (unwrap(await api.GET("/wallets/me/transactions", { params: { query: { as: "STORE", storeId, cursor, limit: PAGE_SIZE } } })) as unknown as { items: WalletTx[]; nextCursor: string | null }),
+        : (unwrap(await api.GET("/wallets/me/transactions", { params: { query: { as: "STORE", storeId, ...range, cursor, limit: PAGE_SIZE } as never } })) as unknown as { items: WalletTx[]; nextCursor: string | null }),
     placeholderData: keepPreviousData,
   });
 
@@ -86,15 +92,27 @@ export function StatementView({ storeId }: { storeId: string }) {
     },
     { accessorKey: "kind", header: s("type"), cell: ({ row }) => kind(row.original.kind) },
     {
-      accessorKey: "amount",
+      id: "gross",
       header: s("amount"),
+      cell: ({ row }) =>
+        row.original.gross != null ? (
+          <span className="tabular-nums">{formatMoney(row.original.gross, locale)}</span>
+        ) : (
+          <span dir="ltr" className={`tabular-nums ${row.original.direction === "CREDIT" ? "text-success" : "text-danger"}`}>
+            {row.original.direction === "CREDIT" ? "+" : "−"} {formatMoney(row.original.amount, locale)}
+          </span>
+        ),
+    },
+    { id: "commission", header: s("commissionCol"), cell: ({ row }) => (row.original.commission != null ? <span dir="ltr" className="tabular-nums">− {formatMoney(row.original.commission, locale)}</span> : <span className="text-muted">—</span>) },
+    {
+      id: "net",
+      header: s("netCol"),
       cell: ({ row }) => (
         <span dir="ltr" className={`font-semibold tabular-nums ${row.original.direction === "CREDIT" ? "text-success" : "text-danger"}`}>
           {row.original.direction === "CREDIT" ? "+" : "−"} {formatMoney(row.original.amount, locale)}
         </span>
       ),
     },
-    { accessorKey: "balanceAfter", header: s("balanceAfter"), cell: ({ row }) => <span className="tabular-nums">{formatMoney(row.original.balanceAfter, locale)}</span> },
   ];
 
   return (

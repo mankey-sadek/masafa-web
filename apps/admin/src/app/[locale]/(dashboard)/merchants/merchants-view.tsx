@@ -2,7 +2,8 @@
 
 import { ApiError, unwrap, type StoreInput } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
-import { Button, Card, CardTitle, Input, Select } from "@masafa/ui";
+import { Button, Card, CardTitle, Input, PageHeader, Select } from "@masafa/ui";
+import { Plus } from "lucide-react";
 import { normalizeEgyptPhone, percentToBps } from "@masafa/utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -91,13 +92,14 @@ function NewStore() {
   );
 }
 
-export function MerchantsView() {
+/** التصميم A06: العنوان و«+ إضافة تاجر» (يفتح نموذج الإنشاء)، ثم جدول المتاجر. */
+export function MerchantsView({ initialQuery = "" }: { initialQuery?: string }) {
   const t = useTranslations();
+  const [adding, setAdding] = useState(false);
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-h1 font-bold">{t("admin.nav.merchants")}</h1>
-      <StoresList />
-      <NewStore />
+    <div className="flex flex-col gap-5">
+      <PageHeader title={t("admin.nav.merchants")} actions={<Button aria-expanded={adding} onClick={() => setAdding((x) => !x)}><Plus className="size-[18px]" aria-hidden />{t("admin.merchants.add")}</Button>} />
+      <StoresList q={initialQuery.trim()} onAdd={adding ? <NewStore /> : null} />
     </div>
   );
 }

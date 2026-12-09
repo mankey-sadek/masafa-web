@@ -46,11 +46,20 @@ paths:
   /driver/parcels/{parcelId}/pickup:
     parameters: [{ $ref: '#/components/parameters/ParcelId' }]
     post: { summary: (مندوب) استلام الطرد وبدء التوصيل, responses: { '200': { description: OK }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } } }
+  /driver/parcels/{parcelId}/proof-upload-url:
+    parameters: [{ $ref: '#/components/parameters/ParcelId' }]
+    post:
+      summary: (مندوب) رابط رفع صورة إثبات التسليم
+      description: "والطرد قيد التوصيل (IN_TRANSIT). ارفع JPEG (حد 2 ميجا) بـ PUT على uploadUrl مع Content-Type image/jpeg خلال 10 دقايق، وبعدها ابعت key كـ photoKey مع deliver."
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { uploadUrl: { type: string }, key: { type: string }, contentType: { type: string, enum: [image/jpeg] }, maxBytes: { type: integer }, expiresAt: { type: string, format: date-time } } } } } }
+        '404': { description: مش مهمتك }
+        '409': { description: الحالة غلط }
   /driver/parcels/{parcelId}/deliver:
     parameters: [{ $ref: '#/components/parameters/ParcelId' }]
     post:
       summary: (مندوب) التسليم بإدخال رمز المستلم
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string, pattern: '^\d{4}$' }, cashCollected: { $ref: './_common.yaml#/components/schemas/Money' } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string, pattern: '^\d{4}$' }, cashCollected: { $ref: './_common.yaml#/components/schemas/Money' }, photoKey: { type: string, description: 'key من proof-upload-url (اختياري)' } } } } } }
       responses:
         '200': { description: OK }
         '400': { description: رمز خاطئ, content: { application/json: { schema: { $ref: './_common.yaml#/components/schemas/Error' } } } }
@@ -69,6 +78,12 @@ paths:
       description: لو الدفع كان على المستلم، يحصّل المندوب الرسوم من المرسل الآن (cashCollected).
       requestBody: { content: { application/json: { schema: { type: object, properties: { reason: { type: string }, cashCollected: { $ref: './_common.yaml#/components/schemas/Money' } } } } } }
       responses: { '200': { description: OK } }
+  /admin/parcels:
+    get:
+      summary: (إدارة/دعم) كل الطرود، بنفس شكل /admin/orders (الأحدث أولًا). customerId = المرسل
+      security: [{ bearer: [] }]
+      parameters: [{ name: q, in: query, description: الرقم, schema: { type: string, pattern: '^[0-9]{1,12}$' } }, { name: status, in: query, schema: { type: string, enum: [CREATED, ASSIGNED, PICKED_UP, IN_TRANSIT, DELIVERY_FAILED, DELIVERED, RETURNED, CANCELLED] } }, { name: customerId, in: query, schema: { type: string, format: uuid } }, { name: driverId, in: query, schema: { type: string, format: uuid } }, { name: from, in: query, schema: { type: string, format: date } }, { name: to, in: query, description: شامل اليوم كله, schema: { type: string, format: date } }, { $ref: './_common.yaml#/components/parameters/Cursor' }, { $ref: './_common.yaml#/components/parameters/Limit' }]
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: object, required: [items, nextCursor], properties: { items: { type: array, items: { type: object, description: 'Parcel (زي GET /parcels/{id}) + customerId (= senderId) + total (fee) + customerName + driverName', additionalProperties: true } }, nextCursor: { type: string, nullable: true } } } } } } }
   /admin/parcel-rates:
     get: { summary: (إدارة) أسعار الطرود حسب الحجم, security: [{ bearer: [] }], responses: { '200': { description: OK } } }
   /admin/parcel-rates/{size}:
@@ -131,5 +146,6 @@ components:
         fee: { $ref: './_common.yaml#/components/schemas/Money' }
         deliveryAttempts: { type: integer }
         driverId: { type: string, nullable: true }
+        proofPhotoUrl: { type: string, nullable: true, description: رابط مؤقت (10 دقايق) لصورة إثبات التسليم }
         driver: { type: object, nullable: true, description: "null قبل الإسناد. بطاقة المندوب من users (نفس شكل driver في المشاوير). لو users مش متاح الحقول غير id بتطلع null", properties: { id: { type: string }, name: { type: string, nullable: true }, phone: { type: string, nullable: true }, rating: { type: number, nullable: true }, vehicle: { type: string, nullable: true }, vehicleColor: { type: string, nullable: true }, plateNumber: { type: string, nullable: true } } }
         trackingChannel: { type: string }

@@ -17,6 +17,8 @@ let offers: Offer[] = [
   { id: "o1", storeId: "store-1", storeName: "مشويات أبو علي", type: "PERCENT", value: 2000, maxDiscount: 5000, minOrderAmount: 15000, scope: "ALL", platformSharePct: 0, merchantSharePct: 100, titleAr: "خصم ٢٠٪", titleEn: "20% off", startsAt: iso(0), endsAt: iso(7), status: "PENDING", createdAt: iso(-0.1) },
   { id: "o2", storeId: "store-2", storeName: "بيتزا الحي", type: "BOGO", scope: "ITEMS", productIds: ["p9"], platformSharePct: 0, merchantSharePct: 100, titleAr: "١+١ على البيتزا الصغيرة", titleEn: "1+1 small pizza", startsAt: iso(-2), endsAt: iso(5), status: "ACTIVE", createdAt: iso(-3) },
   { id: "o3", storeId: null, storeName: null, code: "MASAFA50", type: "FIXED", value: 5000, minOrderAmount: 20000, scope: "ALL", platformSharePct: 100, merchantSharePct: 0, isPublic: true, firstOrderOnly: true, titleAr: "٥٠ ج.م لأول طلب", titleEn: "EGP 50 off first order", startsAt: iso(-10), endsAt: iso(20), status: "ACTIVE", createdAt: iso(-10) },
+  { id: "o4", storeId: null, storeName: null, code: "SEKKA20", type: "PERCENT", value: 2000, minOrderAmount: 20000, scope: "ALL", platformSharePct: 100, merchantSharePct: 0, isPublic: true, firstOrderOnly: true, titleAr: "حملة رمضان", titleEn: "Ramadan", startsAt: iso(5), endsAt: iso(30), status: "SCHEDULED", createdAt: iso(-10) },
+  { id: "o5", storeId: null, storeName: null, code: "SEKKA10", type: "PERCENT", value: 1000, minOrderAmount: 20000, scope: "ALL", platformSharePct: 100, merchantSharePct: 0, isPublic: true, firstOrderOnly: true, titleAr: "عودة المدارس", titleEn: "Back to school", startsAt: iso(-40), endsAt: iso(-10), status: "ENDED", createdAt: iso(-10) },
 ];
 
 let placements: AdPlacement[] = [

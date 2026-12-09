@@ -3,23 +3,17 @@
 import { ApiError, unwrap, type AdminCustomer, type AdminCustomerDetail } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
 import { GoodwillCredit } from "@/components/goodwill-credit";
-import { Badge, Button, Card, CardTitle, DataTable, ErrorState, Input, LoadingState } from "@masafa/ui";
+import { Badge, Button, Card, CardTitle, DataTable, ErrorState, Input, LoadingState, PageHeader, StatCard } from "@masafa/ui";
+import { formatMoney } from "@masafa/utils";
+import { Upload, X } from "lucide-react";
+import { Link } from "@/i18n/navigation";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTableLabels } from "@/lib/labels";
 import { customerMocks } from "./mock-customers";
 import { accountMocks, type Account } from "../roles/accounts";
-
-function useDebounced<T>(value: T, ms = 300) {
-  const [v, setV] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setV(value), ms);
-    return () => clearTimeout(t);
-  }, [value, ms]);
-  return v;
-}
 
 /** حالة حساب الدخول (auth): الحظر يمنع الدخول وينهي كل الجلسات. معرّف العميل هو نفس معرّف الحساب. */
 function AccountStatus({ id }: { id: string }) {
@@ -118,52 +112,115 @@ function CustomerDetail({ id, onClose }: { id: string; onClose: () => void }) {
   );
 }
 
-export function CustomersView() {
+/** حالة الحساب في الصف (من auth، مخزنة لكل عميل). */
+function StatusCell({ id }: { id: string }) {
+  const t = useTranslations("admin.customers");
+  const { api, mock } = useApi();
+  const q = useQuery({
+    queryKey: ["admin", "account", id, mock],
+    staleTime: 60_000,
+    queryFn: async (): Promise<Account | null> =>
+      mock ? accountMocks.get(id) : (unwrap(await api.GET("/admin/accounts/{id}", { params: { path: { id } } })) as unknown as Account),
+  });
+  if (!q.data) return <span className="text-muted">…</span>;
+  return <Badge tone={q.data.isActive ? "success" : "danger"}>{q.data.isActive ? t("active") : t("blocked")}</Badge>;
+}
+
+/** 010•••••66 كما في التصميم، والرقم كامل في لوحة التفاصيل. */
+const maskPhone = (p: string) => {
+  const local = p.replace(/^\+20/, "0");
+  return local.length > 6 ? `${local.slice(0, 3)}${"•".repeat(local.length - 5)}${local.slice(-2)}` : local;
+};
+
+function csv(rows: (string | number)[][], filename: string) {
+  const body = "\uFEFF" + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const url = URL.createObjectURL(new Blob([body], { type: "text/csv;charset=utf-8" }));
+  const el = document.createElement("a");
+  el.href = url;
+  el.download = filename;
+  el.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** التصميم A04: تصدير، الجدول (العميل، الهاتف، التسجيل، الطلبات، الإنفاق، الحالة) وروابط عرض/إيقاف. البحث من الشريط العلوي. */
+export function CustomersView({ initialQuery = "" }: { initialQuery?: string }) {
   const t = useTranslations();
   const locale = useLocale();
   const labels = useTableLabels();
   const { api, mock } = useApi();
-  const [search, setSearch] = useState("");
-  const q = useDebounced(search.trim());
+  const q = initialQuery.trim();
   const [selected, setSelected] = useState<string>();
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
   const cursor = cursors[cursors.length - 1];
-  useEffect(() => setCursors([undefined]), [q]);
 
   const list = useQuery({
     queryKey: ["admin", "customers", q, cursor, mock],
-    queryFn: async (): Promise<{ items: AdminCustomer[]; nextCursor: string | null }> =>
+    queryFn: async (): Promise<{ items: (AdminCustomer & { ordersCount?: number; totalSpent?: number })[]; nextCursor: string | null }> =>
       mock
         ? customerMocks.list(q)
         : (unwrap(await api.GET("/admin/customers", { params: { query: { q: q || undefined, cursor, limit: 20 } } })) as unknown as { items: AdminCustomer[]; nextCursor: string | null }),
     placeholderData: keepPreviousData,
   });
 
+  const stats = useQuery({
+    queryKey: ["admin", "customers", "stats", mock],
+    retry: false,
+    queryFn: async (): Promise<{ total: number; newThisWeek: number; active30d: number | null; walletBalanceTotal: number | null }> =>
+      mock ? customerMocks.stats() : (unwrap(await api.GET("/admin/customers/stats")) as never),
+  });
   const dateFmt = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-EG", { dateStyle: "medium" });
-  const columns: ColumnDef<AdminCustomer>[] = [
-    { accessorKey: "fullName", header: t("admin.customers.name"), cell: ({ row }) => row.original.fullName ?? "—" },
-    { accessorKey: "phone", header: t("admin.customers.phone"), cell: ({ row }) => <span dir="ltr">{row.original.phone}</span> },
-    { accessorKey: "email", header: t("admin.customers.email"), cell: ({ row }) => <span dir="ltr">{row.original.email ?? "—"}</span> },
+  const nf = new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-EG");
+  type Row = NonNullable<typeof list.data>["items"][number];
+  const name = (r: Row) => r.fullName ?? r.phone;
+  const columns: ColumnDef<Row>[] = [
+    { accessorKey: "fullName", header: t("admin.customers.customer"), cell: ({ row }) => <span className="font-semibold">{row.original.fullName ?? "—"}</span> },
+    { accessorKey: "phone", header: t("admin.customers.phone"), cell: ({ row }) => <span dir="ltr" className="tabular-nums" title={row.original.phone}>{maskPhone(row.original.phone)}</span> },
     { accessorKey: "createdAt", header: t("admin.customers.joined"), cell: ({ row }) => dateFmt.format(new Date(row.original.createdAt)) },
+    { id: "orders", header: t("admin.customers.orders"), cell: ({ row }) => (row.original.ordersCount != null ? nf.format(row.original.ordersCount) : "—") },
+    { id: "spent", header: t("admin.customers.spent"), cell: ({ row }) => (row.original.totalSpent != null ? formatMoney(row.original.totalSpent, locale as "ar" | "en") : "—") },
+    { id: "status", header: t("admin.customers.status"), cell: ({ row }) => <StatusCell id={row.original.id} /> },
     {
       id: "open",
       header: "",
       cell: ({ row }) => (
-        <Button size="sm" variant="outline" aria-label={`${t("admin.customers.show")} ${row.original.fullName ?? row.original.phone}`} onClick={() => setSelected(row.original.id)}>
-          {t("admin.customers.show")}
-        </Button>
+        <span className="flex gap-3">
+          <Button variant="link" aria-label={`${t("admin.customers.show")} ${name(row.original)}`} onClick={() => setSelected(row.original.id)}>{t("admin.customers.show")}</Button>
+          <Button variant="link" aria-label={`${t("admin.customers.rowBlock")} ${name(row.original)}`} onClick={() => setSelected(row.original.id)}>{t("admin.customers.rowBlock")}</Button>
+        </span>
       ),
     },
   ];
+  const exportCsv = () =>
+    csv(
+      [[t("admin.customers.customer"), t("admin.customers.phone"), t("admin.customers.joined")], ...(list.data?.items ?? []).map((r) => [r.fullName ?? "", r.phone, r.createdAt.slice(0, 10)])],
+      "customers.csv",
+    );
 
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-h1 font-bold">{t("admin.nav.customers")}</h1>
-      <label className="flex max-w-md flex-col gap-1.5 text-label font-semibold">
-        {t("admin.customers.search")}
-        <input type="search" className="min-h-touch rounded-md border border-border bg-surface px-3 text-body font-normal" value={search} onChange={(e) => setSearch(e.target.value)} />
-      </label>
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_22rem]">
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title={t("admin.nav.customers")}
+        actions={
+          <Button variant="outline" onClick={exportCsv} disabled={!list.data?.items.length}>
+            <Upload className="size-[18px]" aria-hidden />
+            {t("admin.reports.exportShort")}
+          </Button>
+        }
+      />
+      <div className="ms-stagger grid grid-cols-2 gap-4 xl:grid-cols-4">
+        <StatCard label={t("admin.customers.kpiTotal")} value={stats.data ? nf.format(stats.data.total) : stats.isError ? "—" : "…"} />
+        <StatCard label={t("admin.customers.kpiNew")} value={stats.data ? nf.format(stats.data.newThisWeek) : stats.isError ? "—" : "…"} />
+        <StatCard label={t("admin.customers.kpiActive")} value={stats.data?.active30d != null ? nf.format(stats.data.active30d) : stats.isPending ? "…" : "—"} />
+        <StatCard label={t("admin.customers.kpiWallet")} value={stats.data?.walletBalanceTotal != null ? formatMoney(stats.data.walletBalanceTotal, locale as "ar" | "en") : stats.isPending ? "…" : "—"} />
+      </div>
+      {q && (
+        <div>
+          <Link href="/customers" className="ms-glass-flat inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold" aria-label={t("admin.orders.clearSearch")}>
+            {q} <X className="size-3.5" aria-hidden />
+          </Link>
+        </div>
+      )}
+      <div className={selected ? "grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]" : "flex flex-col"}>
         <DataTable
           columns={columns}
           data={list.data?.items ?? []}

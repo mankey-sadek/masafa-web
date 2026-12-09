@@ -683,6 +683,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/driver/orders/{orderId}/proof-upload-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * (مندوب) رابط رفع صورة إثبات التسليم
+         * @description بعد الاستلام (PICKED_UP). ارفع JPEG (حد 2 ميجا) بـ PUT على uploadUrl مع Content-Type image/jpeg خلال 10 دقايق، وبعدها ابعت key كـ photoKey مع deliver.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    orderId: components["parameters"]["OrderId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            uploadUrl?: string;
+                            key?: string;
+                            /** @enum {string} */
+                            contentType?: "image/jpeg";
+                            maxBytes?: number;
+                            /** Format: date-time */
+                            expiresAt?: string;
+                        };
+                    };
+                };
+                /** @description مش مهمتك */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description الحالة غلط */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/driver/orders/{orderId}/deliver": {
         parameters: {
             query?: never;
@@ -712,6 +777,8 @@ export interface paths {
                     "application/json": {
                         cashCollected?: components["schemas"]["Money"];
                         location?: components["schemas"]["GeoPoint"];
+                        /** @description key من proof-upload-url (اختياري). 400 INVALID_PHOTO_KEY لو مش لنفس الطلب */
+                        photoKey?: string;
                     };
                 };
             };
@@ -739,7 +806,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** (إدارة) بحث وتصفية كل الطلبات */
+        /**
+         * (إدارة) بحث وتصفية كل الطلبات
+         * @description كل عنصر = Order + customerName و driverName (من users، null لو مش متاح) و storeName (لقطة الطلب).
+         */
         get: {
             parameters: {
                 query?: {
@@ -933,6 +1003,8 @@ export interface components {
             customerId?: string;
             /** Format: uuid */
             driverId?: string | null;
+            /** @description رابط مؤقت (10 دقايق) لصورة إثبات التسليم */
+            proofPhotoUrl?: string | null;
             /** @description في GET /orders/{id} بس: null قبل الإسناد. بطاقة المندوب من users (نفس شكل driver في المشاوير). لو users مش متاح الحقول غير id بتطلع null */
             driver?: {
                 id?: string;

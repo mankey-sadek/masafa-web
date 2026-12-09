@@ -343,6 +343,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/driver/parcels/{parcelId}/proof-upload-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                parcelId: components["parameters"]["ParcelId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * (مندوب) رابط رفع صورة إثبات التسليم
+         * @description والطرد قيد التوصيل (IN_TRANSIT). ارفع JPEG (حد 2 ميجا) بـ PUT على uploadUrl مع Content-Type image/jpeg خلال 10 دقايق، وبعدها ابعت key كـ photoKey مع deliver.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    parcelId: components["parameters"]["ParcelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            uploadUrl?: string;
+                            key?: string;
+                            /** @enum {string} */
+                            contentType?: "image/jpeg";
+                            maxBytes?: number;
+                            /** Format: date-time */
+                            expiresAt?: string;
+                        };
+                    };
+                };
+                /** @description مش مهمتك */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description الحالة غلط */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/driver/parcels/{parcelId}/deliver": {
         parameters: {
             query?: never;
@@ -369,6 +434,8 @@ export interface paths {
                     "application/json": {
                         code: string;
                         cashCollected?: components["schemas"]["Money"];
+                        /** @description key من proof-upload-url (اختياري) */
+                        photoKey?: string;
                     };
                 };
             };
@@ -494,6 +561,58 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/parcels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** (إدارة/دعم) كل الطرود، بنفس شكل /admin/orders (الأحدث أولًا). customerId = المرسل */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description الرقم */
+                    q?: string;
+                    status?: "CREATED" | "ASSIGNED" | "PICKED_UP" | "IN_TRANSIT" | "DELIVERY_FAILED" | "DELIVERED" | "RETURNED" | "CANCELLED";
+                    customerId?: string;
+                    driverId?: string;
+                    from?: string;
+                    /** @description شامل اليوم كله */
+                    to?: string;
+                    cursor?: components["parameters"]["Cursor"];
+                    limit?: components["parameters"]["Limit"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                [key: string]: unknown;
+                            }[];
+                            nextCursor: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -708,6 +827,8 @@ export interface components {
             fee?: components["schemas"]["Money"];
             deliveryAttempts?: number;
             driverId?: string | null;
+            /** @description رابط مؤقت (10 دقايق) لصورة إثبات التسليم */
+            proofPhotoUrl?: string | null;
             /** @description null قبل الإسناد. بطاقة المندوب من users (نفس شكل driver في المشاوير). لو users مش متاح الحقول غير id بتطلع null */
             driver?: {
                 id?: string;

@@ -40,6 +40,9 @@ export interface paths {
                             rides?: components["schemas"]["ServiceKpi"];
                             parcels?: components["schemas"]["ServiceKpi"];
                             activeDriversNow?: number;
+                            /** @description متوسط تقييم العملاء للمناديب على مهام الفترة (رقمين عشريين)، null لو مفيش تقييمات */
+                            driverRatingAvg?: number | null;
+                            driverRatingCount?: number;
                             series?: components["schemas"]["DayPoint"][];
                             /** @description لما from == to بس: 24 ساعة بتوقيت القاهرة (0-23). count كل المهام، orders الطلبات، completed وgmv للمكتمل */
                             hourly?: {
@@ -287,6 +290,13 @@ export interface paths {
                     content: {
                         "application/json": components["schemas"]["StoreReport"] & {
                             series?: components["schemas"]["DayPoint"][];
+                            /** @description أكثر 5 أصناف بالكمية في الطلبات المسلّمة (null لو orders مش متاح) */
+                            topItems?: {
+                                productId?: string;
+                                name?: string;
+                                quantity?: number;
+                                sales?: components["schemas"]["Money"];
+                            }[] | null;
                         };
                     };
                 };

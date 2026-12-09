@@ -16,7 +16,8 @@ test("english version is LTR", async ({ page }) => {
 test("admin searches orders by number", async ({ page }) => {
   await page.goto("/orders");
   await expect(page.getByText("MS-10000")).toBeVisible();
-  await page.getByLabel("بحث برقم الطلب").fill("10005");
+  await page.getByRole("searchbox").first().fill("10005");
+  await page.getByRole("searchbox").first().press("Enter");
   await expect(page.getByText("MS-10005")).toBeVisible();
   await expect(page.getByText("MS-10000")).toHaveCount(0);
 });
