@@ -2,17 +2,26 @@
 
 import { ApiError, unwrap, type AdCampaign, type AdPlacement, type Banner } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
-import { Badge, type BadgeProps, Button, Card, CardTitle, DataTable, Input, Segmented, Select, useToast , PageHeader } from "@masafa/ui";
+import { Badge, type BadgeProps, Button, Card, CardTitle, DataTable, FilterPill, Input, Select, useToast , PageHeader } from "@masafa/ui";
 import { formatMoney, parsePounds } from "@masafa/utils";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useLocale, useTranslations } from "next-intl";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { LayoutGrid, Image as ImageIcon, Search, Sparkles } from "lucide-react";
 import { useTableLabels } from "@/lib/labels";
 import { promoMocks } from "@/lib/promo-mocks";
 
 export const campaignTone: Record<string, NonNullable<BadgeProps["tone"]>> = { PENDING: "warning", APPROVED: "info", ACTIVE: "success", EXHAUSTED: "neutral", ENDED: "neutral", REJECTED: "danger" };
 
+const PLACEMENT_ICON: Record<string, ReactNode> = {
+  FEATURED_CARD: <Sparkles className="size-4" aria-hidden />,
+  SEARCH_TOP: <Search className="size-4" aria-hidden />,
+  BANNER_SLOT: <ImageIcon className="size-4" aria-hidden />,
+  STORE_LIST_TOP: <LayoutGrid className="size-4" aria-hidden />,
+};
+
+/** مكان إعلاني (التصميم 17): أيقونة، الحالة (متاح/مكتمل/موقوف)، الوصف، السعر، ونسبة الإشغال. */
 function PlacementCard({ p }: { p: AdPlacement }) {
   const t = useTranslations("admin.ads");
   const c = useTranslations("common");
@@ -42,9 +51,10 @@ function PlacementCard({ p }: { p: AdPlacement }) {
   return (
     <Card className="flex flex-col gap-2" role="region" aria-label={t(`placements.${p.key}`)}>
       <div className="flex items-start justify-between gap-2">
-        <CardTitle>{t(`placements.${p.key}`)}</CardTitle>
-        {!p.isActive && <Badge tone="neutral">{t("paused")}</Badge>}
+        <CardTitle className="flex items-center gap-1.5">{PLACEMENT_ICON[p.key!]}{t(`placements.${p.key}`)}</CardTitle>
+        {!p.isActive ? <Badge tone="neutral">{t("paused")}</Badge> : used >= cap ? <Badge tone="warning">{t("full")}</Badge> : <Badge tone="success">{t("available")}</Badge>}
       </div>
+      {t.has(`placementHints.${p.key}`) && <p className="text-caption text-muted">{t(`placementHints.${p.key}`)}</p>}
       <span className="text-h3 font-bold tabular-nums">
         {formatMoney(p.price ?? 0, locale)} <span className="text-label font-normal text-muted">/ {t(`pricing.${p.pricing}`)}</span>
       </span>
@@ -139,7 +149,7 @@ export function AdsView() {
   const locale = useLocale() as "ar" | "en";
   const { api, mock } = useApi();
   const labels = useTableLabels();
-  const [status, setStatus] = useState<"" | "PENDING" | "APPROVED" | "REJECTED" | "ENDED">("PENDING");
+  const [status, setStatus] = useState<"" | "PENDING" | "APPROVED" | "ENDED" | "REJECTED">("PENDING");
   const nf = new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-EG");
   const df = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-EG", { day: "numeric", month: "short" });
   const placements = useQuery({
@@ -151,6 +161,11 @@ export function AdsView() {
     queryFn: async (): Promise<AdCampaign[]> =>
       mock ? promoMocks.campaigns(status || undefined) : (unwrap(await api.GET("/admin/ad-campaigns", { params: { query: { status: status || undefined } } })) as unknown as AdCampaign[]),
     placeholderData: keepPreviousData,
+  });
+  const pending = useQuery({
+    queryKey: ["admin", "ad-campaigns", "PENDING", mock],
+    queryFn: async (): Promise<AdCampaign[]> =>
+      mock ? promoMocks.campaigns("PENDING") : (unwrap(await api.GET("/admin/ad-campaigns", { params: { query: { status: "PENDING" } } })) as unknown as AdCampaign[]),
   });
   const banners = useQuery({
     queryKey: ["admin", "banners", "HOME_TOP", mock],
@@ -176,12 +191,13 @@ export function AdsView() {
       <section className="flex flex-col gap-3" aria-labelledby="campaigns">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="campaigns" className="text-h2 font-bold">{t("campaigns")}</h2>
-          <Segmented
-            label={t("status")}
-            value={status}
-            onChange={setStatus}
-            options={[{ value: "" as const, label: tn("common.all") }, ...(["PENDING", "APPROVED", "REJECTED", "ENDED"] as const).map((s) => ({ value: s, label: t(`statuses.${s}`) }))]}
-          />
+          <div role="group" aria-label={t("status")} className="flex flex-wrap gap-2">
+            {(["", "PENDING", "APPROVED", "ENDED", "REJECTED"] as const).map((st) => (
+              <FilterPill key={st} selected={status === st} onClick={() => setStatus(st)}>
+                {st === "" ? t("allCampaigns") : st === "PENDING" && pending.data?.length ? t("pendingN", { n: pending.data.length }) : st === "APPROVED" ? t("activeTab") : t(`statuses.${st}`)}
+              </FilterPill>
+            ))}
+          </div>
         </div>
         <DataTable
           columns={cols}

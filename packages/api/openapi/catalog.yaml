@@ -22,7 +22,30 @@ paths:
         - { name: lat, in: query, required: true, schema: { type: number } }
         - { name: lng, in: query, required: true, schema: { type: number } }
         - $ref: './_common.yaml#/components/parameters/Limit'
-      responses: { '200': { description: OK } }
+        - { name: cursor, in: query, description: صفحات الأصناف (المتاجر في أول صفحة بس), schema: { type: string } }
+      description: "15 كم. stores بنفس كارت /stores/nearby (الممول من حملة SEARCH_TOP الأول وعليه sponsored). products الأقرب أولًا، وكل صنف معاه storeName وproduct {id, name, price, oldPrice, imageKey, imageUrl}. الحقول القديمة id/storeId/name/price/oldPrice لسه موجودة."
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  stores: { type: array, items: { type: object, description: نفس عناصر /stores/nearby } }
+                  products:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        storeId: { type: string, format: uuid }
+                        storeName: { type: string }
+                        name: { type: string }
+                        price: { type: integer }
+                        oldPrice: { type: integer, nullable: true }
+                        product: { type: object, properties: { id: { type: string, format: uuid }, name: { type: string }, price: { type: integer }, oldPrice: { type: integer, nullable: true }, imageKey: { type: string, nullable: true }, imageUrl: { type: string, nullable: true } } }
+                  page: { type: object, properties: { nextCursor: { type: string, nullable: true } } }
   /stores/{storeId}:
     parameters: [{ $ref: '#/components/parameters/StoreId' }]
     get:
@@ -254,6 +277,30 @@ paths:
       security: [{ bearer: [] }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/OfferInput' } } } }
       responses: { '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Offer' } } } }, '400': { $ref: './_common.yaml#/components/responses/BadRequest' }, '409': { description: OFFER_CODE_TAKEN } }
+  /admin/offers/stats:
+    get:
+      summary: (إدارة) كروت شاشة «عروض المتاجر». أيام القاهرة شاملة، الافتراضي الشهر الحالي. أرقام الطلبات من orders (null لو مش متاح)
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date }, description: YYYY-MM-DD }
+        - { name: to, in: query, schema: { type: string, format: date }, description: YYYY-MM-DD }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [from, to, activeOffers, ordersWithOffer, ordersWithOfferPct, platformCost, merchantCost]
+                properties:
+                  from: { type: string, format: date }
+                  to: { type: string, format: date }
+                  activeOffers: { type: integer, description: العروض الشغالة دلوقتي (ACTIVE وفي مدتها) }
+                  ordersWithOffer: { type: integer, nullable: true, description: طلبات اتسلمت في الفترة بعرض }
+                  ordersWithOfferPct: { type: number, nullable: true, description: 'نسبتها من كل الطلبات المسلّمة (0-100، رقم عشري واحد)' }
+                  platformCost: { type: integer, nullable: true, description: قروش، نصيب المنصة من الخصم }
+                  merchantCost: { type: integer, nullable: true, description: قروش، نصيب التجار من الخصم }
+        '400': { description: INVALID_RANGE }
   /admin/offers/{offerId}:
     parameters: [{ $ref: '#/components/parameters/OfferId' }]
     patch:
@@ -509,6 +556,7 @@ components:
             rejectionReason: { type: string, nullable: true }
             imageUrl: { type: string, nullable: true }
             storeName: { type: string, nullable: true }
+            usedCount: { type: integer, nullable: true, description: 'طلبات طبّقت العرض ومش ملغية (نفس عدّ usageLimit). null لو orders مش متاح' }
             createdAt: { type: string, format: date-time }
     Reason: { type: object, required: [reason], properties: { reason: { type: string, maxLength: 300 } } }
     ImageUpload: { type: object, required: [contentType], properties: { contentType: { type: string, enum: [image/jpeg, image/png, image/webp] } } }

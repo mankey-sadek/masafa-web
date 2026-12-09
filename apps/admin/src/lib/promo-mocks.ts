@@ -62,6 +62,10 @@ export const promoMocks = {
     await wait();
     banners = banners.map((b) => (ids.includes(b.id!) ? { ...b, sortOrder: ids.indexOf(b.id!) } : b));
   },
+  async offerStats() {
+    await wait();
+    return { activeOffers: offers.filter((o) => o.status === "ACTIVE").length, ordersWithOffer: 412, ordersWithOfferPct: 32, platformCost: 1_845_000, merchantCost: 2_310_000 };
+  },
   async offers(status?: string) {
     await wait();
     return offers.filter((o) => !status || o.status === status);
@@ -89,7 +93,8 @@ export const promoMocks = {
   },
   async campaigns(status?: string) {
     await wait();
-    return campaigns.filter((c) => !status || c.status === status);
+    const group: Record<string, string[]> = { APPROVED: ["APPROVED", "ACTIVE"], ENDED: ["ENDED", "EXHAUSTED"] };
+    return campaigns.filter((c) => !status || (group[status] ?? [status]).includes(c.status!));
   },
   async decideCampaign(id: string, action: "approve" | "reject" | "end", extra?: { bannerId?: string; reason?: string }) {
     await wait();

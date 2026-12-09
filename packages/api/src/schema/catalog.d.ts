@@ -59,7 +59,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** البحث في المتاجر والمنتجات */
+        /**
+         * البحث في المتاجر والمنتجات
+         * @description 15 كم. stores بنفس كارت /stores/nearby (الممول من حملة SEARCH_TOP الأول وعليه sponsored). products الأقرب أولًا، وكل صنف معاه storeName وproduct {id, name, price, oldPrice, imageKey, imageUrl}. الحقول القديمة id/storeId/name/price/oldPrice لسه موجودة.
+         */
         get: {
             parameters: {
                 query: {
@@ -67,6 +70,8 @@ export interface paths {
                     lat: number;
                     lng: number;
                     limit?: components["parameters"]["Limit"];
+                    /** @description صفحات الأصناف (المتاجر في أول صفحة بس) */
+                    cursor?: string;
                 };
                 header?: never;
                 path?: never;
@@ -79,7 +84,33 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": {
+                            stores?: Record<string, never>[];
+                            products?: {
+                                /** Format: uuid */
+                                id?: string;
+                                /** Format: uuid */
+                                storeId?: string;
+                                storeName?: string;
+                                name?: string;
+                                price?: number;
+                                oldPrice?: number | null;
+                                product?: {
+                                    /** Format: uuid */
+                                    id?: string;
+                                    name?: string;
+                                    price?: number;
+                                    oldPrice?: number | null;
+                                    imageKey?: string | null;
+                                    imageUrl?: string | null;
+                                };
+                            }[];
+                            page?: {
+                                nextCursor?: string | null;
+                            };
+                        };
+                    };
                 };
             };
         };
@@ -1505,6 +1536,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/offers/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** (إدارة) كروت شاشة «عروض المتاجر». أيام القاهرة شاملة، الافتراضي الشهر الحالي. أرقام الطلبات من orders (null لو مش متاح) */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description YYYY-MM-DD */
+                    from?: string;
+                    /** @description YYYY-MM-DD */
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: date */
+                            from: string;
+                            /** Format: date */
+                            to: string;
+                            /** @description العروض الشغالة دلوقتي (ACTIVE وفي مدتها) */
+                            activeOffers: number;
+                            /** @description طلبات اتسلمت في الفترة بعرض */
+                            ordersWithOffer: number | null;
+                            /** @description نسبتها من كل الطلبات المسلّمة (0-100، رقم عشري واحد) */
+                            ordersWithOfferPct: number | null;
+                            /** @description قروش، نصيب المنصة من الخصم */
+                            platformCost: number | null;
+                            /** @description قروش، نصيب التجار من الخصم */
+                            merchantCost: number | null;
+                        };
+                    };
+                };
+                /** @description INVALID_RANGE */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/offers/{offerId}": {
         parameters: {
             query?: never;
@@ -2648,6 +2742,8 @@ export interface components {
             rejectionReason?: string | null;
             imageUrl?: string | null;
             storeName?: string | null;
+            /** @description طلبات طبّقت العرض ومش ملغية (نفس عدّ usageLimit). null لو orders مش متاح */
+            usedCount?: number | null;
             /** Format: date-time */
             createdAt?: string;
         };
