@@ -8,7 +8,16 @@ export interface DriverPoint {
   lng: number;
   heading?: number;
   recordedAt: number;
+  /** حقول اختيارية في إطار zone (طلب لخدمة التتبع): الحالة والمهمة الحالية. */
+  status?: "available" | "busy" | "offline";
+  jobType?: "order" | "ride" | "parcel";
+  jobId?: string;
+  jobNumber?: number;
 }
+export type DriverMode = "available" | "delivery" | "ride";
+/** متاح / في طلب (طلب أو طرد) / في مشوار؛ بلا حالة من الخدمة نعدّه متاحًا. */
+export const driverMode = (d: DriverPoint): DriverMode =>
+  d.jobType === "ride" ? "ride" : d.jobType || d.status === "busy" ? "delivery" : "available";
 export type SocketState = "connecting" | "live" | "reconnecting" | "unconfigured" | "denied";
 
 const WS_URL = process.env.NEXT_PUBLIC_TRACKING_WS_URL;
@@ -99,8 +108,8 @@ export function useZoneDrivers(zone: string, mock: boolean) {
           ws?.send(frame("subscribe", { channel: `zone:${zone}` }, "sub"));
           scheduleRenew(Number(msg.data?.token_expires_at) || t.expiresAt);
         } else if (msg.type === "driver.location" && msg.data) {
-          const d = msg.data as { driver_id: string; lat: number; lng: number; heading?: number; recorded_at: number };
-          upsert.current({ id: d.driver_id, lat: d.lat, lng: d.lng, heading: d.heading, recordedAt: d.recorded_at || Date.now() });
+          const d = msg.data as { driver_id: string; lat: number; lng: number; heading?: number; recorded_at: number; status?: DriverPoint["status"]; job_type?: DriverPoint["jobType"]; job_id?: string; job_number?: number };
+          upsert.current({ id: d.driver_id, lat: d.lat, lng: d.lng, heading: d.heading, recordedAt: d.recorded_at || Date.now(), status: d.status, jobType: d.job_type ?? undefined, jobId: d.job_id ?? undefined, jobNumber: d.job_number ?? undefined });
         } else if (msg.type === "error" && msg.data?.code === "forbidden") {
           closed = true;
           setState("denied");
@@ -135,6 +144,7 @@ function startMock(upsert: (p: DriverPoint) => void, setState: (s: SocketState) 
     lat: 30.0 + (i % 3) * 0.012,
     lng: 31.44 + Math.floor(i / 3) * 0.03 + i * 0.004,
     heading: i * 60,
+    ...([{}, { status: "busy", jobType: "order", jobId: "order-1", jobNumber: 10001 }, { status: "busy", jobType: "ride", jobId: "ride-1" }, {}, { status: "busy", jobType: "parcel", jobId: "parcel-1" }, { status: "busy", jobType: "ride", jobId: "ride-2" }] as Partial<DriverPoint>[])[i],
   }));
   const tick = () => {
     for (const p of pts) {
