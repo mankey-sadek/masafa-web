@@ -10,11 +10,9 @@ import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { useNumberFormat } from "@/lib/labels";
 import { adminMocks } from "@/lib/mocks";
-import type { AdminDriversPage } from "@masafa/api";
-import { driverMocks } from "../drivers/mock-drivers";
 import { fetchMockOrders } from "../orders/mock-orders";
 import { NameCell } from "../reports/reports-view";
-import { supportMocks } from "../support/mock-support";
+import { useAdminAlerts } from "@/components/alerts";
 
 interface HourPoint { hour: number; count?: number; orders?: number }
 interface Dashboard {
@@ -28,8 +26,6 @@ interface Dashboard {
 }
 type Period = "1" | "7" | "30";
 const SERVICES = ["orders", "rides", "parcels"] as const;
-const LATE_MS = 15 * 60_000;
-const STALE_TICKET_MS = 60 * 60_000;
 
 /** المؤشرات (التصميم 15): فترة سريعة، 4 مؤشرات، الطلبات حسب الساعة، تنبيهات تحتاج تدخلًا، وآخر الطلبات. */
 export function DashboardView() {
@@ -121,53 +117,24 @@ function twoHourly(hours: HourPoint[]) {
   }));
 }
 
-/** تنبيهات تحتاج تدخلًا: طلبات متأخرة 15 دقيقة عن وقت التجهيز، مناديب بانتظار المراجعة، تذاكر مفتوحة منذ أكثر من ساعة. */
+/** تنبيهات تحتاج تدخلًا (نفس مصدر جرس الإشعارات). */
 function Alerts() {
   const t = useTranslations("admin.kpi");
-  const { num } = useNumberFormat(useLocale() as "ar" | "en");
-  const { api, mock } = useApi();
-  const late = useQuery({
-    queryKey: ["admin", "alerts", "late", mock],
-    refetchInterval: 60_000,
-    queryFn: async (): Promise<OrderView[]> => {
-      const page = mock
-        ? await fetchMockOrders({ status: "ACCEPTED", limit: 50 })
-        : (unwrap(await api.GET("/admin/orders", { params: { query: { status: "ACCEPTED", limit: 50 } } })) as unknown as CursorPage<OrderView>);
-      return page.items.filter((o) => o.estimatedReadyAt && Date.now() - new Date(o.estimatedReadyAt).getTime() > LATE_MS);
-    },
-  });
-  const review = useQuery({
-    queryKey: ["admin", "alerts", "review", mock],
-    queryFn: async () =>
-      (mock ? await driverMocks.list("UNDER_REVIEW") : (unwrap(await api.GET("/admin/drivers", { params: { query: { status: "UNDER_REVIEW", limit: 100 } } })) as unknown as AdminDriversPage)).items.length,
-  });
-  const tickets = useQuery({
-    queryKey: ["admin", "alerts", "tickets", mock],
-    refetchInterval: 60_000,
-    queryFn: async () => {
-      const page = mock
-        ? await supportMocks.list({ status: "OPEN" }, "")
-        : (unwrap(await api.GET("/admin/support/tickets", { params: { query: { status: "OPEN", limit: 100 } } })) as unknown as { items: { createdAt: string }[] });
-      return page.items.filter((x) => Date.now() - new Date(x.createdAt).getTime() > STALE_TICKET_MS).length;
-    },
-  });
-  const rows: { tone: "danger" | "warning" | "info"; tag: string; text: string; href: string }[] = [
-    ...(late.data ?? []).slice(0, 3).map((o) => ({ tone: "danger" as const, tag: t("alertLate"), text: t("alertLateText", { ref: orderRef(o.number) }), href: `/orders?q=${o.number}` })),
-    ...(review.data ? [{ tone: "warning" as const, tag: t("alertReview"), text: t("alertReviewText", { n: num(review.data) }), href: "/drivers" }] : []),
-    ...(tickets.data ? [{ tone: "info" as const, tag: t("alertSupport"), text: t("alertSupportText", { n: num(tickets.data) }), href: "/support" }] : []),
-  ];
+  const { items, loading } = useAdminAlerts();
+  const tone = { late: "danger", debt: "warning", review: "warning", ticket: "info", store: "neutral" } as const;
+  const tag = { late: t("alertLate"), debt: t("alertDebt"), review: t("alertReview"), ticket: t("alertSupport"), store: t("alertStore") };
   return (
     <Card id="alerts" className="flex flex-col gap-2" role="region" aria-label={t("alerts")}>
       <CardTitle>{t("alerts")}</CardTitle>
-      {rows.length === 0 ? (
-        <p className="py-6 text-center text-label text-muted">{late.isPending || review.isPending || tickets.isPending ? "…" : t("noAlerts")}</p>
+      {items.length === 0 ? (
+        <p className="py-6 text-center text-label text-muted">{loading ? "…" : t("noAlerts")}</p>
       ) : (
         <ul className="flex flex-col">
-          {rows.map((r) => (
-            <li key={r.text} className="border-b border-border last:border-0">
+          {items.slice(0, 6).map((r) => (
+            <li key={r.id} className="border-b border-border last:border-0">
               <Link href={r.href} className="flex items-center gap-2 py-2.5 text-label hover:text-link">
-                <Badge tone={r.tone}>{r.tag}</Badge>
-                <span>{r.text}</span>
+                <Badge tone={tone[r.kind]}>{tag[r.kind]}</Badge>
+                <span>{r.title}{r.kind === "store" || r.kind === "ticket" ? ` · ${r.sub}` : ""}</span>
               </Link>
             </li>
           ))}

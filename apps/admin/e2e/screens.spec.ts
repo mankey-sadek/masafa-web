@@ -208,8 +208,11 @@ test("customers: search and open details", async ({ page }) => {
   await expect(page).toHaveURL(/customers\?q=omar/);
   await expect(page.getByRole("cell", { name: "سارة محمود", exact: true })).toHaveCount(0);
   await page.goto("/customers");
-  await page.getByRole("button", { name: "عرض سارة محمود" }).click();
-  await expect(page.getByRole("region", { name: "التفاصيل" }).getByText("التجمع الخامس")).toBeVisible();
+  await page.getByRole("link", { name: "عرض سارة محمود" }).click();
+  await expect(page.getByRole("heading", { name: "سارة محمود" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "العناوين" }).getByText(/التجمع الخامس/)).toBeVisible();
+  await page.getByRole("radio", { name: "التذاكر" }).click();
+  await expect(page.getByRole("link", { name: /^T-/ }).first()).toBeVisible();
 });
 
 test("drivers: document history", async ({ page }) => {
@@ -267,7 +270,7 @@ test("team: add support member; last admin is protected", async ({ page }) => {
 
 test("customers: block needs a reason", async ({ page }) => {
   await page.goto("/customers");
-  await page.getByRole("button", { name: "عرض سارة محمود" }).click();
+  await page.getByRole("button", { name: "إيقاف سارة محمود" }).click();
   const panel = page.getByRole("region", { name: "التفاصيل" });
   await panel.getByRole("button", { name: "حظر الحساب" }).click();
   await expect(panel.getByText("اكتب سبب الحظر أولًا")).toBeVisible();
@@ -300,7 +303,10 @@ test("support: status pills and priority", async ({ page }) => {
 
 test("orders: wallet credit for an order", async ({ page }) => {
   await page.goto("/orders");
-  await page.getByRole("button", { name: "عرض MS-10006" }).click();
+  await page.getByRole("link", { name: "عرض MS-10006" }).click();
+  await expect(page.getByRole("heading", { name: "طلب MS-10006" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "مسار الطلب" })).toBeVisible();
+  await page.getByRole("button", { name: "استرداد" }).click();
   const panel = page.getByRole("region", { name: "تعويض في المحفظة MS-10006" });
   await panel.getByRole("button", { name: "إضافة التعويض" }).click();
   await expect(panel.getByText(/أدخل مبلغًا أكبر من صفر/)).toBeVisible();
@@ -315,8 +321,8 @@ test("orders: wallet credit for an order", async ({ page }) => {
 });
 
 test("orders: refund a card payment to the card", async ({ page }) => {
-  await page.goto("/orders");
-  await page.getByRole("button", { name: "عرض MS-10001" }).click();
+  await page.goto("/orders/10001");
+  await page.getByRole("button", { name: "استرداد" }).click();
   const form = page.getByRole("form", { name: "استرداد من الدفعة" });
   await form.getByLabel("المبلغ (ج.م)").fill("100000");
   await form.getByLabel("السبب").fill("صنف ناقص");
@@ -326,4 +332,25 @@ test("orders: refund a card payment to the card", async ({ page }) => {
   await form.getByLabel("إلى").selectOption("card");
   await form.getByRole("button", { name: "استرداد" }).click();
   await expect(page.getByText(/تم رد .* للبطاقة/)).toBeVisible();
+});
+
+test("driver profile: debt, documents and trips", async ({ page }) => {
+  await page.goto("/drivers");
+  await page.getByRole("link", { name: "عرض أحمد حسن" }).click();
+  await expect(page.getByRole("heading", { name: "أحمد حسن" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "المديونية النقدية" }).getByRole("progressbar")).toBeVisible();
+  await expect(page.getByRole("region", { name: "المستندات" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "مشوار" }).first()).toBeVisible();
+});
+
+test("notification bell lists alerts and marks them read", async ({ page }) => {
+  await page.goto("/");
+  const bell = page.getByRole("button", { name: /الإشعارات، \d+ جديدة/ });
+  await bell.click();
+  const dialog = page.getByRole("dialog", { name: "الإشعارات" });
+  await expect(dialog.getByText("تذكرة دعم عالية الأولوية")).toBeVisible();
+  await dialog.getByRole("tab", { name: "المناديب" }).click();
+  await expect(dialog.getByText(/بانتظار مراجعة المستندات/)).toBeVisible();
+  await dialog.getByRole("button", { name: "تعليم الكل كمقروء" }).click();
+  await expect(page.getByRole("button", { name: "الإشعارات", exact: true })).toBeVisible();
 });

@@ -32,7 +32,7 @@ export interface AuditQuery { target?: string; service?: string; method?: Method
 /** نوع العملية = الخدمة، بأسماء مفهومة. */
 const KINDS: Record<string, string> = { payments: "finance", catalog: "merchants", users: "people", auth: "accounts", rides: "pricing", parcels: "pricing", orders: "orders", notifications: "marketing", "admin-reporting": "reports", tracking: "tracking" };
 /** وصف مقروء لكل مسار شائع؛ غير كده بنعرض الطريقة والمسار. */
-const ACTIONS: [RegExp, string][] = [
+export const AUDIT_ACTIONS: [RegExp, string][] = [
   [/delivery-commission/, "deliveryCommission"],
   [/stores\/[^/]+\/commission/, "commission"],
   [/stores\/[^/]+\/status/, "storeStatus"],
@@ -105,7 +105,7 @@ export function AuditView() {
 
   const dateFmt = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-EG", { dateStyle: "short", timeStyle: "short" });
   const op = (e: AuditEntry) => {
-    const hit = ACTIONS.find(([re]) => re.test(e.action));
+    const hit = AUDIT_ACTIONS.find(([re]) => re.test(e.action));
     return hit ? a(`op.${hit[1]}`) : e.action;
   };
   const summary = (e: AuditEntry) => {
