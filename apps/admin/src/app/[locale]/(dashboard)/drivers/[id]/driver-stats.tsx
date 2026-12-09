@@ -51,7 +51,7 @@ export function DailyJobs({ days, loading }: { days: DriverStats["daily"]; loadi
             ))}
           </div>
           <div className="flex gap-2 text-[11px] text-muted" aria-hidden>
-            {days.map((d, i) => <span key={d.day} className="flex-1 text-center">{i % 2 === 0 ? new Date(d.day).getDate() : ""}</span>)}
+            {days.map((d, i) => <span key={d.day} className="flex-1 text-center">{i % 2 === 0 ? nf.format(new Date(d.day).getDate()) : ""}</span>)}
           </div>
         </>
       )}

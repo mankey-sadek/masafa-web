@@ -87,7 +87,7 @@ export function DriverProfile({ id }: { id: string }) {
             <span className="text-[20px] font-bold">{name}</span>
             <span className="flex items-center gap-1 text-[13px] text-muted">
               {d.rating > 0 && <><Star className="size-3.5 fill-[var(--ms-mint-500)] text-[var(--ms-mint-500)]" aria-hidden />{nf.format(d.rating)}</>}
-              {m && <> · {p("tripsMonth", { n: nf.format(m.completedJobs) })}</>}
+              {m && <>{d.rating > 0 ? " · " : ""}{p("tripsMonth", { n: nf.format(m.completedJobs) })}</>}
             </span>
             <Badge tone={TONE[d.status as keyof typeof TONE] ?? "neutral"}>{t(`admin.drivers.status.${d.status}`)}</Badge>
             <dl className="mt-2 grid w-full grid-cols-[1fr_auto] gap-y-2 text-start text-[14px]">
