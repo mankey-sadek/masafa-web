@@ -62,7 +62,7 @@ function Decide({ o }: { o: Offer }) {
     );
   return (
     <div className="flex gap-1">
-      <Button size="sm" variant="brand" aria-label={`${t("approve")} ${o.titleAr}`} disabled={decide.isPending} onClick={() => decide.mutate(true)}>{t("approve")}</Button>
+      <Button size="sm" variant="primary" aria-label={`${t("approve")} ${o.titleAr}`} disabled={decide.isPending} onClick={() => decide.mutate(true)}>{t("approve")}</Button>
       <Button size="sm" variant="ghost" onClick={() => setRejecting(true)}>{t("reject")}</Button>
     </div>
   );

@@ -54,7 +54,7 @@ function Actions({ p }: { p: Payout }) {
       <Input aria-label={t("note")} placeholder={p.status === "APPROVED" ? t("transferRef") : t("note")} value={note} onChange={(e) => setNote(e.target.value)} className="min-h-touch text-body" />
       <div className="flex flex-wrap gap-1">
         {p.status === "REQUESTED" && <Button size="sm" disabled={decide.isPending} onClick={() => run("APPROVE")}>{t("approvePayout")}</Button>}
-        {p.status === "APPROVED" && <Button size="sm" variant="brand" disabled={decide.isPending} onClick={() => run("MARK_PAID")}>{t("markPaid")}</Button>}
+        {p.status === "APPROVED" && <Button size="sm" variant="primary" disabled={decide.isPending} onClick={() => run("MARK_PAID")}>{t("markPaid")}</Button>}
         <Button size="sm" variant="outline" disabled={decide.isPending} onClick={() => run("REJECT")}>{t("rejectPayout")}</Button>
       </div>
       {error && <span role="alert" className="text-caption text-danger">{error}</span>}

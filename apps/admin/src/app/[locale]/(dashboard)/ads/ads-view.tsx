@@ -116,7 +116,7 @@ function CampaignActions({ c: camp, banners }: { c: AdCampaign; banners: Banner[
             <option value="">—</option>
             {banners.filter((b) => b.sponsorStoreId === camp.storeId).map((b) => <option key={b.id} value={b.id}>{b.titleAr}</option>)}
           </Select>
-          <Button size="sm" variant="brand" disabled={act.isPending} onClick={() => act.mutate("approve")}>{t("approve")}</Button>
+          <Button size="sm" variant="primary" disabled={act.isPending} onClick={() => act.mutate("approve")}>{t("approve")}</Button>
           <Button size="sm" variant="ghost" onClick={() => setMode("idle")}>{cm("cancel")}</Button>
           {error && <span role="alert" className="w-full text-caption text-danger">{error}</span>}
         </div>
@@ -132,7 +132,7 @@ function CampaignActions({ c: camp, banners }: { c: AdCampaign; banners: Banner[
       );
     return (
       <div className="flex flex-wrap gap-1">
-        <Button size="sm" variant="brand" disabled={act.isPending} onClick={() => (camp.placement === "BANNER_SLOT" ? setMode("approve") : act.mutate("approve"))}>{t("approve")}</Button>
+        <Button size="sm" variant="primary" disabled={act.isPending} onClick={() => (camp.placement === "BANNER_SLOT" ? setMode("approve") : act.mutate("approve"))}>{t("approve")}</Button>
         <Button size="sm" variant="ghost" onClick={() => setMode("reject")}>{t("reject")}</Button>
         {error && <span role="alert" className="w-full text-caption text-danger">{error}</span>}
       </div>

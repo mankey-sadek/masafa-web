@@ -22,3 +22,31 @@ export function lastDays(n: number, now?: Date): { from: string; to: string } {
 /** نسبة من نقاط الأساس للعرض: 1250 → 12.5 */
 export const bpsToPercent = (bps: number) => bps / 100;
 export const percentToBps = (pct: number) => Math.round(pct * 100);
+
+export type Range = { from: string; to: string };
+
+/** من أول الشهر الحالي لليوم (القاهرة) */
+export function thisMonth(now?: Date): Range {
+  const to = cairoToday(now);
+  return { from: `${to.slice(0, 8)}01`, to };
+}
+
+/** الشهر الماضي كاملًا */
+export function lastMonth(now?: Date): Range {
+  const firstThis = `${cairoToday(now).slice(0, 8)}01`;
+  const to = addDays(firstThis, -1);
+  return { from: `${to.slice(0, 8)}01`, to };
+}
+
+/** من السبت لليوم (الأسبوع في مصر يبدأ السبت) */
+export function thisWeek(now?: Date): Range {
+  const to = cairoToday(now);
+  const dow = new Date(`${to}T00:00:00Z`).getUTCDay(); // 0 = الأحد
+  return { from: addDays(to, -((dow + 1) % 7)), to };
+}
+
+/** الأسبوع الماضي كاملًا (سبت → جمعة) */
+export function lastWeek(now?: Date): Range {
+  const start = thisWeek(now).from;
+  return { from: addDays(start, -7), to: addDays(start, -1) };
+}

@@ -4,6 +4,7 @@ import { ApiError, unwrap } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
 import { Button } from "@masafa/ui";
 import { useTranslations } from "next-intl";
+import { Upload } from "lucide-react";
 import { useState } from "react";
 
 type Report = "ORDERS" | "STORES" | "DRIVERS" | "SETTLEMENTS";
@@ -25,7 +26,7 @@ function save(blob: Blob, filename: string) {
 }
 
 /** تصدير Excel: يطلب المهمة، ينتظر DONE، ثم ينزل الملف عبر نفس الجلسة. */
-export function ExportButton({ report, range }: { report: Report; range: { from: string; to: string } }) {
+export function ExportButton({ report, range, label, variant = "outline" }: { report: Report; range: { from: string; to: string }; label?: string; variant?: "outline" | "link" }) {
   const t = useTranslations("admin.reports");
   const { api, mock } = useApi();
   const [state, setState] = useState<"idle" | "working" | "error">("idle");
@@ -56,8 +57,9 @@ export function ExportButton({ report, range }: { report: Report; range: { from:
 
   return (
     <div className="flex items-center gap-2">
-      <Button size="sm" variant="outline" disabled={state === "working"} onClick={run}>
-        {state === "working" ? t("exporting") : t(`export.${report}`)}
+      <Button variant={variant} aria-label={t(`export.${report}`)} title={t(`export.${report}`)} disabled={state === "working"} onClick={run}>
+        {variant === "outline" && <Upload className="size-[18px]" aria-hidden />}
+        {state === "working" ? t("exporting") : (label ?? t("exportShort"))}
       </Button>
       {state === "error" && <span role="alert" className="text-caption text-danger">{t("exportFailed")}</span>}
     </div>

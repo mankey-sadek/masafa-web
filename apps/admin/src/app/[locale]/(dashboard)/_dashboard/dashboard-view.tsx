@@ -2,7 +2,7 @@
 
 import { ORDER_STATUS_TONE, unwrap, type CursorPage, type DayPoint, type OrderView, type ServiceKpi } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
-import { Badge, Card, CardTitle, ErrorState, FilterPill, LoadingState, PageHeader, StatCard } from "@masafa/ui";
+import { Badge, Card, CardTitle, ColumnChart, ErrorState, FilterPill, LoadingState, PageHeader, StatCard } from "@masafa/ui";
 import { formatMoney, lastDays, orderRef } from "@masafa/utils";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -93,7 +93,7 @@ export function DashboardView() {
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
             <Card className="flex flex-col gap-3">
               <CardTitle>{t(today && q.data.hourly ? "admin.kpi.byHour" : "admin.kpi.byDay")}</CardTitle>
-              <Columns
+              <ColumnChart
                 points={
                   today && q.data.hourly
                     ? twoHourly(q.data.hourly)
@@ -119,24 +119,6 @@ function twoHourly(hours: HourPoint[]) {
     label: String(i * 2),
     value: hours.filter((h) => h.hour === i * 2 || h.hour === i * 2 + 1).reduce((a, h) => a + (h.orders ?? h.count ?? 0), 0),
   }));
-}
-
-/** أعمدة رأسية: الحالي بالنعناعي والباقي رمادي، والمحور كل عمودين. */
-function Columns({ points, highlight, highlightLast, format }: { points: { label: string; value: number }[]; highlight?: number; highlightLast?: boolean; format: (n: number) => string }) {
-  const max = Math.max(1, ...points.map((p) => p.value));
-  return (
-    <div className="flex h-52 items-end gap-1.5" role="img" aria-label={points.map((p) => `${p.label}: ${format(p.value)}`).join("، ")}>
-      {points.map((p, i) => {
-        const on = highlight != null ? Number(p.label) === highlight : highlightLast && i === points.length - 1;
-        return (
-          <div key={p.label + i} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1" title={`${p.label}: ${format(p.value)}`}>
-            <div className={`w-full max-w-7 rounded-t-[6px] ${on ? "bg-[var(--ms-mint-500)]" : "bg-black/15"}`} style={{ height: `${Math.max(2, (p.value / max) * 100)}%` }} />
-            <span className={`text-[10px] tabular-nums text-muted ${points.length > 14 && i % 2 ? "invisible" : ""}`}>{p.label}</span>
-          </div>
-        );
-      })}
-    </div>
-  );
 }
 
 /** تنبيهات تحتاج تدخلًا: طلبات متأخرة 15 دقيقة عن وقت التجهيز، مناديب بانتظار المراجعة، تذاكر مفتوحة منذ أكثر من ساعة. */
@@ -184,7 +166,7 @@ function Alerts() {
           {rows.map((r) => (
             <li key={r.text} className="border-b border-border last:border-0">
               <Link href={r.href} className="flex items-center gap-2 py-2.5 text-label hover:text-link">
-                <Badge tone={r.tone}><span aria-hidden className="me-1 inline-block size-1.5 rounded-full bg-current align-middle" />{r.tag}</Badge>
+                <Badge tone={r.tone}>{r.tag}</Badge>
                 <span>{r.text}</span>
               </Link>
             </li>

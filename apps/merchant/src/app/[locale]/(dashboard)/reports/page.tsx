@@ -9,9 +9,11 @@ export default async function ReportsPage({ params }: { params: Promise<{ locale
   const t = await getTranslations();
   const { storeId } = await getCurrentStore();
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-h1 font-bold">{t("merchant.nav.reports")}</h1>
-      {storeId ? <SummaryView storeId={storeId} /> : <Card><EmptyState title={t("merchant.orders.noStore")} /></Card>}
-    </div>
+    storeId ? <SummaryView storeId={storeId} /> : (
+      <div className="flex flex-col gap-6">
+        <h1 className="text-h1 font-bold">{t("merchant.nav.reports")}</h1>
+        <Card><EmptyState title={t("merchant.orders.noStore")} /></Card>
+      </div>
+    )
   );
 }

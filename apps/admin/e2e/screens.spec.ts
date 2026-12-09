@@ -55,13 +55,15 @@ test("marketing: send a campaign", async ({ page }) => {
 
 test("reports render store and driver tables", async ({ page }) => {
   await page.goto("/reports");
+  await expect(page.getByRole("group", { name: "الفترة" }).getByRole("button", { name: "هذا الشهر" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("تقارير جاهزة للتصدير")).toBeVisible();
   await expect(page.getByRole("heading", { name: "أداء المتاجر" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "أداء المناديب" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "مشويات أبو علي" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "محمود سامي" })).toBeVisible();
   await expect(page.getByText("قيد البناء")).toHaveCount(0);
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "تصدير المتاجر (Excel)" }).click();
+  await page.getByRole("button", { name: "تصدير المتاجر (Excel)" }).first().click();
   expect((await download).suggestedFilename()).toMatch(/^stores-/);
 });
 

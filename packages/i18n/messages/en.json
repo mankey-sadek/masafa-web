@@ -47,7 +47,15 @@
     "searchPlaceholder": "Search by order number, name or phone",
     "alerts": "Alerts",
     "account": "Account",
-    "avatarInitial": "M"
+    "avatarInitial": "M",
+    "period": {
+      "label": "Period",
+      "thisWeek": "This week",
+      "thisMonth": "This month",
+      "lastMonth": "Last month",
+      "custom": "Custom",
+      "lastWeek": "Last week"
+    }
   },
   "auth": {
     "title": "Sign in",
@@ -255,7 +263,45 @@
         "DRIVERS": "Export drivers (Excel)"
       },
       "cancelledByDriver": "Cancelled by driver",
-      "cancelledByCustomer": "Cancelled by customer"
+      "cancelledByCustomer": "Cancelled by customer",
+      "exportShort": "Export",
+      "exportExcel": "Export Excel",
+      "kpiOrders": "Total orders",
+      "kpiOrdersHint": "All services",
+      "kpiRevenue": "Net revenue",
+      "kpiRevenueHint": "After refunds",
+      "kpiRating": "Average rating",
+      "kpiRatingHint": "Drivers",
+      "daily": "Daily orders",
+      "byService": "By service",
+      "service": {
+        "orders": "Order delivery",
+        "rides": "Rides",
+        "parcels": "Parcels"
+      },
+      "ready": "Ready-to-export reports",
+      "readyReport": "Report",
+      "readyIncludes": "Includes",
+      "readyPeriod": "Period",
+      "generate": "Generate & download",
+      "readyRows": {
+        "stores": {
+          "title": "Merchant performance",
+          "desc": "Orders, rejections and prep time per store"
+        },
+        "drivers": {
+          "title": "Driver performance",
+          "desc": "Jobs, cancellations and cash per driver"
+        },
+        "finance": {
+          "title": "Monthly finance",
+          "desc": "Commissions, settlements and refunds"
+        },
+        "orders": {
+          "title": "Orders",
+          "desc": "All orders with status and value"
+        }
+      }
     },
     "zones": {
       "name": "Zone",
@@ -866,13 +912,25 @@
       "net": "Net payable",
       "avgPrep": "Avg. prep time",
       "daily": "Daily sales",
-      "minutes": "{n} min"
+      "minutes": "{n} min",
+      "title": "Reports",
+      "last7": "Last 7 days",
+      "last30": "Last 30 days",
+      "exportExcel": "Export Excel",
+      "afterDiscounts": "After discounts",
+      "ordersCount": "Orders",
+      "completedN": "{n} completed",
+      "aov": "Average order value",
+      "rejectionRate": "Rejection rate",
+      "rejectionTarget": "Target under 3%",
+      "dailySales": "Daily sales",
+      "day": "Day"
     },
     "statement": {
-      "balance": "Store balance due",
+      "balance": "Current balance",
       "hint": "Every movement on the store wallet: order earnings after commission, refunds and payouts.",
       "time": "Time",
-      "type": "Movement",
+      "type": "Description",
       "amount": "Amount",
       "balanceAfter": "Balance after",
       "kind": {
@@ -885,7 +943,17 @@
         "PAYOUT_HOLD": "Payout hold",
         "PAYOUT_RELEASE": "Payout hold released"
       },
-      "orderRef": "Order MS-{n} due"
+      "orderRef": "Order MS-{n} due",
+      "balanceHint": "Paid out at the next settlement",
+      "date": "Date",
+      "order": "Order",
+      "pdf": "Download PDF",
+      "sales": "Total sales",
+      "ordersN": "{n} completed orders",
+      "commission": "Platform commission",
+      "commissionHint": "{pct} per agreement",
+      "net": "Your net earnings",
+      "netHint": "For the selected period"
     },
     "staff": {
       "title": "Store staff",

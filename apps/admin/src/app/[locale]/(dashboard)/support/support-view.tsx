@@ -95,7 +95,7 @@ function TicketPanel({ id, selfId }: { id: string; selfId: string }) {
         </div>
         <div className="flex flex-wrap gap-1">
           {tk.assignedTo !== selfId && <Button size="sm" variant="outline" disabled={assign.isPending} onClick={() => assign.mutate()}>{t("assignMe")}</Button>}
-          {tk.status !== "RESOLVED" && !closed && <Button size="sm" variant="brand" disabled={status.isPending} onClick={() => status.mutate("RESOLVED")}>{t("resolve")}</Button>}
+          {tk.status !== "RESOLVED" && !closed && <Button size="sm" variant="primary" disabled={status.isPending} onClick={() => status.mutate("RESOLVED")}>{t("resolve")}</Button>}
           {!closed && <Button size="sm" variant="ghost" disabled={status.isPending} onClick={() => status.mutate("CLOSED")}>{t("close")}</Button>}
           {(closed || tk.status === "RESOLVED") && <Button size="sm" variant="outline" disabled={status.isPending} onClick={() => status.mutate("OPEN")}>{t("reopen")}</Button>}
         </div>

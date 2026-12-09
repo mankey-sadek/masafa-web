@@ -12,14 +12,14 @@ export function HeaderSearch({ placeholder, label, defaultValue = "", onSearch }
   };
   return (
     <form role="search" onSubmit={submit} className="relative">
-      <Search aria-hidden size={16} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted" />
+      <Search aria-hidden size={16} className="pointer-events-none absolute start-3 top-1/2 z-10 -translate-y-1/2 text-muted" />
       <input
         type="search"
         aria-label={label}
         placeholder={placeholder}
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        className="h-9 w-full rounded-full border-0 bg-white/70 ps-9 pe-3 text-label shadow-[inset_0_0_0_1px_var(--ms-border)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ms-focus)]"
+        className="ms-glass-flat h-9 w-full rounded-full border-0 ps-9 pe-3 text-[14px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ms-focus)]"
       />
     </form>
   );
