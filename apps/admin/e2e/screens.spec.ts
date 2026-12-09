@@ -46,6 +46,8 @@ test("pricing: add a ride fare rule and save a parcel rate", async ({ page }) =>
 
 test("marketing: send a campaign", async ({ page }) => {
   await page.goto("/marketing");
+  await expect(page.getByRole("cell", { name: "MASAFA50", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "إشعار جماعي", exact: true }).click();
   await expect(page.getByText("خصم نهاية الأسبوع")).toBeVisible();
   await page.getByLabel("العنوان", { exact: true }).fill("عرض اليوم");
   await page.getByLabel("النص", { exact: true }).fill("توصيل مجاني الليلة");
@@ -91,14 +93,31 @@ test("settings: edit a platform setting, see fixed rules, undo", async ({ page }
 test("zones: invalid GeoJSON is rejected", async ({ page }) => {
   await page.goto("/zones");
   await expect(page.getByText("التجمع الخامس")).toBeVisible();
-  await page.getByRole("button", { name: "منطقة جديدة" }).click();
+  await page.getByRole("button", { name: "رسم منطقة جديدة" }).click();
   await page.getByLabel("الاسم بالعربية").fill("منطقة تجربة");
   await page.getByLabel("الاسم بالإنجليزية").fill("Test");
   await page.getByLabel(/رسوم التوصيل الأساسية/).fill("15");
   await page.getByLabel(/رسوم كل كيلو/).fill("3");
+  await page.getByText("أو الصق حدود GeoJSON").click();
   await page.getByLabel("الحدود (GeoJSON)").fill('{"type":"Point","coordinates":[31,30]}');
   await page.getByRole("button", { name: "حفظ" }).click();
   await expect(page.getByText(/GeoJSON غير صالح/)).toBeVisible();
+});
+
+test("zones: draw a new zone on the map", async ({ page }) => {
+  await page.goto("/zones");
+  await expect(page.getByText("التجمع الخامس")).toBeVisible();
+  await page.getByRole("button", { name: "رسم منطقة جديدة" }).click();
+  const map = page.getByTestId("zone-map");
+  const box = (await map.boundingBox())!;
+  for (const [x, y] of [[0.1, 0.1], [0.3, 0.1], [0.3, 0.3]] as const) await page.mouse.click(box.x + box.width * x, box.y + box.height * y);
+  await expect(page.getByText(/^(3|٣) نقطة$/)).toBeVisible();
+  await page.getByLabel("الاسم بالعربية").fill("القاهرة الجديدة");
+  await page.getByLabel("الاسم بالإنجليزية").fill("New Cairo");
+  await page.getByLabel(/رسوم التوصيل الأساسية/).fill("15");
+  await page.getByLabel(/رسوم كل كيلو/).fill("3");
+  await page.getByRole("button", { name: "حفظ" }).click();
+  await expect(page.getByText("القاهرة الجديدة")).toBeVisible();
 });
 
 test("merchants: add a store", async ({ page }) => {
