@@ -57,7 +57,7 @@ export const adminMocks = {
     const series: DayPoint[] = [];
     for (let d = from, i = 0; d <= to && i < 366; d = addDays(d, 1), i++) series.push({ day: d, count: 120 + ((i * 37) % 60), gmv: 1_800_000 + ((i * 271_000) % 900_000) });
     const hourly = from === to ? Array.from({ length: 24 }, (_, h) => ({ hour: h, count: h < 8 ? 2 + h : Math.round(20 + 30 * Math.sin(((h - 8) / 15) * Math.PI)), orders: h < 8 ? 1 + h : Math.round(15 + 22 * Math.sin(((h - 8) / 15) * Math.PI)), completed: 0, gmv: 0 })) : undefined;
-    return { orders: kpi(1284, 18_457_050), rides: kpi(342, 4_120_000), parcels: kpi(96, 1_150_000), activeDriversNow: 57, series, hourly };
+    return { orders: kpi(1284, 18_457_050), rides: kpi(342, 4_120_000), parcels: kpi(96, 1_150_000), activeDriversNow: 57, series, hourly, driverRatingAvg: 4.78, driverRatingCount: 1320 };
   },
   async stores(): Promise<CursorPage<StoreReport>> {
     await wait();

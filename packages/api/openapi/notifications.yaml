@@ -18,9 +18,53 @@ paths:
       summary: صندوق إشعاراتي داخل التطبيق
       parameters:
         - { name: app, in: query, schema: { type: string, enum: [CUSTOMER, DRIVER, MERCHANT] }, description: إشعارات تطبيق واحد }
+        - { name: category, in: query, schema: { type: string, enum: [ORDERS, OFFERS, ACCOUNT] }, description: 'ORDERS = طلبات/مشاوير/طرود، OFFERS = الحملات، ACCOUNT = الباقي (الدعم...). unread بيتحسب على نفس الفلتر' }
         - { $ref: './_common.yaml#/components/parameters/Cursor' }
         - { $ref: './_common.yaml#/components/parameters/Limit' }
       responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Inbox' } } } } }
+  /notifications/preferences:
+    get:
+      summary: تفضيلات الإشعارات (من غير ما يتحفظ حاجة = الكل true)
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Preferences' } } } } }
+    put:
+      summary: تعديل جزئي. offers=false يوقف Push الحملات، orderUpdates=false يوقف Push حالات الطلب (بتفضل في الصندوق). sms محفوظ بس
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Preferences' } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Preferences' } } } } }
+  /jobs/{jobType}/{jobId}/messages:
+    parameters:
+      - { name: jobType, in: path, required: true, schema: { type: string, enum: [order, ride, parcel] } }
+      - { name: jobId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: شات المهمة (العميل والمندوب المسند بس)
+      description: "بيفتح لما مندوب يتسند، وبيقفل بعد 24 ساعة من التسليم/الانتهاء/الإلغاء وساعتها الرسائل بتتمسح. كل رسالة بتبعت FCM للطرف التاني data { type: 'chat', jobType, jobId, messageId } (مش بتظهر في صندوق الإشعارات). v1: Push + polling."
+      parameters: [{ name: after, in: query, schema: { type: string }, description: id آخر رسالة عندك }]
+      responses:
+        '200':
+          description: OK (الأقدم أولًا، أقصى 100)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, open, closesAt]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/ChatMessage' } }
+                  open: { type: boolean }
+                  closesAt: { type: string, format: date-time, nullable: true }
+        '404': { $ref: './_common.yaml#/components/responses/NotFound' }
+    post:
+      summary: إرسال رسالة
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [text], properties: { text: { type: string, minLength: 1, maxLength: 500 } } } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/ChatMessage' } } } }
+        '404': { $ref: './_common.yaml#/components/responses/NotFound' }
+        '409': { description: CHAT_CLOSED }
+  /jobs/{jobType}/{jobId}/messages/read:
+    parameters:
+      - { name: jobType, in: path, required: true, schema: { type: string, enum: [order, ride, parcel] } }
+      - { name: jobId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: تعليم رسايل الطرف التاني كمقروءة
+      responses: { '204': { description: تم } }
   /notifications/read-all:
     post:
       summary: تعليم الكل كمقروء
@@ -91,6 +135,7 @@ paths:
         - { name: app, in: query, schema: { type: string, enum: [CUSTOMER, DRIVER, MERCHANT] } }
         - { name: assignedTo, in: query, schema: { type: string }, description: "me أو معرّف موظف" }
         - { name: accountId, in: query, schema: { type: string, format: uuid } }
+        - { name: priority, in: query, schema: { type: string, enum: [LOW, NORMAL, HIGH] } }
         - { name: q, in: query, schema: { type: string }, description: رقم التذكرة أو جزء من العنوان }
         - { $ref: './_common.yaml#/components/parameters/Cursor' }
         - { $ref: './_common.yaml#/components/parameters/Limit' }
@@ -113,6 +158,12 @@ paths:
       parameters: [{ $ref: '#/components/parameters/TicketId' }]
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [status], properties: { status: { type: string, enum: [OPEN, RESOLVED, CLOSED] } } } } } }
       responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Ticket' } } } } }
+  /admin/support/tickets/{id}/priority:
+    put:
+      summary: (دعم) أولوية التذكرة
+      parameters: [{ $ref: '#/components/parameters/TicketId' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [priority], properties: { priority: { type: string, enum: [LOW, NORMAL, HIGH] } } } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Ticket' } } } }, '404': { $ref: './_common.yaml#/components/responses/NotFound' } }
   /admin/support/tickets/{id}/assign:
     put:
       summary: (دعم) إسناد التذكرة لموظف
@@ -123,6 +174,21 @@ components:
   parameters:
     TicketId: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
   schemas:
+    Preferences:
+      type: object
+      properties:
+        orderUpdates: { type: boolean }
+        offers: { type: boolean }
+        sms: { type: boolean }
+    ChatMessage:
+      type: object
+      required: [id, from, text, sentAt, readAt]
+      properties:
+        id: { type: string }
+        from: { type: string, enum: [CUSTOMER, DRIVER] }
+        text: { type: string }
+        sentAt: { type: string, format: date-time }
+        readAt: { type: string, format: date-time, nullable: true }
     TicketStatus: { type: string, enum: [OPEN, PENDING_USER, RESOLVED, CLOSED], description: "PENDING_USER = الدعم رد ومستني العميل" }
     TicketCategory: { type: string, enum: [ORDER, RIDE, PARCEL, PAYMENT, ACCOUNT, OTHER] }
     MessageBody: { type: object, required: [body], properties: { body: { type: string, maxLength: 2000 } } }
@@ -137,6 +203,10 @@ components:
         subject: { type: string }
         jobType: { type: string, enum: [order, ride, parcel], nullable: true }
         jobId: { type: string, format: uuid, nullable: true }
+        jobNumber: { type: integer, nullable: true, description: رقم الطلب المعروض (الطلبات بس حاليًا) }
+        orderId: { type: string, format: uuid, nullable: true, description: = jobId لو jobType order }
+        orderNumber: { type: integer, nullable: true }
+        priority: { type: string, enum: [LOW, NORMAL, HIGH], description: الافتراضي NORMAL }
         status: { $ref: '#/components/schemas/TicketStatus' }
         assignedTo: { type: string, format: uuid, nullable: true }
         lastMessageAt: { type: string, format: date-time }
@@ -170,6 +240,8 @@ components:
               title: { type: string, nullable: true }
               body: { type: string }
               data: { type: object, description: "type (order/ride/parcel/campaign) + orderId/rideId/parcelId/storeId + template", additionalProperties: true }
+              category: { type: string, enum: [ORDERS, OFFERS, ACCOUNT] }
+              deepLink: { type: string, nullable: true, description: 'masafa://orders/{id} | rides/{id} | parcels/{id} | support/{ticketId}' }
               readAt: { type: string, format: date-time, nullable: true }
               createdAt: { type: string, format: date-time }
         unread: { type: integer }

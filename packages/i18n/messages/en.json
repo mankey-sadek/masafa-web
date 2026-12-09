@@ -550,7 +550,11 @@
       "orders": "Orders",
       "spent": "Total spent",
       "status": "Status",
-      "rowBlock": "Suspend"
+      "rowBlock": "Suspend",
+      "kpiTotal": "Total customers",
+      "kpiNew": "New this week",
+      "kpiActive": "Active (30 days)",
+      "kpiWallet": "Wallet balances"
     },
     "liveMap": {
       "zone": "Zone",
@@ -919,7 +923,6 @@
       "driver": "Driver",
       "view": "View",
       "clearSearch": "Clear search",
-      "serviceSoon": "Rides and parcels will appear here after the server update.",
       "serviceName": {
         "orders": "Delivery",
         "rides": "Ride",
@@ -930,6 +933,21 @@
         "orders": "Delivery",
         "rides": "Rides",
         "parcels": "Parcels"
+      },
+      "jobStatus": {
+        "REQUESTED": "New",
+        "CREATED": "New",
+        "ASSIGNED": "Driver assigned",
+        "DRIVER_ARRIVED": "Driver arrived",
+        "IN_PROGRESS": "On the way",
+        "PICKED_UP": "Picked up",
+        "IN_TRANSIT": "In transit",
+        "COMPLETED": "Completed",
+        "DELIVERED": "Delivered",
+        "CANCELLED": "Cancelled",
+        "NO_DRIVER_FOUND": "No driver found",
+        "DELIVERY_FAILED": "Delivery failed",
+        "RETURNED": "Returned"
       }
     }
   },
@@ -991,7 +1009,8 @@
       "rejectionRate": "Rejection rate",
       "rejectionTarget": "Target under 3%",
       "dailySales": "Daily sales",
-      "day": "Day"
+      "day": "Day",
+      "topItems": "Best sellers"
     },
     "statement": {
       "balance": "Current balance",
@@ -1020,7 +1039,9 @@
       "commission": "Platform commission",
       "commissionHint": "{pct} per agreement",
       "net": "Your net earnings",
-      "netHint": "For the selected period"
+      "netHint": "For the selected period",
+      "commissionCol": "Commission",
+      "netCol": "Net"
     },
     "staff": {
       "title": "Store staff",

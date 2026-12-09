@@ -173,7 +173,7 @@ export function DriversView({ initialQuery = "" }: { initialQuery?: string }) {
       id: "vehicle",
       header: t("admin.drivers.vehicle"),
       cell: ({ row }) => {
-        const type = row.original.vehicle?.type as keyof typeof VEHICLE_ICON | undefined;
+        const type = (row.original.vehicle?.type ?? (row.original as AdminDriver & { vehicleType?: string | null }).vehicleType ?? undefined) as keyof typeof VEHICLE_ICON | undefined;
         const Icon = type ? VEHICLE_ICON[type] : null;
         return Icon ? <span title={v(type!)} aria-label={v(type!)} role="img"><Icon className="size-5" strokeWidth={1.8} aria-hidden /></span> : <span className="text-muted">—</span>;
       },

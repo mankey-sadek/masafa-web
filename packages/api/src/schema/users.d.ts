@@ -468,7 +468,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description { items, nextCursor }. كل مستند فيه url عرض مؤقت 5 دقائق */
+                /** @description { items, nextCursor }. كل عنصر فيه rating و ratingCount و vehicleType (العربية النشطة أو null)، وكل مستند فيه url عرض مؤقت 5 دقائق */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -544,7 +544,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description { items: [{ id, fullName, phone, email, locale, rating, createdAt }], nextCursor } */
+                /** @description { items: [{ id, fullName, phone, email, locale, rating, createdAt, ordersCount, totalSpent }], nextCursor }. ordersCount = مهام مكتملة (طلبات+مشاوير+طرود)، totalSpent قروش؛ الاتنين null لو التقارير مش متاحة */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -552,6 +552,50 @@ export interface paths {
                     content?: never;
                 };
                 403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/customers/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** (إدارة/دعم) كروت شاشة العملاء */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            total: number;
+                            /** @description اتسجلوا آخر 7 أيام */
+                            newThisWeek: number;
+                            /** @description عملوا طلب/مشوار/طرد آخر 30 يوم */
+                            active30d: number | null;
+                            /** @description قروش، مجموع أرصدة محافظ العملاء */
+                            walletBalanceTotal: number | null;
+                        };
+                    };
+                };
             };
         };
         put?: never;

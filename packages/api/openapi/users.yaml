@@ -69,7 +69,7 @@ paths:
         - { name: status, in: query, schema: { $ref: '#/components/schemas/DriverStatus' } }
         - $ref: './_common.yaml#/components/parameters/Cursor'
         - $ref: './_common.yaml#/components/parameters/Limit'
-      responses: { '200': { description: "{ items, nextCursor }. كل مستند فيه url عرض مؤقت 5 دقائق" }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' } }
+      responses: { '200': { description: "{ items, nextCursor }. كل عنصر فيه rating و ratingCount و vehicleType (العربية النشطة أو null)، وكل مستند فيه url عرض مؤقت 5 دقائق" }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' } }
   /admin/drivers/{id}:
     get:
       summary: (إدارة/دعم) ملف المندوب مع روابط عرض المستندات (5 دقائق) وسجل كل المستندات المرفوعة
@@ -82,7 +82,23 @@ paths:
         - { name: q, in: query, schema: { type: string } }
         - $ref: './_common.yaml#/components/parameters/Cursor'
         - $ref: './_common.yaml#/components/parameters/Limit'
-      responses: { '200': { description: "{ items: [{ id, fullName, phone, email, locale, rating, createdAt }], nextCursor }" }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' } }
+      responses: { '200': { description: "{ items: [{ id, fullName, phone, email, locale, rating, createdAt, ordersCount, totalSpent }], nextCursor }. ordersCount = مهام مكتملة (طلبات+مشاوير+طرود)، totalSpent قروش؛ الاتنين null لو التقارير مش متاحة" }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' } }
+  /admin/customers/stats:
+    get:
+      summary: (إدارة/دعم) كروت شاشة العملاء
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [total, newThisWeek, active30d, walletBalanceTotal]
+                properties:
+                  total: { type: integer }
+                  newThisWeek: { type: integer, description: اتسجلوا آخر 7 أيام }
+                  active30d: { type: integer, nullable: true, description: عملوا طلب/مشوار/طرد آخر 30 يوم }
+                  walletBalanceTotal: { type: integer, nullable: true, description: قروش، مجموع أرصدة محافظ العملاء }
   /admin/customers/{id}:
     get:
       summary: (إدارة/دعم) تفاصيل العميل مع عناوينه

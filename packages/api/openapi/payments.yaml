@@ -48,12 +48,73 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [amount, reason], properties: { amount: { type: integer, minimum: 1, maximum: 100000 }, reason: { type: string, maxLength: 300 }, referenceId: { type: string, format: uuid, description: الطلب أو المشوار أو الطرد } } } } } }
       responses: { '200': { description: "{ customerId, balance }" }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' } }
   /cards:
-    get: { summary: بطاقاتي المحفوظة (آخر 4 أرقام فقط), responses: { '200': { description: OK } } }
+    get:
+      summary: بطاقاتي المحفوظة (آخر 4 أرقام فقط، رمز البوابة مش بيطلع)
+      security: [{ bearer: [] }]
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/CardList' } } } } }
+    post:
+      summary: حفظ بطاقة. البوابة الوهمية بترجع { card } (VISA 4242) على طول؛ البوابة الحقيقية هترجع { redirectUrl } لصفحة الحفظ
+      security: [{ bearer: [] }]
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { type: object, properties: { card: { $ref: '#/components/schemas/Card' }, redirectUrl: { type: string } } } } } }
+        '409': { description: TOO_MANY_CARDS (10) }
+        '501': { description: CARD_SAVE_NOT_AVAILABLE }
   /cards/{cardId}:
     delete:
-      summary: حذف بطاقة
+      summary: حذف بطاقة (لو كانت الافتراضية، الأحدث بتبقى الافتراضية)
+      security: [{ bearer: [] }]
       parameters: [{ name: cardId, in: path, required: true, schema: { type: string, format: uuid } }]
-      responses: { '204': { description: تم } }
+      responses: { '204': { description: تم }, '404': { $ref: './_common.yaml#/components/responses/NotFound' } }
+  /cards/{cardId}/default:
+    put:
+      summary: البطاقة الافتراضية
+      security: [{ bearer: [] }]
+      parameters: [{ name: cardId, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/CardList' } } } }, '404': { $ref: './_common.yaml#/components/responses/NotFound' } }
+  /wallets/recipients:
+    get:
+      summary: (عميل) التحويل لصاحب، التأكد من المستلم بالرقم (01x أو +201x)
+      security: [{ bearer: [] }]
+      parameters: [{ name: phone, in: query, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, required: [name, verified], properties: { name: { type: string, description: 'مقنّع: "محمد ع."، أو الرقم مقنّع لو مفيش اسم' }, verified: { type: boolean } } } } } }
+        '400': { description: INVALID_PHONE أو SELF_TRANSFER }
+        '404': { description: RECIPIENT_NOT_FOUND }
+  /wallets/me/transfers:
+    post:
+      summary: (عميل) تحويل فوري من محفظتي لمحفظة صاحب، مايترجعش
+      description: "MAIN لـ MAIN. الحد اليومي (يوم القاهرة) إعداد WALLET_TRANSFER_DAILY_LIMIT (افتراضي 2,000 جنيه). في كشف الحساب: kind WALLET_TRANSFER، direction DEBIT للمرسل وCREDIT للمستلم، description = الملاحظة."
+      security: [{ bearer: [] }]
+      parameters: [{ name: Idempotency-Key, in: header, required: true, schema: { type: string, maxLength: 100 } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, amount]
+              properties:
+                phone: { type: string }
+                amount: { type: integer, minimum: 100, description: قروش }
+                note: { type: string, maxLength: 100 }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, amount, recipient, note, balance, createdAt]
+                properties:
+                  id: { type: string, format: uuid }
+                  amount: { type: integer }
+                  recipient: { type: object, properties: { name: { type: string } } }
+                  note: { type: string, nullable: true }
+                  balance: { type: integer, description: رصيدي بعد التحويل }
+                  createdAt: { type: string, format: date-time }
+        '400': { description: INVALID_PHONE، SELF_TRANSFER، IDEMPOTENCY_KEY_REQUIRED }
+        '404': { description: RECIPIENT_NOT_FOUND }
+        '409': { description: 'INSUFFICIENT_BALANCE، أو DAILY_LIMIT مع details { limit, remaining }' }
   /wallets/me:
     get:
       summary: محفظتي (عميل أو مندوب أو تاجر حسب الدور)
@@ -65,8 +126,22 @@ paths:
   /wallets/me/transactions:
     get:
       summary: كشف الحساب
-      parameters: [{ name: as, in: query, schema: { type: string, enum: [CUSTOMER, DRIVER, STORE] } }, { name: storeId, in: query, schema: { type: string, format: uuid } }, { name: purpose, in: query, description: 'الافتراضي MAIN للتاجر (الرصيد يمشي متصل) وALL لغيره', schema: { type: string, enum: [ALL, MAIN, PAYOUT_HOLD, CASH_DEBT, AD_DEBT] } }, { $ref: './_common.yaml#/components/parameters/Cursor' }, { $ref: './_common.yaml#/components/parameters/Limit' }]
-      responses: { '200': { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/WalletEntry' } }, page: { $ref: './_common.yaml#/components/schemas/PageInfo' } } } } } } }
+      parameters: [{ name: as, in: query, schema: { type: string, enum: [CUSTOMER, DRIVER, STORE] } }, { name: storeId, in: query, schema: { type: string, format: uuid } }, { name: purpose, in: query, description: 'الافتراضي MAIN للتاجر (الرصيد يمشي متصل) وALL لغيره', schema: { type: string, enum: [ALL, MAIN, PAYOUT_HOLD, CASH_DEBT, AD_DEBT] } }, { name: from, in: query, description: 'YYYY-MM-DD القاهرة شامل', schema: { type: string, format: date } }, { name: to, in: query, description: 'YYYY-MM-DD القاهرة شامل', schema: { type: string, format: date } }, { $ref: './_common.yaml#/components/parameters/Cursor' }, { $ref: './_common.yaml#/components/parameters/Limit' }]
+      description: "صفوف التسوية (*_SETTLEMENT، CREDIT على MAIN للتاجر والمندوب) فيها كمان gross (قيمة الأصناف أو رسوم التوصيل/الأجرة) وcommission وcommissionBps وdiscount (نصيب التاجر من الخصم)، وamount = الصافي. nextPayoutAt دايمًا null: السحب بالطلب ومفيش تسوية مجدولة."
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { allOf: [{ $ref: '#/components/schemas/WalletEntry' }, { type: object, properties: { gross: { type: integer }, commission: { type: integer }, commissionBps: { type: integer }, discount: { type: integer } } }] } }, nextCursor: { type: string, nullable: true }, nextPayoutAt: { type: string, format: date-time, nullable: true } } } } } } }
+  /driver/debt:
+    get:
+      summary: (مندوب) مديونية الكاش
+      description: "outstanding = الكاش اللي حصّلته ولسه ما اتورّدش، netOutstanding = بعد خصم أرباحك (الإيقاف على الصافي)، cap = الحد، blocked = موقوف عن مهام الكاش."
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/DriverDebt' } } } } }
+  /driver/debt/pay:
+    post:
+      summary: (مندوب) سداد المديونية
+      description: "EARNINGS يحوّل من أرباحك للمديونية فورًا (409 INSUFFICIENT_BALANCE لو الأرباح أقل). TOPUP بالكارت: status REQUIRES_ACTION مع paymentAction.redirectUrl، والمديونية تقل بعد تأكيد البوابة. 400 AMOUNT_EXCEEDS_DEBT لو أكبر من outstanding."
+      parameters: [{ $ref: './_common.yaml#/components/parameters/IdempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [amount, source], properties: { amount: { type: integer, minimum: 100 }, source: { type: string, enum: [EARNINGS, TOPUP] }, savedCardId: { type: string, format: uuid } } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { status: { type: string, enum: [CAPTURED, REQUIRES_ACTION] }, paymentId: { type: string, format: uuid }, paymentAction: { type: object, properties: { redirectUrl: { type: string } } }, debt: { $ref: '#/components/schemas/DriverDebt' } } } } } }
   /internal/checkouts/charge:
     post:
       summary: (داخلي، orders فقط) دفع checkout، المحفظة أولًا والباقي كاش أو بطاقة
@@ -171,6 +246,17 @@ components:
   securitySchemes:
     bearer: { type: http, scheme: bearer, bearerFormat: JWT }
   schemas:
+    Card:
+      type: object
+      required: [id, brand, last4, expMonth, expYear, isDefault]
+      properties:
+        id: { type: string, format: uuid }
+        brand: { type: string, example: VISA }
+        last4: { type: string, example: '4242' }
+        expMonth: { type: integer }
+        expYear: { type: integer }
+        isDefault: { type: boolean }
+    CardList: { type: object, required: [cards], properties: { cards: { type: array, items: { $ref: '#/components/schemas/Card' } } } }
     PlatformSetting:
       type: object
       properties:
@@ -205,6 +291,9 @@ components:
         cashDebt: { $ref: './_common.yaml#/components/schemas/Money', description: للمندوب فقط }
         cashDebtLimit: { $ref: './_common.yaml#/components/schemas/Money' }
         canReceiveCashJobs: { type: boolean }
+    DriverDebt:
+      type: object
+      properties: { outstanding: { type: integer }, earnings: { type: integer }, netOutstanding: { type: integer }, cap: { type: integer }, blocked: { type: boolean }, currency: { type: string } }
     WalletEntry:
       type: object
       description: "بترتيب القيد (الأحدث أولًا). balanceAfter = رصيد المحفظة الفرعية purpose بعد الحركة"

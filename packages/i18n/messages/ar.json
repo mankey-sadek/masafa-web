@@ -550,7 +550,11 @@
       "orders": "الطلبات",
       "spent": "إجمالي الإنفاق",
       "status": "الحالة",
-      "rowBlock": "إيقاف"
+      "rowBlock": "إيقاف",
+      "kpiTotal": "إجمالي العملاء",
+      "kpiNew": "جدد هذا الأسبوع",
+      "kpiActive": "نشطون (٣٠ يومًا)",
+      "kpiWallet": "رصيد المحافظ"
     },
     "liveMap": {
       "zone": "المنطقة",
@@ -919,7 +923,6 @@
       "driver": "المندوب",
       "view": "عرض",
       "clearSearch": "مسح البحث",
-      "serviceSoon": "قائمة المشاوير والطرود تظهر هنا بعد تحديث الخادم.",
       "serviceName": {
         "orders": "توصيل",
         "rides": "مشوار",
@@ -930,6 +933,21 @@
         "orders": "التوصيل",
         "rides": "المشاوير",
         "parcels": "الطرود"
+      },
+      "jobStatus": {
+        "REQUESTED": "جديد",
+        "CREATED": "جديد",
+        "ASSIGNED": "تم إسناد مندوب",
+        "DRIVER_ARRIVED": "المندوب وصل",
+        "IN_PROGRESS": "في الطريق",
+        "PICKED_UP": "تم الاستلام",
+        "IN_TRANSIT": "قيد التوصيل",
+        "COMPLETED": "اكتمل",
+        "DELIVERED": "تم التوصيل",
+        "CANCELLED": "ملغي",
+        "NO_DRIVER_FOUND": "لا يوجد مندوب",
+        "DELIVERY_FAILED": "تعذّر التسليم",
+        "RETURNED": "أُعيد للمرسل"
       }
     }
   },
@@ -991,7 +1009,8 @@
       "rejectionRate": "نسبة الرفض",
       "rejectionTarget": "الهدف أقل من ٣٪",
       "dailySales": "المبيعات اليومية",
-      "day": "اليوم"
+      "day": "اليوم",
+      "topItems": "الأكثر مبيعًا"
     },
     "statement": {
       "balance": "رصيدك الحالي",
@@ -1020,7 +1039,9 @@
       "commission": "عمولة المنصة",
       "commissionHint": "{pct} حسب الاتفاق",
       "net": "صافي مستحقاتك",
-      "netHint": "عن الفترة المختارة"
+      "netHint": "عن الفترة المختارة",
+      "commissionCol": "العمولة",
+      "netCol": "الصافي"
     },
     "staff": {
       "title": "موظفو المتجر",

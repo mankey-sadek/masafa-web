@@ -12,13 +12,14 @@ import { useState } from "react";
 // sales في السلسلة اليومية جاية من backend PR 40 (قيمة الأصناف للمكتمل، تطابق sales في الملخص).
 // لحد ما العقد يتزامن نرجع لـ gmv لو sales مش موجودة.
 type Point = DayPoint & { sales?: number; completed?: number };
-type Summary = StoreReport & { series?: Point[] };
+type TopItem = { productId?: string; name?: string; quantity?: number; sales?: number };
+type Summary = StoreReport & { series?: Point[]; topItems?: TopItem[] | null };
 
 async function mockSummary(from: string, to: string): Promise<Summary> {
   await new Promise((r) => setTimeout(r, 120));
   const series: Point[] = [];
   for (let d = from, i = 0; d <= to && i < 366; d = addDays(d, 1), i++) series.push({ day: d, count: 10 + (i % 7), gmv: 200_000 + ((i * 37_000) % 90_000), sales: 180_000 + ((i * 37_000) % 90_000) });
-  return { storeId: "mock-store", orders: 412, completed: 390, cancelled: 22, cancellationRate: 0.053, sales: 6_120_000, discounts: 0, commission: 734_400, net: 5_385_600, avgPrepMinutes: 14, series };
+  return { topItems: [{ name: "كفتة نص كيلو", quantity: 182, sales: 3_620_000 }, { name: "فراخ مشوية", quantity: 141, sales: 2_410_000 }, { name: "ريش ضاني", quantity: 96, sales: 2_880_000 }, { name: "أرز بسمتي", quantity: 88, sales: 264_000 }, { name: "سلطة طحينة", quantity: 75, sales: 112_500 }], storeId: "mock-store", orders: 412, completed: 390, cancelled: 22, cancellationRate: 0.053, sales: 6_120_000, discounts: 0, commission: 734_400, net: 5_385_600, avgPrepMinutes: 14, series };
 }
 
 function downloadCsv(rows: (string | number)[][], filename: string) {
@@ -92,10 +93,27 @@ export function SummaryView({ storeId }: { storeId: string }) {
             <StatCard label={t("aov")} value={q.data.completed ? money(Math.round((q.data.sales ?? 0) / q.data.completed)) : "—"} hint={q.data.avgPrepMinutes != null ? `${t("avgPrep")}: ${t("minutes", { n: nf.format(q.data.avgPrepMinutes) })}` : undefined} />
             <StatCard label={t("rejectionRate")} value={pf.format(q.data.cancellationRate ?? 0)} hint={t("rejectionTarget")} />
           </div>
-          <Card className="flex flex-col gap-3">
-            <CardTitle>{t("dailySales")}</CardTitle>
-            <ColumnChart points={(q.data.series ?? []).map((p) => ({ label: (p.day ?? "").slice(8), value: p.sales ?? p.gmv ?? 0 }))} highlightLast format={(v) => money(v)} />
-          </Card>
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+            <Card className="flex flex-col gap-3">
+              <CardTitle>{t("dailySales")}</CardTitle>
+              <ColumnChart points={(q.data.series ?? []).map((p) => ({ label: (p.day ?? "").slice(8), value: p.sales ?? p.gmv ?? 0 }))} highlightLast format={(v) => money(v)} />
+            </Card>
+            <Card className="flex flex-col gap-3">
+              <CardTitle>{t("topItems")}</CardTitle>
+              {q.data.topItems?.length ? (
+                <ol className="flex flex-col">
+                  {q.data.topItems.map((it, i) => (
+                    <li key={it.productId ?? i} className="flex items-center justify-between gap-2 border-b border-border py-2.5 text-[14px] last:border-0">
+                      <span>{nf.format(i + 1)}. {it.name}</span>
+                      <span className="font-bold tabular-nums">{nf.format(it.quantity ?? 0)}</span>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="py-6 text-center text-label text-muted">{q.data.topItems ? c("empty") : "—"}</p>
+              )}
+            </Card>
+          </div>
         </>
       )}
     </div>

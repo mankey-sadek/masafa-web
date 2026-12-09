@@ -157,7 +157,7 @@ export function ReportsView() {
   );
 }
 
-interface Dashboard { orders: ServiceKpi; rides: ServiceKpi; parcels: ServiceKpi; series: DayPoint[] }
+interface Dashboard { orders: ServiceKpi; rides: ServiceKpi; parcels: ServiceKpi; series: DayPoint[]; driverRatingAvg?: number | null; driverRatingCount?: number }
 const SERVICES = ["orders", "rides", "parcels"] as const;
 
 /** التصميم A13: 4 مؤشرات، الطلبات اليومية، وتوزيع الخدمات. */
@@ -184,7 +184,7 @@ function Overview({ range }: { range: { from: string; to: string } }) {
         <StatCard label={t("admin.reports.kpiOrders")} value={v(num(total))} hint={t("admin.reports.kpiOrdersHint")} />
         <StatCard label={t("admin.reports.kpiRevenue")} value={v(formatMoney(revenue, locale))} hint={t("admin.reports.kpiRevenueHint")} />
         <StatCard label={t("admin.reports.cancellationRate")} value={v(pct(total ? cancelled / total : 0))} />
-        <StatCard label={t("admin.reports.kpiRating")} value="—" hint={t("admin.reports.kpiRatingHint")} />
+        <StatCard label={t("admin.reports.kpiRating")} value={d ? (d.driverRatingAvg != null ? `${num(d.driverRatingAvg)} ★` : "—") : "…"} hint={t("admin.reports.kpiRatingHint")} />
       </div>
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Card className="flex flex-col gap-3">

@@ -3,7 +3,7 @@
 import { ApiError, unwrap, type AdminCustomer, type AdminCustomerDetail } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
 import { GoodwillCredit } from "@/components/goodwill-credit";
-import { Badge, Button, Card, CardTitle, DataTable, ErrorState, Input, LoadingState, PageHeader } from "@masafa/ui";
+import { Badge, Button, Card, CardTitle, DataTable, ErrorState, Input, LoadingState, PageHeader, StatCard } from "@masafa/ui";
 import { formatMoney } from "@masafa/utils";
 import { Upload, X } from "lucide-react";
 import { Link } from "@/i18n/navigation";
@@ -162,6 +162,12 @@ export function CustomersView({ initialQuery = "" }: { initialQuery?: string }) 
     placeholderData: keepPreviousData,
   });
 
+  const stats = useQuery({
+    queryKey: ["admin", "customers", "stats", mock],
+    retry: false,
+    queryFn: async (): Promise<{ total: number; newThisWeek: number; active30d: number | null; walletBalanceTotal: number | null }> =>
+      mock ? customerMocks.stats() : (unwrap(await api.GET("/admin/customers/stats")) as never),
+  });
   const dateFmt = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-EG", { dateStyle: "medium" });
   const nf = new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-EG");
   type Row = NonNullable<typeof list.data>["items"][number];
@@ -201,6 +207,12 @@ export function CustomersView({ initialQuery = "" }: { initialQuery?: string }) 
           </Button>
         }
       />
+      <div className="ms-stagger grid grid-cols-2 gap-4 xl:grid-cols-4">
+        <StatCard label={t("admin.customers.kpiTotal")} value={stats.data ? nf.format(stats.data.total) : stats.isError ? "—" : "…"} />
+        <StatCard label={t("admin.customers.kpiNew")} value={stats.data ? nf.format(stats.data.newThisWeek) : stats.isError ? "—" : "…"} />
+        <StatCard label={t("admin.customers.kpiActive")} value={stats.data?.active30d != null ? nf.format(stats.data.active30d) : stats.isPending ? "…" : "—"} />
+        <StatCard label={t("admin.customers.kpiWallet")} value={stats.data?.walletBalanceTotal != null ? formatMoney(stats.data.walletBalanceTotal, locale as "ar" | "en") : stats.isPending ? "…" : "—"} />
+      </div>
       {q && (
         <div>
           <Link href="/customers" className="ms-glass-flat inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold" aria-label={t("admin.orders.clearSearch")}>
