@@ -120,7 +120,7 @@ export function OfferForm({ initial, admin, stores, onSubmit, pending, error, ex
       {initial?.scope && initial.scope !== "ALL" && <p className="text-caption text-muted sm:col-span-2 xl:col-span-4">{t("scopeKept")}</p>}
       {(localError || error) && <p role="alert" className="text-label text-danger sm:col-span-2 xl:col-span-4">{localError ?? error}</p>}
       <div className="flex flex-wrap gap-2 sm:col-span-2 xl:col-span-4">
-        <Button type="submit" variant="brand" disabled={pending}>{admin ? t("publish") : t("submitReview")}</Button>
+        <Button type="submit" variant="primary" disabled={pending}>{admin ? t("publish") : t("submitReview")}</Button>
         {admin && <Button variant="outline" disabled={pending} onClick={() => submit(true)()}>{t("saveDraft")}</Button>}
         {extraActions}
       </div>

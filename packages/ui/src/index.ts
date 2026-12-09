@@ -12,3 +12,5 @@ export { Switch } from "./components/switch";
 export { AvatarMenu, HeaderIconLink, HeaderSearch } from "./components/header-bits";
 export { BarList, DateRange, Select, Textarea, type SelectProps, type TextareaProps } from "./components/fields";
 export { FilterPill, Segmented, type SegmentedOption } from "./components/segmented";
+export * from "./components/period-pills";
+export { ColumnChart } from "./components/column-chart";

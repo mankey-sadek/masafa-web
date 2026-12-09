@@ -2,8 +2,8 @@
 
 import { unwrap, type AdminDriver, type CursorPage, type DriverReport, type StoreReport } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
-import { DataTable, DateRange } from "@masafa/ui";
-import { formatMoney, lastDays } from "@masafa/utils";
+import { Card, CardTitle, ColumnChart, DataTable, PageHeader, StatCard } from "@masafa/ui";
+import { formatMoney, thisMonth } from "@masafa/utils";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useLocale, useTranslations } from "next-intl";
@@ -11,6 +11,8 @@ import { useState } from "react";
 import { useNumberFormat, useTableLabels } from "@/lib/labels";
 import { adminMocks } from "@/lib/mocks";
 import { ExportButton } from "./export-button";
+import { PeriodFilter } from "@/components/period-filter";
+import type { DayPoint, ServiceKpi } from "@masafa/api";
 
 const PAGE = 20;
 
@@ -62,7 +64,7 @@ export function ReportsView() {
   const labels = useTableLabels();
   const { num, pct } = useNumberFormat(locale);
   const money = (v?: number) => formatMoney(v ?? 0, locale);
-  const [range, setRange] = useState(() => lastDays(30));
+  const [range, setRange] = useState(() => thisMonth());
   const sc = useCursor();
   const dc = useCursor();
 
@@ -106,26 +108,18 @@ export function ReportsView() {
   ];
 
   return (
-    <div className="flex flex-col gap-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-2">
-          <h1 className="text-h1 font-bold">{t("admin.nav.reports")}</h1>
-          <div className="flex flex-wrap gap-2">
-            <ExportButton report="ORDERS" range={range} />
-            <ExportButton report="SETTLEMENTS" range={range} />
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title={t("admin.nav.reports")}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <PeriodFilter value={range} onChange={(r) => { setRange(r); sc.reset(); dc.reset(); }} />
+            <ExportButton report="ORDERS" range={range} label={t("admin.reports.exportExcel")} />
           </div>
-        </div>
-        <DateRange
-          from={range.from}
-          to={range.to}
-          onChange={(r) => {
-            setRange(r);
-            sc.reset();
-            dc.reset();
-          }}
-          labels={{ from: t("common.from"), to: t("common.to") }}
-        />
-      </div>
+        }
+      />
+      <Overview range={range} />
+      <ReadyReports range={range} />
       <section className="flex flex-col gap-3" aria-labelledby="stores-report">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="stores-report" className="text-h2 font-bold">{t("admin.reports.stores")}</h2>
@@ -159,5 +153,82 @@ export function ReportsView() {
         />
       </section>
     </div>
+  );
+}
+
+interface Dashboard { orders: ServiceKpi; rides: ServiceKpi; parcels: ServiceKpi; series: DayPoint[] }
+const SERVICES = ["orders", "rides", "parcels"] as const;
+
+/** التصميم A13: 4 مؤشرات، الطلبات اليومية، وتوزيع الخدمات. */
+function Overview({ range }: { range: { from: string; to: string } }) {
+  const t = useTranslations();
+  const locale = useLocale() as "ar" | "en";
+  const { api, mock } = useApi();
+  const { num, pct } = useNumberFormat(locale);
+  const q = useQuery({
+    queryKey: ["admin", "dashboard", range, mock],
+    queryFn: async (): Promise<Dashboard> =>
+      mock ? adminMocks.dashboard(range.from, range.to) : (unwrap(await api.GET("/admin/dashboard", { params: { query: range } })) as Dashboard),
+    placeholderData: keepPreviousData,
+  });
+  const d = q.data;
+  const total = d ? SERVICES.reduce((a, s) => a + (d[s].count ?? 0), 0) : 0;
+  const cancelled = d ? SERVICES.reduce((a, s) => a + (d[s].cancelled ?? 0), 0) : 0;
+  const revenue = d ? SERVICES.reduce((a, s) => a + (d[s].platformRevenue ?? d[s].commission ?? 0), 0) : 0;
+  const v = (x: string) => (d ? x : "…");
+  const max = Math.max(1, ...SERVICES.map((s) => d?.[s].count ?? 0));
+  return (
+    <>
+      <div className="ms-stagger grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label={t("admin.reports.kpiOrders")} value={v(num(total))} hint={t("admin.reports.kpiOrdersHint")} />
+        <StatCard label={t("admin.reports.kpiRevenue")} value={v(formatMoney(revenue, locale))} hint={t("admin.reports.kpiRevenueHint")} />
+        <StatCard label={t("admin.reports.cancellationRate")} value={v(pct(total ? cancelled / total : 0))} />
+        <StatCard label={t("admin.reports.kpiRating")} value="—" hint={t("admin.reports.kpiRatingHint")} />
+      </div>
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <Card className="flex flex-col gap-3">
+          <CardTitle>{t("admin.reports.daily")}</CardTitle>
+          <ColumnChart points={(d?.series ?? []).map((p) => ({ label: (p.day ?? "").slice(8), value: p.count ?? 0 }))} highlightLast format={num} />
+        </Card>
+        <Card className="flex flex-col gap-4">
+          <CardTitle>{t("admin.reports.byService")}</CardTitle>
+          <ul className="flex flex-col gap-4">
+            {SERVICES.map((s) => (
+              <li key={s} className="flex flex-col gap-1.5">
+                <div className="flex justify-between text-label"><span>{t(`admin.reports.service.${s}`)}</span><span className="font-bold tabular-nums">{d ? num(d[s].count ?? 0) : "…"}</span></div>
+                <div className="h-2.5 overflow-hidden rounded-full bg-black/10">
+                  <div className={`h-full rounded-full ${s === "orders" ? "bg-[var(--ms-mint-500)]" : s === "rides" ? "bg-[#111111]" : "bg-[var(--ms-mint-700)]"}`} style={{ width: `${((d?.[s].count ?? 0) / max) * 100}%` }} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      </div>
+    </>
+  );
+}
+
+const READY = [
+  { key: "stores", report: "STORES" },
+  { key: "drivers", report: "DRIVERS" },
+  { key: "finance", report: "SETTLEMENTS" },
+  { key: "orders", report: "ORDERS" },
+] as const;
+
+/** «تقارير جاهزة للتصدير»: كل تقرير يولَّد ويُنزَّل Excel للفترة المختارة. */
+function ReadyReports({ range }: { range: { from: string; to: string } }) {
+  const t = useTranslations("admin.reports");
+  const labels = useTableLabels();
+  const cols: ColumnDef<(typeof READY)[number]>[] = [
+    { id: "title", header: t("readyReport"), cell: ({ row }) => t(`readyRows.${row.original.key}.title`) },
+    { id: "desc", header: t("readyIncludes"), cell: ({ row }) => t(`readyRows.${row.original.key}.desc`) },
+    { id: "period", header: t("readyPeriod"), cell: () => <span dir="ltr" className="tabular-nums">{range.from} → {range.to}</span> },
+    { id: "act", header: "", cell: ({ row }) => <ExportButton report={row.original.report} range={range} label={t("generate")} variant="link" /> },
+  ];
+  return (
+    <Card className="flex flex-col gap-2.5 !p-4">
+      <h2 className="text-[16px] font-bold">{t("ready")}</h2>
+      <DataTable columns={cols} data={[...READY]} getRowId={(r) => r.key} labels={labels} />
+    </Card>
   );
 }

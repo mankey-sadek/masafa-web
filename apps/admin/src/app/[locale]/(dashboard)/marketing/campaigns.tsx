@@ -63,7 +63,7 @@ export function Campaigns() {
             {(error || create.isError) && <p role="alert" className="text-label text-danger">{error ?? t("common.error")}</p>}
             {create.isSuccess && <p role="status" className="text-label text-success">{t("common.saved")}</p>}
             <div>
-              <Button type="submit" variant="brand" disabled={create.isPending}>
+              <Button type="submit" variant="primary" disabled={create.isPending}>
                 {scheduledAt ? t("admin.marketing.schedule") : t("admin.marketing.sendNow")}
               </Button>
             </div>

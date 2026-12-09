@@ -22,7 +22,7 @@ export interface DataTableProps<T> {
    * الترقيم من الخادم. يدعم الترقيم بالصفحات (pageCount معروف)
    * وبالمؤشر cursor (pageCount غير معروف، و canNext من nextCursor).
    */
-  pagination: {
+  pagination?: {
     page: number;
     pageCount?: number;
     canPrev: boolean;
@@ -80,8 +80,8 @@ export function DataTable<T>({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="ms-glass overflow-x-auto rounded-[var(--ms-radius-glass)]">
-        <table className="ms-zebra w-full text-body">
+      <div className="ms-glass overflow-x-auto rounded-[18px] px-1.5 py-1">
+        <table className="ms-zebra w-full text-[14px]">
           <thead className="text-muted">
             {table.getHeaderGroups().map((hg) => (
               <tr key={hg.id}>
@@ -93,7 +93,7 @@ export function DataTable<T>({
                       key={header.id}
                       scope="col"
                       aria-sort={dir === "asc" ? "ascending" : dir === "desc" ? "descending" : undefined}
-                      className="px-4 py-3 text-start font-medium whitespace-nowrap"
+                      className="px-3.5 py-2.5 text-start text-[12px] font-medium whitespace-nowrap"
                     >
                       {header.isPlaceholder ? null : sortable ? (
                         <button
@@ -117,7 +117,7 @@ export function DataTable<T>({
             {table.getRowModel().rows.map((row) => (
               <tr key={row.id} className="transition-colors hover:bg-white/60">
                 {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id} className="px-4 py-3 whitespace-nowrap">
+                  <td key={cell.id} className="px-3.5 py-[11px] whitespace-nowrap">
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </td>
                 ))}
@@ -133,6 +133,7 @@ export function DataTable<T>({
           onClearFilters ? <NoResultsState onClear={onClearFilters} /> : <EmptyState title={labels.empty} />
         ) : null}
       </div>
+      {pagination && (pagination.canPrev || pagination.canNext) && (
       <nav className={cn("flex items-center justify-between gap-2 text-body text-muted")} aria-label="pagination">
         <span>{labels.pageOf(pagination.page, pagination.pageCount)}</span>
         <div className="flex gap-2">
@@ -144,6 +145,7 @@ export function DataTable<T>({
           </Button>
         </div>
       </nav>
+      )}
     </div>
   );
 }

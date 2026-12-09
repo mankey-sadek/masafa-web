@@ -47,7 +47,15 @@
     "searchPlaceholder": "بحث برقم الطلب أو الاسم أو الهاتف",
     "alerts": "التنبيهات",
     "account": "الحساب",
-    "avatarInitial": "م"
+    "avatarInitial": "م",
+    "period": {
+      "label": "الفترة",
+      "thisWeek": "هذا الأسبوع",
+      "thisMonth": "هذا الشهر",
+      "lastMonth": "الشهر الماضي",
+      "custom": "مخصص",
+      "lastWeek": "الأسبوع الماضي"
+    }
   },
   "auth": {
     "title": "تسجيل الدخول",
@@ -255,7 +263,45 @@
         "DRIVERS": "تصدير المناديب (Excel)"
       },
       "cancelledByDriver": "ألغاها المندوب",
-      "cancelledByCustomer": "ألغاها العميل"
+      "cancelledByCustomer": "ألغاها العميل",
+      "exportShort": "تصدير",
+      "exportExcel": "تصدير Excel",
+      "kpiOrders": "إجمالي الطلبات",
+      "kpiOrdersHint": "كل الخدمات",
+      "kpiRevenue": "صافي الإيرادات",
+      "kpiRevenueHint": "بعد الاستردادات",
+      "kpiRating": "متوسط التقييم",
+      "kpiRatingHint": "للمناديب",
+      "daily": "الطلبات اليومية",
+      "byService": "حسب الخدمة",
+      "service": {
+        "orders": "توصيل الطلبات",
+        "rides": "المشاوير",
+        "parcels": "الطرود"
+      },
+      "ready": "تقارير جاهزة للتصدير",
+      "readyReport": "التقرير",
+      "readyIncludes": "يشمل",
+      "readyPeriod": "الفترة",
+      "generate": "توليد وتحميل",
+      "readyRows": {
+        "stores": {
+          "title": "أداء التجار",
+          "desc": "الطلبات والرفض ووقت التحضير لكل متجر"
+        },
+        "drivers": {
+          "title": "أداء المناديب",
+          "desc": "المهام والإلغاءات والنقدية لكل مندوب"
+        },
+        "finance": {
+          "title": "المالية الشهرية",
+          "desc": "العمولات والتسويات والاستردادات"
+        },
+        "orders": {
+          "title": "الطلبات",
+          "desc": "كل الطلبات بحالاتها وقيمها"
+        }
+      }
     },
     "zones": {
       "name": "المنطقة",
@@ -866,13 +912,25 @@
       "net": "صافي المستحق",
       "avgPrep": "متوسط وقت التحضير",
       "daily": "المبيعات اليومية",
-      "minutes": "{n} دقيقة"
+      "minutes": "{n} دقيقة",
+      "title": "التقارير",
+      "last7": "آخر ٧ أيام",
+      "last30": "آخر ٣٠ يومًا",
+      "exportExcel": "تصدير Excel",
+      "afterDiscounts": "بعد الخصومات",
+      "ordersCount": "عدد الطلبات",
+      "completedN": "{n} مكتملة",
+      "aov": "متوسط قيمة الطلب",
+      "rejectionRate": "نسبة الرفض",
+      "rejectionTarget": "الهدف أقل من ٣٪",
+      "dailySales": "المبيعات اليومية",
+      "day": "اليوم"
     },
     "statement": {
-      "balance": "الرصيد المستحق للمتجر",
+      "balance": "رصيدك الحالي",
       "hint": "كل حركة على محفظة المتجر: مستحقات الطلبات بعد العمولة، والاستردادات، والسحب.",
       "time": "الوقت",
-      "type": "الحركة",
+      "type": "البيان",
       "amount": "المبلغ",
       "balanceAfter": "الرصيد بعدها",
       "kind": {
@@ -885,7 +943,17 @@
         "PAYOUT_HOLD": "حجز سحب",
         "PAYOUT_RELEASE": "إلغاء حجز سحب"
       },
-      "orderRef": "مستحق طلب MS-{n}"
+      "orderRef": "مستحق طلب MS-{n}",
+      "balanceHint": "يُحوَّل في التسوية القادمة",
+      "date": "التاريخ",
+      "order": "الطلب",
+      "pdf": "تحميل PDF",
+      "sales": "إجمالي المبيعات",
+      "ordersN": "{n} طلب مكتمل",
+      "commission": "عمولة المنصة",
+      "commissionHint": "{pct} حسب الاتفاق",
+      "net": "صافي مستحقاتك",
+      "netHint": "عن الفترة المختارة"
     },
     "staff": {
       "title": "موظفو المتجر",

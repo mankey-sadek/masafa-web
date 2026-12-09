@@ -2,7 +2,8 @@
 
 import { unwrap, type DayPoint, type StoreReport } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
-import { BarList, Card, CardTitle, DateRange, ErrorState, LoadingState, StatCard } from "@masafa/ui";
+import { Button, Card, CardTitle, ColumnChart, ErrorState, LoadingState, PeriodPills, StatCard } from "@masafa/ui";
+import { Upload } from "lucide-react";
 import { addDays, formatMoney, lastDays } from "@masafa/utils";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -20,13 +21,25 @@ async function mockSummary(from: string, to: string): Promise<Summary> {
   return { storeId: "mock-store", orders: 412, completed: 390, cancelled: 22, cancellationRate: 0.053, sales: 6_120_000, discounts: 0, commission: 734_400, net: 5_385_600, avgPrepMinutes: 14, series };
 }
 
+function downloadCsv(rows: (string | number)[][], filename: string) {
+  const csv = "\uFEFF" + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** التصميم M04: آخر 7/30 يومًا أو مخصص، تصدير، 4 مؤشرات، والمبيعات اليومية أعمدة. */
 export function SummaryView({ storeId }: { storeId: string }) {
   const t = useTranslations("merchant.reports");
   const c = useTranslations("common");
   const locale = useLocale() as "ar" | "en";
   const { api, mock } = useApi();
-  const [range, setRange] = useState(() => lastDays(30));
+  const [range, setRange] = useState(() => lastDays(7));
   const nf = new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-EG", { maximumFractionDigits: 1 });
+  const pf = new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-EG", { style: "percent", maximumFractionDigits: 1 });
   const money = (v?: number) => formatMoney(v ?? 0, locale);
 
   const q = useQuery({
@@ -35,31 +48,54 @@ export function SummaryView({ storeId }: { storeId: string }) {
       mock ? mockSummary(range.from, range.to) : (unwrap(await api.GET("/merchant/reports/summary", { params: { query: { storeId, ...range } } })) as Summary),
     placeholderData: keepPreviousData,
   });
+  const exportCsv = () => {
+    const d = q.data;
+    if (!d) return;
+    downloadCsv(
+      [[t("day"), t("orders"), t("sales")], ...(d.series ?? []).map((p) => [p.day ?? "", p.count ?? 0, ((p.sales ?? p.gmv ?? 0) / 100).toFixed(2)])],
+      `sales-${range.from}-${range.to}.csv`,
+    );
+  };
 
   return (
     <div className="flex flex-col gap-6">
-      <DateRange from={range.from} to={range.to} onChange={setRange} labels={{ from: c("from"), to: c("to") }} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-h1 font-bold">{t("title")}</h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <PeriodPills
+            options={[
+              { key: "7", label: t("last7"), range: () => lastDays(7) },
+              { key: "30", label: t("last30"), range: () => lastDays(30) },
+            ]}
+            value={range}
+            onChange={setRange}
+            label={c("period.label")}
+            customLabel={c("period.custom")}
+            fromLabel={c("from")}
+            toLabel={c("to")}
+          />
+          <Button variant="outline" onClick={exportCsv} disabled={!q.data}>
+            <Upload className="size-[18px]" aria-hidden />
+            {t("exportExcel")}
+          </Button>
+        </div>
+      </div>
       {q.isPending ? (
         <LoadingState label={c("loading")} />
       ) : q.isError ? (
         <ErrorState title={c("error")} retryLabel={c("retry")} onRetry={() => q.refetch()} error={q.error} />
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-            <StatCard label={t("sales")} value={money(q.data.sales)} />
-            <StatCard label={t("commission")} value={money(q.data.commission)} />
-            <StatCard label={t("net")} value={money(q.data.net)} />
-            <StatCard label={t("orders")} value={nf.format(q.data.orders ?? 0)} hint={`${t("completed")}: ${nf.format(q.data.completed ?? 0)} · ${t("cancelled")}: ${nf.format(q.data.cancelled ?? 0)}`} />
+          <div className="ms-stagger grid grid-cols-2 gap-3 xl:grid-cols-4">
+            <StatCard label={t("sales")} value={money(q.data.sales)} hint={t("afterDiscounts")} />
+            <StatCard label={t("ordersCount")} value={nf.format(q.data.orders ?? 0)} hint={t("completedN", { n: nf.format(q.data.completed ?? 0) })} />
+            <StatCard label={t("aov")} value={q.data.completed ? money(Math.round((q.data.sales ?? 0) / q.data.completed)) : "—"} hint={q.data.avgPrepMinutes != null ? `${t("avgPrep")}: ${t("minutes", { n: nf.format(q.data.avgPrepMinutes) })}` : undefined} />
+            <StatCard label={t("rejectionRate")} value={pf.format(q.data.cancellationRate ?? 0)} hint={t("rejectionTarget")} />
           </div>
-          {q.data.avgPrepMinutes != null && (
-            <p className="text-body text-muted">{t("avgPrep")}: {t("minutes", { n: nf.format(q.data.avgPrepMinutes) })}</p>
-          )}
-          {q.data.series && q.data.series.length > 0 && (
-            <Card className="flex flex-col gap-3">
-              <CardTitle>{t("daily")}</CardTitle>
-              <BarList items={q.data.series.map((p) => ({ label: p.day ?? "", value: p.sales ?? p.gmv ?? 0 }))} format={(v) => money(v)} />
-            </Card>
-          )}
+          <Card className="flex flex-col gap-3">
+            <CardTitle>{t("dailySales")}</CardTitle>
+            <ColumnChart points={(q.data.series ?? []).map((p) => ({ label: (p.day ?? "").slice(8), value: p.sales ?? p.gmv ?? 0 }))} highlightLast format={(v) => money(v)} />
+          </Card>
         </>
       )}
     </div>

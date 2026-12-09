@@ -68,7 +68,7 @@ export function PaymentRefund({ paymentId, max, onDone }: { paymentId: string; m
       <div className="min-w-48 flex-1">
         <Input label={t("reason")} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
       </div>
-      <Button type="submit" size="sm" variant="brand" disabled={refund.isPending}>{t("submit")}</Button>
+      <Button type="submit" size="sm" variant="primary" disabled={refund.isPending}>{t("submit")}</Button>
       {error && <p role="alert" className="w-full text-caption text-danger">{error}</p>}
     </form>
   );

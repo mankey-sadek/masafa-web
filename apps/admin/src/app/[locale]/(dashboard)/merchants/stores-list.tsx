@@ -73,7 +73,7 @@ function StoreActions({ s }: { s: AdminStore }) {
     <div className="flex min-w-64 flex-col gap-2">
       <Input aria-label={t("statusReason")} placeholder={t("statusReason")} value={reason} onChange={(e) => setReason(e.target.value)} className="min-h-touch text-body" />
       <div className="flex flex-wrap gap-1">
-        {s.status !== "ACTIVE" && <Button size="sm" variant="brand" disabled={status.isPending} onClick={() => act("ACTIVE")}>{s.status === "DRAFT" ? t("publish") : t("activate")}</Button>}
+        {s.status !== "ACTIVE" && <Button size="sm" variant="primary" disabled={status.isPending} onClick={() => act("ACTIVE")}>{s.status === "DRAFT" ? t("publish") : t("activate")}</Button>}
         {s.status === "ACTIVE" && <Button size="sm" variant="outline" disabled={status.isPending} onClick={() => act("PAUSED")}>{t("pause")}</Button>}
         {s.status !== "CLOSED" && <Button size="sm" variant="danger" disabled={status.isPending} onClick={() => act("CLOSED")}>{t("close")}</Button>}
       </div>

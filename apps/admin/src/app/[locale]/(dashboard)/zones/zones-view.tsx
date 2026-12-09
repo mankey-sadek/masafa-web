@@ -98,7 +98,7 @@ export function ZonesView() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-h1 font-bold">{t("admin.nav.zones")}</h1>
-        {editing !== "new" && <Button variant="brand" onClick={() => setEditing("new")}>{t("admin.zones.newZone")}</Button>}
+        {editing !== "new" && <Button variant="primary" onClick={() => setEditing("new")}>{t("admin.zones.newZone")}</Button>}
       </div>
       {editing === "new" && (
         <Card className="flex flex-col gap-3">

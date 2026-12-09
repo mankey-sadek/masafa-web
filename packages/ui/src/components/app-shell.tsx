@@ -31,8 +31,8 @@ export interface AppShellProps {
 /** علامة اللوحة: مربع نعناعي (نص أسود فوق النعناعي) + اسم اللوحة. */
 function Brand({ title, compact }: { title: string; compact?: boolean }) {
   return (
-    <div className={cn("flex items-center gap-2 font-bold text-text", compact ? "text-body-lg" : "h-16 px-6 text-h3")}>
-      <span aria-hidden className="inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-brand text-brand-fg">م</span>
+    <div className={cn("flex items-center gap-2 font-bold text-text", compact ? "text-body-lg" : "h-14 px-4 text-[15px]")}>
+      <span aria-hidden className="inline-flex size-[30px] shrink-0 items-center justify-center ms-gloss rounded-[8px] bg-[#111111] text-[var(--ms-mint-500)]">م</span>
       <span className={compact ? "hidden sm:inline" : undefined}>{title}</span>
     </div>
   );
@@ -57,8 +57,8 @@ export function AppShell({ title, nav, activeHref, Link, menuLabel, headerStart,
               onClick={() => setOpen(false)}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex min-h-10 items-center gap-2.5 rounded-[12px] px-3 text-label font-medium text-muted transition-colors hover:bg-white/50 hover:text-text [&_svg]:shrink-0",
-                active && "bg-[var(--ms-tint-active)] font-semibold text-link hover:bg-[var(--ms-tint-active)]",
+                "flex min-h-9 items-center gap-2.5 rounded-[10px] px-2.5 text-[14px] text-text transition-colors hover:bg-white/50 [&_svg]:size-[18px] [&_svg]:shrink-0",
+                active && "bg-[rgba(52,211,153,.16)] font-semibold hover:bg-[rgba(52,211,153,.16)]",
               )}
             >
               {item.icon}
@@ -77,7 +77,7 @@ export function AppShell({ title, nav, activeHref, Link, menuLabel, headerStart,
         <span />
         <span />
       </div>
-      <aside className="ms-glass fixed inset-y-3 start-3 z-20 hidden w-64 overflow-y-auto rounded-[var(--ms-radius-sidebar)] lg:block">
+      <aside className="ms-glass fixed inset-y-3 start-3 z-20 hidden w-60 overflow-y-auto rounded-[var(--ms-radius-sidebar)] lg:block">
         <Brand title={title} />
         <nav>{links}</nav>
       </aside>
@@ -92,16 +92,16 @@ export function AppShell({ title, nav, activeHref, Link, menuLabel, headerStart,
         </div>
       )}
 
-      <div className="relative z-10 lg:ps-[calc(16rem+12px)]">
-        <header className="ms-glass-flat sticky top-3 z-30 mx-3 flex h-14 items-center gap-3 rounded-full px-3 lg:mx-6 lg:px-5">
+      <div className="relative z-10 lg:ps-[calc(15rem+12px)]">
+        <header className="relative z-30 flex h-14 items-center gap-2.5 px-3 pt-1 lg:px-7">
           <Button variant="ghost" size="icon" className="lg:hidden" aria-label={menuLabel} aria-expanded={open} onClick={() => setOpen(true)}>
             <Menu aria-hidden size={22} strokeWidth={1.8} />
           </Button>
           <span className="lg:hidden"><Brand title={title} compact /></span>
-          {headerStart && <div className="hidden min-w-0 flex-1 md:block md:max-w-sm">{headerStart}</div>}
+          {headerStart && <div className="hidden min-w-0 flex-1 md:block md:max-w-[320px]">{headerStart}</div>}
           <div className="ms-auto flex min-w-0 items-center gap-2">{headerEnd}</div>
         </header>
-        <main className="p-4 lg:px-8 lg:py-6">{children}</main>
+        <main className="p-4 lg:px-7 lg:pb-6 lg:pt-3">{children}</main>
       </div>
     </div>
   );

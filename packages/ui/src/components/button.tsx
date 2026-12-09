@@ -3,7 +3,7 @@ import type { ButtonHTMLAttributes } from "react";
 import { cn } from "../lib/cn";
 
 export const buttonVariants = cva(
-  "inline-flex min-h-btn-md items-center justify-center gap-2 rounded-full px-5 text-button font-bold ms-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:pointer-events-none disabled:bg-disabled-bg disabled:text-disabled",
+  "inline-flex min-h-9 items-center justify-center gap-2 rounded-full px-5 text-[14px] font-semibold ms-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:pointer-events-none disabled:bg-disabled-bg disabled:text-disabled",
   {
     variants: {
       variant: {
@@ -14,11 +14,13 @@ export const buttonVariants = cva(
         outline: "ms-glass-flat text-text hover:bg-white/80",
         ghost: "text-text hover:bg-white/50",
         danger: "bg-danger text-white hover:opacity-90",
+        /** إجراء داخل صف جدول: رابط أخضر عريض (عرض، تعديل، إيقاف) كما في التصميم. */
+        link: "!min-h-0 !px-0 text-[13px] font-bold text-link underline-offset-4 hover:underline",
       },
       size: {
-        sm: "min-h-btn-sm px-4 text-label",
+        sm: "min-h-8 px-3.5 text-[13px]",
         md: "",
-        lg: "min-h-btn-lg px-6",
+        lg: "min-h-btn-md px-6 text-button font-bold",
         icon: "w-touch min-h-touch px-0",
       },
     },

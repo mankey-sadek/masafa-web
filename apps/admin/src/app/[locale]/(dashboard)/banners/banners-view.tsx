@@ -109,7 +109,7 @@ function Editor({ initial, id, onDone }: { initial: Draft; id: string | null; on
           <Input type="datetime-local" label={t("endsAt")} value={toLocalInput(v.endsAt)} onChange={(e) => e.target.value && set("endsAt", fromLocalInput(e.target.value))} />
           {error && <p role="alert" className="text-label text-danger sm:col-span-2 xl:col-span-1">{error}</p>}
           <div className="flex flex-wrap gap-2 sm:col-span-2 xl:col-span-1">
-            <Button type="submit" variant="brand" disabled={save.isPending}>{t("publish")}</Button>
+            <Button type="submit" variant="primary" disabled={save.isPending}>{t("publish")}</Button>
             <Button variant="outline" disabled={save.isPending} onClick={() => submit("DRAFT")()}>{t("saveDraft")}</Button>
             <Button variant="ghost" onClick={onDone}>{c("cancel")}</Button>
           </div>

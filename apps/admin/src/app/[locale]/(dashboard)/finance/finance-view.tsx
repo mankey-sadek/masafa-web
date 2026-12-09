@@ -128,7 +128,7 @@ function CashRemittance() {
           </Select>
           <Input label={`${t("admin.finance.amount")} (${t("common.egp")})`} inputMode="decimal" dir="ltr" value={amount} onChange={(e) => setAmount(e.target.value)} />
           <Input label={t("admin.finance.reference")} value={reference} maxLength={100} onChange={(e) => setReference(e.target.value)} />
-          <Button type="submit" variant="brand" disabled={remit.isPending}>{t("admin.finance.record")}</Button>
+          <Button type="submit" variant="primary" disabled={remit.isPending}>{t("admin.finance.record")}</Button>
         </form>
       )}
       {error && <p role="alert" className="text-label text-danger">{error}</p>}

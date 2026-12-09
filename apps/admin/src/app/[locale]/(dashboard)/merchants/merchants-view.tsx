@@ -84,7 +84,7 @@ function NewStore() {
           </p>
         )}
         <div>
-          <Button type="submit" variant="brand" disabled={create.isPending}>{t("common.add")}</Button>
+          <Button type="submit" variant="primary" disabled={create.isPending}>{t("common.add")}</Button>
         </div>
       </form>
     </Card>

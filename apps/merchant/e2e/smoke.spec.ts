@@ -11,13 +11,13 @@ test("merchant accepts a new order with a prep time", async ({ page }) => {
 
 test("merchant sees the sales summary", async ({ page }) => {
   await page.goto("/reports");
-  await expect(page.getByText("صافي المستحق")).toBeVisible();
+  await expect(page.getByText("متوسط قيمة الطلب")).toBeVisible();
   await expect(page.getByText("المبيعات اليومية")).toBeVisible();
 });
 
 test("merchant sees the store statement", async ({ page }) => {
   await page.goto("/statement");
-  await expect(page.getByText("الرصيد المستحق للمتجر")).toBeVisible();
+  await expect(page.getByText("رصيدك الحالي")).toBeVisible();
   await expect(page.getByText("MS-1047")).toBeVisible();
   await expect(page.getByText("استرداد", { exact: true })).toBeVisible();
 });
