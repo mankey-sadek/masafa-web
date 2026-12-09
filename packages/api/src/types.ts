@@ -82,6 +82,10 @@ export interface OrderView {
   cancelReason: string | null;
   createdAt: string;
   deliveredAt: string | null;
+  /** آخر وقت لقرار المتجر قبل الرفض التلقائي (PENDING فقط). */
+  decisionDeadline?: string | null;
+  /** عمولة المنصة على المجموع قبل الخصم. */
+  commissionBps?: number;
 }
 
 export type RejectReason = "OUT_OF_STOCK" | "TOO_BUSY" | "CLOSED" | "OTHER";

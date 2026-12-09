@@ -187,3 +187,35 @@ test("merchant orders: store can stop taking orders", async ({ page }) => {
   await sw.click();
   await expect(sw).toHaveAttribute("aria-checked", "false");
 });
+
+test("merchant order drawer: details, net, accept with prep time", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "تفاصيل MS-20431" }).click();
+  const drawer = page.getByRole("dialog", { name: "MS-20431" });
+  await expect(drawer.getByText("ملاحظة العميل: «من غير شطة لو سمحت»")).toBeVisible();
+  await expect(drawer.getByText("صافي لك")).toBeVisible();
+  await expect(drawer.getByRole("timer")).toContainText("يُرفض تلقائيًا");
+  await drawer.getByRole("radio", { name: "20 د" }).click();
+  await drawer.getByText(/صنف غير متوفر/).click();
+  await expect(drawer.getByRole("button", { name: "إبلاغ العميل" })).toBeDisabled();
+  await drawer.getByRole("button", { name: "إلغاء" }).click();
+  await drawer.getByRole("button", { name: "قبول وطباعة" }).click();
+  await expect(drawer).toHaveCount(0);
+  await expect(page.getByRole("article", { name: "MS-20431" }).getByRole("button", { name: "جاهز للاستلام" })).toBeVisible();
+});
+
+test("merchant settings: alert prefs saved locally, bank masked, owner phone", async ({ page }) => {
+  await page.goto("/settings");
+  await expect(page.getByRole("heading", { name: "الإعدادات", level: 1 })).toBeVisible();
+  await expect(page.getByText("EG•• •••• •••• 0002")).toBeVisible();
+  await expect(page.getByText("+20 10 xxxx 0010")).toBeVisible();
+  const save = page.getByRole("button", { name: "حفظ التغييرات" });
+  await expect(save).toBeDisabled();
+  const auto = page.getByRole("switch", { name: "طباعة تلقائية عند القبول" });
+  await expect(auto).toHaveAttribute("aria-checked", "false");
+  await auto.click();
+  await save.click();
+  await expect(save).toBeDisabled();
+  await page.reload();
+  await expect(page.getByRole("switch", { name: "طباعة تلقائية عند القبول" })).toHaveAttribute("aria-checked", "true");
+});
