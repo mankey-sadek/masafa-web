@@ -26,7 +26,7 @@ paths:
                   durationS: { type: integer }
                   quoteId: { type: string, description: صالح 5 دقائق ويثبّت السعر }
                   expiresInS: { type: integer, example: 300 }
-                  options: { type: array, items: { type: object, properties: { vehicleType: { $ref: './_common.yaml#/components/schemas/VehicleType' }, fare: { $ref: './_common.yaml#/components/schemas/Money' }, etaToPickupS: { type: integer } } } }
+                  options: { type: array, items: { type: object, properties: { vehicleType: { $ref: './_common.yaml#/components/schemas/VehicleType' }, fare: { $ref: './_common.yaml#/components/schemas/Money' }, surgeMultiplierBps: { type: integer, description: 'المضاعف المطبَّق (10000 = ×1): max(مضاعف القاعدة، أعلى وقت ذروة شغال). أكبر من 10000 = الأسعار أعلى من المعتاد' }, etaToPickupS: { type: integer } } } }
   /rides:
     post:
       summary: طلب مشوار
@@ -81,6 +81,28 @@ paths:
       summary: (إدارة) إضافة قاعدة تسعير جديدة (لا تعديل على القديمة، فقط validTo)
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/FareRule' } } } }
       responses: { '201': { description: Created }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' } }
+  /admin/peak-windows:
+    get:
+      summary: (إدارة/دعم) أوقات الذروة للمشاوير
+      security: [{ bearer: [] }]
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/PeakWindow' } } } } } }
+    post:
+      summary: (إدارة) إضافة وقت ذروة
+      description: "التقدير بياخد max(مضاعف قاعدة التسعير، أعلى نافذة شغالة للمنطقة دلوقتي بتوقيت القاهرة). المضاعف بيتثبت على المشوار وقت التقدير (تغيير الوجهة والسعر النهائي بيستخدموه). المشاوير بس، مش الطرود."
+      security: [{ bearer: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PeakWindowInput' } } } }
+      responses: { '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/PeakWindow' } } } }, '400': { description: 'تحقق أو INVALID_PERIOD (البداية = النهاية)' }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' } }
+  /admin/peak-windows/{peakId}:
+    parameters: [{ name: peakId, in: path, required: true, schema: { type: string, format: uuid } }]
+    put:
+      summary: (إدارة) تعديل جزئي، مثلاً { enabled false } للمفتاح
+      security: [{ bearer: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PeakWindowPatch' } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/PeakWindow' } } } }, '404': { $ref: './_common.yaml#/components/responses/NotFound' } }
+    delete:
+      summary: (إدارة) حذف وقت ذروة
+      security: [{ bearer: [] }]
+      responses: { '204': { description: Deleted }, '404': { $ref: './_common.yaml#/components/responses/NotFound' } }
   /driver/rides/active:
     get:
       summary: (مندوب) المشوار الجاري، لاسترجاعه بعد إعادة تشغيل التطبيق
@@ -103,6 +125,30 @@ components:
   parameters:
     RideId: { name: rideId, in: path, required: true, schema: { type: string, format: uuid } }
   schemas:
+    PeakWindowPatch:
+      type: object
+      properties:
+        nameAr: { type: string, maxLength: 60 }
+        nameEn: { type: string, maxLength: 60 }
+        days: { type: array, minItems: 1, maxItems: 7, items: { type: integer, minimum: 0, maximum: 6 }, description: '0 = الأحد .. 6 = السبت، يوم بداية النافذة (توقيت القاهرة)' }
+        startTime: { type: string, pattern: '^([01]\d|2[0-3]):[0-5]\d$', example: '08:00' }
+        endTime: { type: string, pattern: '^([01]\d|2[0-3]):[0-5]\d$', example: '10:00', description: 'غير شامل. لو أصغر من البداية النافذة بتعدّي نص الليل' }
+        multiplierBps: { type: integer, minimum: 10000, maximum: 30000, example: 13000 }
+        enabled: { type: boolean, default: true }
+        zoneId: { type: string, format: uuid, nullable: true, description: null = كل المناطق }
+    PeakWindowInput:
+      allOf:
+        - { $ref: '#/components/schemas/PeakWindowPatch' }
+        - { type: object, required: [nameAr, days, startTime, endTime, multiplierBps] }
+    PeakWindow:
+      allOf:
+        - { $ref: '#/components/schemas/PeakWindowPatch' }
+        - type: object
+          required: [id, nameAr, nameEn, days, startTime, endTime, multiplierBps, enabled, zoneId]
+          properties:
+            id: { type: string, format: uuid }
+            createdAt: { type: string, format: date-time }
+            updatedAt: { type: string, format: date-time }
     RateCustomer:
       type: object
       required: [rating]
