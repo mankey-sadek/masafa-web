@@ -207,7 +207,7 @@ test("merchant order drawer: details, net, accept with prep time", async ({ page
 test("merchant settings: alert prefs saved locally, bank masked, owner phone", async ({ page }) => {
   await page.goto("/settings");
   await expect(page.getByRole("heading", { name: "الإعدادات", level: 1 })).toBeVisible();
-  await expect(page.getByText("EG•• •••• •••• 0002")).toBeVisible();
+  await expect(page.getByText("EG38 **** **** **** 0002")).toBeVisible();
   await expect(page.getByText("+20 10 xxxx 0010")).toBeVisible();
   const save = page.getByRole("button", { name: "حفظ التغييرات" });
   await expect(save).toBeDisabled();
@@ -218,4 +218,26 @@ test("merchant settings: alert prefs saved locally, bank masked, owner phone", a
   await expect(save).toBeDisabled();
   await page.reload();
   await expect(page.getByRole("switch", { name: "طباعة تلقائية عند القبول" })).toHaveAttribute("aria-checked", "true");
+});
+
+test("merchant settings: change bank account with SMS code; SMS alert saved", async ({ page }) => {
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "تغيير الحساب" }).click();
+  const form = page.getByRole("form", { name: "الحساب البنكي للتسويات" });
+  await form.getByLabel("IBAN").fill("EG12 3456");
+  await expect(form.getByText(/رقم IBAN غير صحيح/)).toBeVisible();
+  await expect(form.getByRole("button", { name: "إرسال رمز التأكيد" })).toBeDisabled();
+  await form.getByLabel("IBAN").fill("EG38 0019 0005 0000 0000 2631 8000 2");
+  await form.getByRole("button", { name: "إرسال رمز التأكيد" }).click();
+  await form.getByLabel(/رمز التأكيد المرسل/).fill("111111");
+  await form.getByRole("button", { name: "تأكيد وحفظ" }).click();
+  await expect(form.getByRole("alert")).toContainText("رمز التأكيد غير صحيح");
+  await form.getByLabel(/رمز التأكيد المرسل/).fill("424242");
+  await form.getByRole("button", { name: "تأكيد وحفظ" }).click();
+  await expect(page.getByText("حُفظ الحساب البنكي")).toBeVisible();
+  await expect(page.getByRole("switch", { name: "تنبيه عند نفاد صنف" })).toBeDisabled();
+  const sms = page.getByRole("switch", { name: /رسالة SMS/ });
+  await sms.click();
+  await expect(sms).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("button", { name: "حفظ التغييرات" })).toBeEnabled();
 });

@@ -1576,10 +1576,10 @@
         "repeat": "Repeat sound for new orders until accepted",
         "browser": "Browser notification",
         "sms": "SMS if an order isn't accepted within 2 minutes",
-        "smsSoon": "Coming soon",
         "outOfStock": "Alert when an item runs out",
         "sound": "Alert sound",
-        "test": "Test sound"
+        "test": "Test sound",
+        "lowStockSoon": "Coming soon: needs stock counts"
       },
       "sounds": {
         "bell": "Bell (default)",
@@ -1590,10 +1590,22 @@
         "title": "Settlement bank account",
         "bankName": "Bank name",
         "accountName": "Account holder",
-        "note": "From your last payout request. To change it, request a payout with the new account from",
-        "empty": "No bank account yet. It is added with your first payout request from",
-        "statement": "Statement",
-        "ownerOnly": "The bank account is visible to the store owner only."
+        "note": "Settled when you request a payout. Changing the account needs a code sent to the owner's phone.",
+        "empty": "No bank account yet. Add one to receive settlements.",
+        "ownerOnly": "The bank account is visible to the store owner only.",
+        "change": "Change account",
+        "add": "Add account",
+        "sendCode": "Send confirmation code",
+        "confirm": "Confirm and save",
+        "cancel": "Cancel",
+        "code": "Code sent to {phone}",
+        "saved": "Bank account saved",
+        "errors": {
+          "iban": "Invalid IBAN (EG followed by 27 digits)",
+          "code": "Wrong confirmation code",
+          "tooMany": "Too many attempts, wait a bit and try again",
+          "generic": "Couldn't save, try again"
+        }
       },
       "security": {
         "title": "Security",
@@ -1606,7 +1618,9 @@
         "status": "Browser printer (80mm thermal)",
         "test": "Test print",
         "auto": "Print automatically on accept"
-      }
+      },
+      "serverFailed": "Couldn't save store alerts on the server",
+      "ownerOnly": "Only the store owner can change this"
     }
   },
   "orders": {

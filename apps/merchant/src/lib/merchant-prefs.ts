@@ -4,10 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 
 /** تفضيلات التاجر على هذا الجهاز (التصميم M09). تُحفظ محليًا لأنها تخص جهاز الكاشير. */
 export type AlertSound = "bell" | "chime" | "beep";
-export type MerchantPrefs = { repeat: boolean; browser: boolean; outOfStock: boolean; sound: AlertSound; autoPrint: boolean };
+export type MerchantPrefs = { repeat: boolean; browser: boolean; sound: AlertSound; autoPrint: boolean };
 
 export const PREFS_KEY = "ms_merchant_prefs";
-export const DEFAULT_PREFS: MerchantPrefs = { repeat: true, browser: true, outOfStock: true, sound: "bell", autoPrint: false };
+export const DEFAULT_PREFS: MerchantPrefs = { repeat: true, browser: true, sound: "bell", autoPrint: false };
 
 export function readPrefs(): MerchantPrefs {
   if (typeof window === "undefined") return DEFAULT_PREFS;
