@@ -4,10 +4,14 @@ import { expect, test } from "@playwright/test";
 // قبل ملء أي نموذج ننتظر بيانات يجلبها المتصفح: هذا يضمن اكتمال hydration،
 // وإلا قد تمسح React القيم المكتوبة قبلها (ظهر هذا على محاكي الموبايل في CI).
 
-test("dashboard shows KPIs per service", async ({ page }) => {
+test("dashboard: KPIs, hourly chart, alerts and latest orders", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText("مناديب على مهمة الآن")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "المشاوير" })).toBeVisible();
+  await expect(page.getByText("طلبات اليوم")).toBeVisible();
+  await expect(page.getByText("الطلبات حسب الساعة")).toBeVisible();
+  await expect(page.getByRole("region", { name: "تنبيهات تحتاج تدخلًا" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "آخر الطلبات" }).getByRole("row").nth(1)).toContainText("MS-");
+  await page.getByRole("button", { name: "٧ أيام" }).click();
+  await expect(page.getByText("الطلبات حسب اليوم")).toBeVisible();
 });
 
 test("pricing: add a ride fare rule and save a parcel rate", async ({ page }) => {

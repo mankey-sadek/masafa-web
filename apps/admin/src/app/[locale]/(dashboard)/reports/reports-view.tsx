@@ -28,10 +28,10 @@ function useCursor() {
 
 const shortId = (id?: string) => <span dir="ltr" className="font-mono text-label">{id?.slice(0, 8)}</span>;
 
-const MOCK_NAMES: Record<string, string> = { "store-1": "مشويات أبو علي", "store-2": "بيتزا الحي", "driver-1": "محمود سامي" };
+const MOCK_NAMES: Record<string, string> = { "store-1": "مشويات أبو علي", "store-2": "بيتزا الحي", "store-3": "سوبر ماركت النور", "store-4": "حلواني الشام", "driver-1": "محمود سامي", "customer-1": "سارة أحمد", "customer-2": "كريم محمد", "customer-3": "منى علي", "customer-4": "أحمد حسن", "customer-5": "ياسمين عادل" };
 
-/** اسم المتجر أو المندوب بدل المعرّف. التقارير ترجع المعرّف فقط، فنجيب الاسم من ملفه (مخزن 10 دقائق). */
-function NameCell({ kind, id }: { kind: "store" | "driver"; id?: string }) {
+/** اسم المتجر أو المندوب أو العميل بدل المعرّف. التقارير ترجع المعرّف فقط، فنجيب الاسم من ملفه (مخزن 10 دقائق). */
+export function NameCell({ kind, id }: { kind: "store" | "driver" | "customer"; id?: string }) {
   const { api, mock } = useApi();
   const locale = useLocale();
   const q = useQuery({
@@ -43,6 +43,10 @@ function NameCell({ kind, id }: { kind: "store" | "driver"; id?: string }) {
       if (kind === "store") {
         const s = unwrap(await api.GET("/admin/stores/{storeId}", { params: { path: { storeId: id! } } })) as unknown as { nameAr?: string; nameEn?: string };
         return (locale === "ar" ? s.nameAr : s.nameEn) ?? s.nameAr ?? null;
+      }
+      if (kind === "customer") {
+        const c = unwrap(await api.GET("/admin/customers/{id}", { params: { path: { id: id! } } })) as unknown as { fullName?: string | null; phone?: string };
+        return c.fullName ?? c.phone ?? null;
       }
       const d = unwrap(await api.GET("/admin/drivers/{id}", { params: { path: { id: id! } } })) as unknown as AdminDriver;
       return d.fullName ?? d.phone ?? null;

@@ -41,6 +41,14 @@ export interface paths {
                             parcels?: components["schemas"]["ServiceKpi"];
                             activeDriversNow?: number;
                             series?: components["schemas"]["DayPoint"][];
+                            /** @description لما from == to بس: 24 ساعة بتوقيت القاهرة (0-23). count كل المهام، orders الطلبات، completed وgmv للمكتمل */
+                            hourly?: {
+                                hour?: number;
+                                count?: number;
+                                orders?: number;
+                                completed?: number;
+                                gmv?: components["schemas"]["Money"];
+                            }[];
                         };
                     };
                 };
@@ -133,6 +141,112 @@ export interface paths {
                             nextCursor?: string | null;
                         };
                     };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/driver/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * (مندوب) سجل مهامي بأرباح كل مهمة + ملخص الفترة
+         * @description المكتملة والمرتجعة والملغية بعد الإسناد، الأحدث أولًا، أيام القاهرة على وقت الانتهاء. المبالغ بالقروش. onlineSeconds وacceptanceRate لسه null.
+         */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            summary?: {
+                                /** Format: date */
+                                from?: string;
+                                /** Format: date */
+                                to?: string;
+                                /** @description المنفذة بس */
+                                jobs?: number;
+                                net?: number;
+                                cashCollected?: number;
+                                tips?: number;
+                                onlineSeconds?: number | null;
+                                acceptanceRate?: number | null;
+                            };
+                            items?: components["schemas"]["DriverJob"][];
+                            nextCursor?: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/driver/jobs/{jobType}/{jobId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** (مندوب) مهمة واحدة من السجل */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    jobType: "order" | "ride" | "parcel";
+                    jobId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DriverJob"];
+                    };
+                };
+                /** @description NOT_FOUND */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
             };
         };
@@ -398,6 +512,33 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        DriverJob: {
+            /** @enum {string} */
+            jobType?: "order" | "ride" | "parcel";
+            /** Format: uuid */
+            jobId?: string;
+            /** @description للطلبات */
+            number?: number | null;
+            /** @enum {string} */
+            status?: "DELIVERED" | "COMPLETED" | "RETURNED" | "CANCELLED";
+            /** Format: date-time */
+            completedAt?: string | null;
+            /** @description اسم المتجر، أو منطقة الاستلام للمشاوير والطرود */
+            pickupLabel?: string | null;
+            /** @description اسم منطقة الخدمة */
+            dropoffArea?: string | null;
+            /** @description المشاوير فعلية، الباقي تقدير */
+            distanceMeters?: number | null;
+            /** @enum {string|null} */
+            paymentMethod?: "CASH" | "CARD" | "WALLET" | null;
+            cashCollected?: number;
+            earnings?: {
+                fee?: number;
+                commission?: number;
+                tip?: number;
+                net?: number;
+            };
+        };
         ServiceKpi: {
             count?: number;
             completed?: number;
