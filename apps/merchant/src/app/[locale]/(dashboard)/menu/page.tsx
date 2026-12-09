@@ -1,4 +1,4 @@
-import { Card, EmptyState } from "@masafa/ui";
+import { Card, EmptyState, PageHeader } from "@masafa/ui";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { getCurrentStore } from "@/lib/session";
 import { MenuView } from "./menu-view";
@@ -10,7 +10,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
   const { storeId } = await getCurrentStore();
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-h1 font-bold">{t("merchant.nav.menu")}</h1>
+      <PageHeader title={t("merchant.nav.menu")} subtitle={t("merchant.menu.subtitle")} />
       {storeId ? <MenuView storeId={storeId} /> : <Card><EmptyState title={t("merchant.orders.noStore")} /></Card>}
     </div>
   );

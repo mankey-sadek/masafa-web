@@ -13,10 +13,10 @@ export default async function DashboardLayout({ children, params }: { children: 
   if (!user) redirect({ href: "/login", locale });
 
   const t = await getTranslations({ locale, namespace: "merchant.nav" });
-  const nav = merchantSections.map((s) => ({ href: s.href, label: t(s.key), visible: can(user, s.permission) }));
+  const nav = merchantSections.map((s) => ({ key: s.key, href: s.href, label: t(s.key), visible: can(user, s.permission) }));
 
   return (
-    <Shell nav={nav} storeIds={user?.storeIds ?? []} storeId={storeId}>
+    <Shell nav={nav} role={user?.role ?? ""} storeIds={user?.storeIds ?? []} storeId={storeId}>
       {children}
     </Shell>
   );

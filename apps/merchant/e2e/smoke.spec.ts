@@ -4,9 +4,9 @@ import { expect, test } from "@playwright/test";
 test("merchant accepts a new order with a prep time", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await expect(page.getByText("#20431")).toBeVisible();
+  await expect(page.getByText("MS-20431")).toBeVisible();
   await page.getByRole("button", { name: "قبول" }).first().click();
-  await expect(page.getByRole("region", { name: /قيد التحضير/ }).getByText("#20431")).toBeVisible();
+  await expect(page.getByRole("region", { name: /قيد التحضير/ }).getByText("MS-20431")).toBeVisible();
 });
 
 test("merchant sees the sales summary", async ({ page }) => {
@@ -18,7 +18,7 @@ test("merchant sees the sales summary", async ({ page }) => {
 test("merchant sees the store statement", async ({ page }) => {
   await page.goto("/statement");
   await expect(page.getByText("الرصيد المستحق للمتجر")).toBeVisible();
-  await expect(page.getByText("#1047")).toBeVisible();
+  await expect(page.getByText("MS-1047")).toBeVisible();
   await expect(page.getByText("استرداد", { exact: true })).toBeVisible();
 });
 
@@ -154,4 +154,31 @@ test("merchant store: delivery promise", async ({ page }) => {
   await form.getByLabel(/وعد التوصيل/).fill("25");
   await form.getByRole("button", { name: "حفظ" }).click();
   await expect(form.getByText("تم الحفظ")).toBeVisible();
+});
+
+test("merchant orders: reject asks for a reason; header search filters by number", async ({ page }) => {
+  await page.goto("/");
+  const card = page.getByRole("article", { name: "MS-20431" });
+  await card.getByRole("button", { name: "رفض" }).click();
+  await expect(card.getByLabel("سبب الرفض")).toBeVisible();
+  await card.getByRole("button", { name: "إلغاء" }).click();
+  await expect(card.getByRole("button", { name: "قبول" })).toBeVisible();
+
+  const search = page.getByRole("searchbox", { name: "بحث" });
+  // البحث في الشريط العلوي يظهر من عرض md؛ على الجوال نفتح الرابط نفسه
+  if (await search.isVisible()) {
+    await search.fill("MS-20428");
+    await search.press("Enter");
+    await expect(page).toHaveURL(/q=MS-20428/);
+  } else await page.goto("/?q=MS-20428");
+  await expect(page.getByRole("article", { name: "MS-20428" })).toBeVisible();
+  await expect(page.getByRole("article", { name: "MS-20431" })).toHaveCount(0);
+});
+
+test("merchant orders: store can stop taking orders", async ({ page }) => {
+  await page.goto("/");
+  const sw = page.getByRole("switch", { name: "المتجر يستقبل الطلبات" });
+  await expect(sw).toHaveAttribute("aria-checked", "true");
+  await sw.click();
+  await expect(sw).toHaveAttribute("aria-checked", "false");
 });

@@ -2,7 +2,8 @@
 
 import { ApiError, unwrap, type Offer, type OfferInput } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
-import { Badge, type BadgeProps, Button, Card, CardTitle, DataTable, Input, Segmented, useToast } from "@masafa/ui";
+import { Badge, type BadgeProps, Button, Card, CardTitle, DataTable, Input, Segmented, useToast , PageHeader } from "@masafa/ui";
+import { Plus } from "lucide-react";
 import { bpsToPercent, formatMoney } from "@masafa/utils";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -140,13 +141,11 @@ export function OffersView() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-h1 font-bold">{tn("admin.nav.offers")}</h1>
-          <p className="text-label text-muted">{t("hint")}</p>
-        </div>
-        {!editing && <Button variant="brand" onClick={() => setEditing({})}>{t("new")}</Button>}
-      </div>
+      <PageHeader
+        title={t("title")}
+        subtitle={t("hint")}
+        actions={!editing && <Button onClick={() => setEditing({})}><Plus aria-hidden size={16} />{t("new")}</Button>}
+      />
       {editing && (
         <Card className="ms-screen-enter flex flex-col gap-3" role="region" aria-label={editing.offer ? t("edit") : t("new")}>
           <CardTitle>{editing.offer ? t("edit") : t("new")}</CardTitle>
