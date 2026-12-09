@@ -1,6 +1,6 @@
 "use client";
 
-import { unwrap, type AdminDriverDetail, type CursorPage, type DriverReport } from "@masafa/api";
+import { unwrap, type AdminDriverDetail } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
 import { Badge, Button, Card, CardTitle, ErrorState, LoadingState, PageHeader, Segmented, StatCard } from "@masafa/ui";
 import { formatMoney, thisMonth } from "@masafa/utils";
@@ -10,10 +10,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { AccountLog, Avatar, Crumbs, JobsTable, TicketsTable, useProfileJobs } from "@/components/profile-bits";
 import { Link } from "@/i18n/navigation";
-import { adminMocks } from "@/lib/mocks";
 import { DEBT_LIMIT, financeMocks } from "../../finance/mock-finance";
 import type { Settlement } from "../../finance/settlements";
 import { ReviewPanel } from "../drivers-view";
+import { DailyJobs, mockDriverStats, type DriverStats, type PayoutAccount } from "./driver-stats";
 import { driverMocks } from "../mock-drivers";
 
 type Tab = "jobs" | "tickets" | "log";
@@ -35,11 +35,14 @@ export function DriverProfile({ id }: { id: string }) {
     queryFn: async (): Promise<AdminDriverDetail> => (mock ? driverMocks.get(id) : (unwrap(await api.GET("/admin/drivers/{id}", { params: { path: { id } } })) as unknown as AdminDriverDetail)),
   });
   const report = useQuery({
-    queryKey: ["admin", "driver-report", id, month, mock],
-    queryFn: async (): Promise<DriverReport | null> => {
-      const r = mock ? await adminMocks.drivers() : (unwrap(await api.GET("/admin/reports/drivers", { params: { query: { ...month, limit: 100 } } })) as unknown as CursorPage<DriverReport>);
-      return r.items.find((x) => x.driverId === id) ?? (mock ? r.items[0] ?? null : null);
-    },
+    queryKey: ["admin", "driver-stats", id, mock],
+    queryFn: async (): Promise<DriverStats> =>
+      mock ? mockDriverStats() : (unwrap(await api.GET("/admin/reports/drivers/{driverId}", { params: { path: { driverId: id } } })) as unknown as DriverStats),
+  });
+  const bank = useQuery({
+    queryKey: ["admin", "payout-account", "DRIVER", id, mock],
+    queryFn: async (): Promise<PayoutAccount> =>
+      mock ? { bankName: "بنك مصر", ibanLast4: "7781" } : (unwrap(await api.GET("/admin/payout-accounts/{ownerType}/{ownerId}", { params: { path: { ownerType: "DRIVER", ownerId: id } } })) as unknown as PayoutAccount),
   });
   const cash = useQuery({
     queryKey: ["admin", "driver-cash", id, month, mock],
@@ -55,10 +58,9 @@ export function DriverProfile({ id }: { id: string }) {
   if (q.isError) return <Card><ErrorState onRetry={() => q.refetch()} error={q.error} /></Card>;
   const d = q.data;
   const name = d.fullName ?? d.phone;
-  const r = report.data;
+  const m = report.data?.month;
   const money = (v: number) => formatMoney(v, locale);
-  const earnings = r ? (r as DriverReport & { earnings?: number }).earnings ?? r.deliveryFees ?? null : null;
-  const cancelRate = r?.trips ? Math.round(((r.cancelledByDriver ?? 0) / (r.trips + (r.cancelledByDriver ?? 0))) * 100) : null;
+  const pctOrDash = (v: number | null | undefined) => (v != null ? `${nf.format(v)}٪` : report.isPending ? "…" : "—");
   const debt = cash.data?.cashDebtNow ?? 0;
   const limit = d.cashDebtLimit ?? DEBT_LIMIT;
   const pct = Math.min(100, Math.round((debt / limit) * 100));
@@ -85,7 +87,7 @@ export function DriverProfile({ id }: { id: string }) {
             <span className="text-[20px] font-bold">{name}</span>
             <span className="flex items-center gap-1 text-[13px] text-muted">
               {d.rating > 0 && <><Star className="size-3.5 fill-[var(--ms-mint-500)] text-[var(--ms-mint-500)]" aria-hidden />{nf.format(d.rating)}</>}
-              {r && <> · {p("trips", { n: nf.format(r.trips ?? 0) })}</>}
+              {m && <>{d.rating > 0 ? " · " : ""}{p("tripsMonth", { n: nf.format(m.completedJobs) })}</>}
             </span>
             <Badge tone={TONE[d.status as keyof typeof TONE] ?? "neutral"}>{t(`admin.drivers.status.${d.status}`)}</Badge>
             <dl className="mt-2 grid w-full grid-cols-[1fr_auto] gap-y-2 text-start text-[14px]">
@@ -94,6 +96,8 @@ export function DriverProfile({ id }: { id: string }) {
               <dt className="text-muted">{p("services")}</dt>
               <dd>{d.serviceTypes.length ? d.serviceTypes.map((s) => t(`admin.driverProfile.service.${s}`)).join("، ") : "—"}</dd>
               <dt className="text-muted">{p("phone")}</dt><dd dir="ltr">{d.phone}</dd>
+              <dt className="text-muted">{p("bank")}</dt>
+              <dd dir="ltr" title={bank.data?.bankName}>{bank.data?.ibanLast4 ? `•••• ${bank.data.ibanLast4}` : bank.isPending ? "…" : "—"}</dd>
             </dl>
           </Card>
           <Card className="flex flex-col gap-3" role="region" aria-label={p("debt")}>
@@ -128,11 +132,12 @@ export function DriverProfile({ id }: { id: string }) {
         </div>
         <div className="flex flex-col gap-5">
           <div className="ms-stagger grid grid-cols-2 gap-4 xl:grid-cols-4">
-            <StatCard label={p("monthEarnings")} value={earnings != null ? money(earnings) : report.isPending ? "…" : "—"} />
-            <StatCard label={p("monthTrips")} value={r ? nf.format(r.trips ?? 0) : report.isPending ? "…" : "—"} hint={r ? p("split", { o: nf.format(r.orders ?? 0), r: nf.format(r.rides ?? 0), p: nf.format(r.parcels ?? 0) }) : undefined} />
-            <StatCard label={p("cancelRate")} value={cancelRate != null ? `${nf.format(cancelRate)}٪` : report.isPending ? "…" : "—"} />
-            <StatCard label={p("cash")} value={r ? money(r.cashCollected ?? 0) : report.isPending ? "…" : "—"} hint={p("thisMonth")} />
+            <StatCard label={p("monthEarnings")} value={m ? money(m.earnings) : report.isPending ? "…" : "—"} />
+            <StatCard label={p("acceptance")} value={pctOrDash(m?.acceptanceRate)} hint={p("acceptanceTarget")} />
+            <StatCard label={p("cancelRate")} value={pctOrDash(m?.cancelRate)} hint={m ? p("cancelSplit", { n: nf.format(m.cancelledByDriver) }) : undefined} />
+            <StatCard label={p("onlineHours")} value={m?.onlineHours != null ? p("hours", { n: nf.format(m.onlineHours) }) : report.isPending ? "…" : "—"} hint={p("thisMonth")} />
           </div>
+          <DailyJobs days={report.data?.daily ?? []} loading={report.isPending} />
           <Segmented
             className="w-fit"
             label={p("tabs")}

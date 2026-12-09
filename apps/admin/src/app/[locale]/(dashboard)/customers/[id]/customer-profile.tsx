@@ -13,6 +13,7 @@ import { AccountLog, Avatar, Crumbs, JobsTable, TicketsTable, useProfileJobs } f
 import { accountMocks, type Account } from "../../roles/accounts";
 import { AccountStatus } from "../customers-view";
 import { customerMocks } from "../mock-customers";
+import { CustomerWalletCard } from "./customer-wallet";
 
 type Tab = "jobs" | "tickets" | "log";
 
@@ -91,6 +92,7 @@ export function CustomerProfile({ id }: { id: string }) {
               <dt className="text-muted">{t("admin.customerProfile.lastJob")}</dt><dd>{last ? date.format(new Date(last)) : "—"}</dd>
             </dl>
           </Card>
+          <CustomerWalletCard id={id} />
           <Card className="flex flex-col gap-3" role="region" aria-label={c("addresses")}>
             <CardTitle>{c("addresses")}</CardTitle>
             {d.addresses.length === 0 ? (

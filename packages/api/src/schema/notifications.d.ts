@@ -1040,10 +1040,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/merchant/notification-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * (تاجر) إعدادات تنبيهات المتجر
+         * @description صاحب المتجر أو موظفه. من غير صف محفوظ الاتنين true. lowStockSupported = false: catalog لسه ما بيعدّش كميات المخزون، فالإعداد محفوظ بس ومفيش تنبيه بيتبعت.
+         */
+        get: {
+            parameters: {
+                query: {
+                    storeId: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StoreAlertSettings"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        /**
+         * (صاحب المتجر) تعديل التنبيهات
+         * @description unacceptedSms: لو طلب فضل من غير قبول دقيقتين، SMS واحدة لكل أصحاب المتجر (من auth). الحقل اللي مش مبعوت ما بيتغيرش.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        storeId: string;
+                        unacceptedSms?: boolean;
+                        lowStockAlert?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StoreAlertSettings"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        StoreAlertSettings: {
+            /** Format: uuid */
+            storeId?: string;
+            unacceptedSms?: boolean;
+            lowStockAlert?: boolean;
+            lowStockSupported?: boolean;
+            /** Format: date-time */
+            updatedAt?: string | null;
+        };
         Preferences: {
             orderUpdates?: boolean;
             offers?: boolean;

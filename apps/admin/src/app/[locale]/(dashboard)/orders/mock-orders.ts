@@ -1,4 +1,4 @@
-import type { CursorPage, OrderStatus, OrderView } from "@masafa/api";
+import { ApiError, type CursorPage, type OrderStatus, type OrderView } from "@masafa/api";
 
 const statuses: OrderStatus[] = ["PENDING", "ACCEPTED", "READY", "ASSIGNED", "PICKED_UP", "DELIVERED", "CANCELLED"];
 const base = Date.UTC(2026, 11, 6, 8, 0, 0);
@@ -30,6 +30,7 @@ export interface OrdersQuery {
   status?: OrderStatus;
   q?: string;
   customerId?: string;
+  driverId?: string;
   from?: string;
   to?: string;
   cursor?: string;
@@ -49,6 +50,7 @@ export async function fetchMockOrders(q: OrdersQuery): Promise<CursorPage<OrderV
   const start = q.cursor ? filtered.findIndex((o) => o.id === q.cursor) + 1 : 0;
   // في الموك معرّفات العملاء مختلفة، فبنرجّع أول كام طلب كأنهم بتوع العميل
   if (q.customerId) return { items: filtered.slice(0, 3), nextCursor: null };
+  if (q.driverId) return { items: filtered.filter((o) => o.driverId).slice(0, 4), nextCursor: null };
   const items = filtered.slice(start, start + q.limit);
   return { items, nextCursor: start + q.limit < filtered.length ? items[items.length - 1]!.id : null };
 }
@@ -120,4 +122,26 @@ export async function fetchMockOrderDetail(id: string): Promise<OrderDetail> {
     pickup: { lat: 30.0074, lng: 31.4913 },
     dropoff: { lat: 30.0161, lng: 31.4718, address: { label: "البيت", street: "شارع التسعين" } },
   };
+}
+
+/** يحاكي GET/POST /v1/admin/orders/{id}/notes (الأحدث أولًا). */
+export interface OrderNote { id: string; authorId: string; text: string; createdAt: string }
+const notes = new Map<string, OrderNote[]>();
+export async function mockOrderNotes(id: string): Promise<{ items: OrderNote[] }> {
+  await new Promise((r) => setTimeout(r, 80));
+  if (!notes.has(id)) notes.set(id, [{ id: "n1", authorId: "mock-admin", text: "العميل اتصل يسأل عن التأخير، تم إبلاغه.", createdAt: new Date(Date.now() - 40 * 60_000).toISOString() }]);
+  return { items: notes.get(id)! };
+}
+export async function mockAddOrderNote(id: string, text: string): Promise<OrderNote> {
+  const n = { id: `n${Date.now()}`, authorId: "mock-admin", text, createdAt: new Date().toISOString() };
+  notes.set(id, [n, ...(await mockOrderNotes(id)).items]);
+  return n;
+}
+/** يحاكي POST /v1/admin/orders/{id}/reassign: ASSIGNED بس، يرجع READY من غير مندوب. */
+export async function mockReassign(id: string): Promise<OrderView> {
+  const o = all.find((x) => x.id === id);
+  if (!o || o.status !== "ASSIGNED") throw new ApiError(409, { statusCode: 409, code: "INVALID_ORDER_STATE", message: "الطلب مش مع مندوب قبل الاستلام" });
+  o.status = "READY";
+  o.driverId = null;
+  return o;
 }

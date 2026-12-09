@@ -201,6 +201,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/wallets/customers/{customerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** (إدارة/دعم) محفظة العميل في ملفه */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    customerId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description { ownerType: CUSTOMER, ownerId, balance, currency, transactions: آخر 10 حركات بنفس شكل عناصر GET /wallets/me/transactions } */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/wallets/customers/{customerId}/credit": {
         parameters: {
             query?: never;
@@ -1288,10 +1325,148 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/payout-accounts/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * (مندوب/صاحب متجر) حساب البنك المحفوظ للسحب
+         * @description {} (فاضي) لو لسه ما اتضافش. التاجر يبعت storeId (صاحب المتجر بس، الموظف 403).
+         */
+        get: {
+            parameters: {
+                query?: {
+                    storeId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayoutAccount"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        /**
+         * (مندوب/صاحب متجر) إضافة أو تغيير حساب البنك
+         * @description لازم رمز من POST /v1/auth/step-up/otp في otpCode (401 OTP_INVALID، 429 OTP_LOCKED). الـ IBAN المصري EG + 27 رقم ومتحقق بـ mod 97 (400 INVALID_IBAN)، والمسافات مسموحة. الـ IBAN كامل ما بيرجعش في أي رد. طلب سحب POST /payouts بـ method BANK و destination فاضي بياخد الحساب ده.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        storeId?: string;
+                        bankName: string;
+                        holderName: string;
+                        /** @example EG380019000500000000263180002 */
+                        iban: string;
+                        otpCode: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayoutAccount"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                /** @description OTP_INVALID */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/payout-accounts/{ownerType}/{ownerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** (إدارة/دعم) حساب البنك لمندوب أو متجر (مخفي، آخر 4 بس) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ownerType: "DRIVER" | "STORE";
+                    ownerId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description {} لو مفيش */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayoutAccount"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        PayoutAccount: {
+            /** @enum {string} */
+            ownerType?: "DRIVER" | "STORE";
+            /** Format: uuid */
+            ownerId?: string;
+            bankName?: string;
+            holderName?: string;
+            ibanLast4?: string;
+            /** @example EG38 **** **** **** 0002 */
+            ibanMasked?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
         Card: {
             /** Format: uuid */
             id: string;
@@ -1408,6 +1583,15 @@ export interface components {
         };
         /** @description غير موجود */
         NotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description مدخلات غير صالحة */
+        BadRequest: {
             headers: {
                 [name: string]: unknown;
             };

@@ -40,6 +40,11 @@ paths:
       parameters: [{ name: paymentId, in: path, required: true, schema: { type: string, format: uuid } }]
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [amount, reason], properties: { amount: { $ref: './_common.yaml#/components/schemas/Money' }, reason: { type: string }, toWallet: { type: boolean, description: الاسترداد لمحفظة العميل بدل البطاقة } } } } } }
       responses: { '200': { description: "{ paymentId, refundedAmount, status, toWallet }" }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
+  /admin/wallets/customers/{customerId}:
+    get:
+      summary: (إدارة/دعم) محفظة العميل في ملفه
+      parameters: [{ name: customerId, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses: { '200': { description: "{ ownerType: CUSTOMER, ownerId, balance, currency, transactions: آخر 10 حركات بنفس شكل عناصر GET /wallets/me/transactions }" }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' } }
   /admin/wallets/customers/{customerId}/credit:
     post:
       summary: (إدارة) تعويض لعميل في محفظته (لطلب كاش مثلًا)
@@ -242,10 +247,45 @@ paths:
       summary: (مندوب/صاحب متجر) طلبات السحب السابقة
       parameters: [{ name: storeId, in: query, schema: { type: string, format: uuid } }, { name: cursor, in: query, schema: { type: string, format: uuid } }]
       responses: { '200': { description: "{ items, nextCursor }" } }
+  /payout-accounts/me:
+    get:
+      summary: (مندوب/صاحب متجر) حساب البنك المحفوظ للسحب
+      description: "{} (فاضي) لو لسه ما اتضافش. التاجر يبعت storeId (صاحب المتجر بس، الموظف 403)."
+      parameters: [{ name: storeId, in: query, schema: { type: string, format: uuid } }]
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/PayoutAccount' } } } }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' } }
+    put:
+      summary: (مندوب/صاحب متجر) إضافة أو تغيير حساب البنك
+      description: "لازم رمز من POST /v1/auth/step-up/otp في otpCode (401 OTP_INVALID، 429 OTP_LOCKED). الـ IBAN المصري EG + 27 رقم ومتحقق بـ mod 97 (400 INVALID_IBAN)، والمسافات مسموحة. الـ IBAN كامل ما بيرجعش في أي رد. طلب سحب POST /payouts بـ method BANK و destination فاضي بياخد الحساب ده."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [bankName, holderName, iban, otpCode]
+              properties:
+                storeId: { type: string, format: uuid }
+                bankName: { type: string, minLength: 2, maxLength: 80 }
+                holderName: { type: string, minLength: 3, maxLength: 100 }
+                iban: { type: string, maxLength: 40, example: EG380019000500000000263180002 }
+                otpCode: { type: string, pattern: '^[0-9]{4,6}$' }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/PayoutAccount' } } } }
+        '400': { $ref: './_common.yaml#/components/responses/BadRequest' }
+        '401': { description: OTP_INVALID }
+        '403': { $ref: './_common.yaml#/components/responses/Forbidden' }
+  /admin/payout-accounts/{ownerType}/{ownerId}:
+    get:
+      summary: (إدارة/دعم) حساب البنك لمندوب أو متجر (مخفي، آخر 4 بس)
+      parameters: [{ name: ownerType, in: path, required: true, schema: { type: string, enum: [DRIVER, STORE] } }, { name: ownerId, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses: { '200': { description: "{} لو مفيش", content: { application/json: { schema: { $ref: '#/components/schemas/PayoutAccount' } } } } }
 components:
   securitySchemes:
     bearer: { type: http, scheme: bearer, bearerFormat: JWT }
   schemas:
+    PayoutAccount:
+      type: object
+      properties: { ownerType: { type: string, enum: [DRIVER, STORE] }, ownerId: { type: string, format: uuid }, bankName: { type: string }, holderName: { type: string }, ibanLast4: { type: string }, ibanMasked: { type: string, example: 'EG38 **** **** **** 0002' }, updatedAt: { type: string, format: date-time } }
     Card:
       type: object
       required: [id, brand, last4, expMonth, expYear, isDefault]

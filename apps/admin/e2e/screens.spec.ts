@@ -341,6 +341,22 @@ test("driver profile: debt, documents and trips", async ({ page }) => {
   await expect(page.getByRole("region", { name: "المديونية النقدية" }).getByRole("progressbar")).toBeVisible();
   await expect(page.getByRole("region", { name: "المستندات" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "مشوار" }).first()).toBeVisible();
+  await expect(page.getByText("نسبة القبول")).toBeVisible();
+  await expect(page.getByRole("region", { name: "الرحلات اليومية" }).getByRole("img")).toBeVisible();
+  await expect(page.getByText("•••• 7781")).toBeVisible();
+});
+
+test("order details: internal notes and reassign driver", async ({ page }) => {
+  await page.goto("/orders/10003");
+  const notes = page.getByRole("region", { name: "ملاحظات داخلية" });
+  await expect(notes.getByText(/العميل اتصل/)).toBeVisible();
+  await notes.getByLabel("ملاحظة جديدة").fill("المندوب اتأخر عند المتجر");
+  await notes.getByRole("button", { name: "إضافة" }).click();
+  await expect(notes.getByText("المندوب اتأخر عند المتجر")).toBeVisible();
+  await page.getByRole("button", { name: "إعادة تعيين مندوب" }).click();
+  await page.getByRole("dialog", { name: "إعادة تعيين مندوب" }).getByRole("button", { name: "إعادة التعيين" }).click();
+  await expect(page.getByText("أُعيد الطلب للبحث عن مندوب")).toBeVisible();
+  await expect(page.getByRole("button", { name: "إعادة تعيين مندوب" })).toBeDisabled();
 });
 
 test("notification bell lists alerts and marks them read", async ({ page }) => {
@@ -353,4 +369,11 @@ test("notification bell lists alerts and marks them read", async ({ page }) => {
   await expect(dialog.getByText(/بانتظار مراجعة المستندات/)).toBeVisible();
   await dialog.getByRole("button", { name: "تعليم الكل كمقروء" }).click();
   await expect(page.getByRole("button", { name: "الإشعارات", exact: true })).toBeVisible();
+});
+
+test("customer profile: wallet balance and recent transactions", async ({ page }) => {
+  await page.goto("/customers/00000000-0000-4000-8000-0000000000c1");
+  const wallet = page.getByRole("region", { name: "المحفظة" });
+  await expect(wallet.getByText("استرداد")).toBeVisible();
+  await expect(wallet.getByText(/125[.,٫]5|١٢٥/)).toBeVisible();
 });

@@ -170,10 +170,32 @@ paths:
       parameters: [{ $ref: '#/components/parameters/TicketId' }]
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [agentId], properties: { agentId: { type: string, description: "معرّف الموظف أو me" } } } } } }
       responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Ticket' } } } } }
+  /merchant/notification-settings:
+    get:
+      tags: [merchant]
+      summary: (تاجر) إعدادات تنبيهات المتجر
+      description: "صاحب المتجر أو موظفه. من غير صف محفوظ الاتنين true. lowStockSupported = false: catalog لسه ما بيعدّش كميات المخزون، فالإعداد محفوظ بس ومفيش تنبيه بيتبعت."
+      security: [{ bearer: [] }]
+      parameters: [{ name: storeId, in: query, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/StoreAlertSettings' } } } }
+        '403': { $ref: './_common.yaml#/components/responses/Forbidden' }
+    put:
+      tags: [merchant]
+      summary: (صاحب المتجر) تعديل التنبيهات
+      description: "unacceptedSms: لو طلب فضل من غير قبول دقيقتين، SMS واحدة لكل أصحاب المتجر (من auth). الحقل اللي مش مبعوت ما بيتغيرش."
+      security: [{ bearer: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [storeId], properties: { storeId: { type: string, format: uuid }, unacceptedSms: { type: boolean }, lowStockAlert: { type: boolean } } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/StoreAlertSettings' } } } }
+        '403': { $ref: './_common.yaml#/components/responses/Forbidden' }
 components:
   parameters:
     TicketId: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
   schemas:
+    StoreAlertSettings:
+      type: object
+      properties: { storeId: { type: string, format: uuid }, unacceptedSms: { type: boolean }, lowStockAlert: { type: boolean }, lowStockSupported: { type: boolean }, updatedAt: { type: string, format: date-time, nullable: true } }
     Preferences:
       type: object
       properties:

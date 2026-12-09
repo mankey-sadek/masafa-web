@@ -32,13 +32,44 @@ paths:
   /admin/reports/drivers:
     get:
       summary: أداء المناديب ونقديتهم (الأكثر رحلات أولًا)
-      parameters: [{ name: from, in: query, required: true, schema: { type: string, format: date } }, { name: to, in: query, required: true, schema: { type: string, format: date } }, { name: zoneId, in: query, schema: { type: string, format: uuid } }, { $ref: './_common.yaml#/components/parameters/Cursor' }, { $ref: './_common.yaml#/components/parameters/Limit' }]
+      parameters: [{ name: from, in: query, required: true, schema: { type: string, format: date } }, { name: to, in: query, required: true, schema: { type: string, format: date } }, { name: zoneId, in: query, schema: { type: string, format: uuid } }, { name: driverId, in: query, description: مندوب واحد بس, schema: { type: string, format: uuid } }, { $ref: './_common.yaml#/components/parameters/Cursor' }, { $ref: './_common.yaml#/components/parameters/Limit' }]
       responses: { '200': { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/DriverReport' } }, nextCursor: { type: string, nullable: true } } } } } } }
+  /admin/reports/drivers/{driverId}:
+    get:
+      summary: (إدارة/دعم) رأس ملف المندوب
+      description: "الشهر الحالي بتوقيت القاهرة (من أول الشهر لحد النهارده): الأرباح بالقروش، المهام، نسبة الإلغاء من المهام اللي اتسندت له (أيًا كان اللي لغى)، والعروض ونسبة القبول وساعات الأونلاين من tracking (null لو tracking مش متاح أو لسه مفيش بيانات قبل النشر). daily = المهام المنفذة في آخر 14 يوم بالترتيب، صفر للأيام الفاضية."
+      parameters: [{ name: driverId, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  driverId: { type: string, format: uuid }
+                  month:
+                    type: object
+                    properties:
+                      from: { type: string, format: date }
+                      to: { type: string, format: date }
+                      earnings: { type: integer, description: قروش }
+                      completedJobs: { type: integer }
+                      assignedJobs: { type: integer }
+                      cancelledJobs: { type: integer }
+                      cancelledByDriver: { type: integer }
+                      cancelRate: { type: number, nullable: true, description: 'نسبة مئوية، null لو مفيش مهام' }
+                      offersReceived: { type: integer, nullable: true }
+                      offersAccepted: { type: integer, nullable: true }
+                      offersDeclined: { type: integer, nullable: true }
+                      acceptanceRate: { type: number, nullable: true, description: نسبة مئوية }
+                      onlineHours: { type: number, nullable: true }
+                  daily: { type: array, items: { type: object, properties: { day: { type: string, format: date }, jobs: { type: integer } } } }
   /driver/jobs:
     get:
       tags: [driver]
       summary: (مندوب) سجل مهامي بأرباح كل مهمة + ملخص الفترة
-      description: "المكتملة والمرتجعة والملغية بعد الإسناد، الأحدث أولًا، أيام القاهرة على وقت الانتهاء. المبالغ بالقروش. onlineSeconds وacceptanceRate لسه null."
+      description: "المكتملة والمرتجعة والملغية بعد الإسناد، الأحدث أولًا، أيام القاهرة على وقت الانتهاء. المبالغ بالقروش. onlineSeconds وacceptanceRate (نسبة مئوية) من tracking: محفوظة آخر 45 يوم، وnull لو المدة أكتر من 62 يوم أو tracking مش متاح."
       parameters:
         - { name: from, in: query, required: true, schema: { type: string, format: date } }
         - { name: to, in: query, required: true, schema: { type: string, format: date } }

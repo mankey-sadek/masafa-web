@@ -1128,7 +1128,21 @@
       "customer": "Customer",
       "store": "Store",
       "noDriver": "No driver assigned yet",
-      "profile": "Profile"
+      "profile": "Profile",
+      "notes": "Internal notes",
+      "noNotes": "No notes yet.",
+      "addNote": "New note",
+      "addNotePh": "Add a note…",
+      "saveNote": "Add",
+      "noteFailed": "Couldn't save the note",
+      "reassign": "Reassign driver",
+      "reassignHint": "The order is taken from the current driver and the search starts again without them.",
+      "reassignOnlyAssigned": "Only for orders assigned to a driver before pickup",
+      "reassignConfirm": "Reassign",
+      "reassignFailed": "Couldn't reassign",
+      "reassigned": "Order is back to searching for a driver",
+      "reason": "Reason (optional)",
+      "cancel": "Cancel"
     },
     "profile": {
       "job": "Job",
@@ -1158,6 +1172,18 @@
         "jobs": "Orders",
         "tickets": "Tickets",
         "log": "Account log"
+      },
+      "wallet": "Wallet",
+      "noWalletTx": "No transactions.",
+      "walletKind": {
+        "TOPUP": "Top-up",
+        "WALLET_PAYMENT": "Payment",
+        "WALLET_PAYMENT_REVERSAL": "Payment reversed",
+        "REFUND": "Refund",
+        "GOODWILL_CREDIT": "Goodwill credit",
+        "GOODWILL_REFUND": "Goodwill refund",
+        "WALLET_TRANSFER": "Transfer",
+        "CARD_PAYMENT": "Card payment"
       }
     },
     "driverProfile": {
@@ -1190,7 +1216,17 @@
         "ORDERS": "Orders",
         "RIDES": "Rides",
         "PARCELS": "Parcels"
-      }
+      },
+      "tripsMonth": "{n} trips this month",
+      "bank": "Bank account",
+      "acceptance": "Acceptance",
+      "acceptanceTarget": "Target 80%",
+      "cancelSplit": "{n} by the driver",
+      "onlineHours": "Online hours",
+      "hours": "{n} h",
+      "daily": "Daily trips",
+      "noDaily": "No trips in the last 14 days.",
+      "dailySummary": "{n} trips in the last {days} days"
     }
   },
   "merchant": {
@@ -1540,10 +1576,10 @@
         "repeat": "Repeat sound for new orders until accepted",
         "browser": "Browser notification",
         "sms": "SMS if an order isn't accepted within 2 minutes",
-        "smsSoon": "Coming soon",
         "outOfStock": "Alert when an item runs out",
         "sound": "Alert sound",
-        "test": "Test sound"
+        "test": "Test sound",
+        "lowStockSoon": "Coming soon: needs stock counts"
       },
       "sounds": {
         "bell": "Bell (default)",
@@ -1554,10 +1590,22 @@
         "title": "Settlement bank account",
         "bankName": "Bank name",
         "accountName": "Account holder",
-        "note": "From your last payout request. To change it, request a payout with the new account from",
-        "empty": "No bank account yet. It is added with your first payout request from",
-        "statement": "Statement",
-        "ownerOnly": "The bank account is visible to the store owner only."
+        "note": "Settled when you request a payout. Changing the account needs a code sent to the owner's phone.",
+        "empty": "No bank account yet. Add one to receive settlements.",
+        "ownerOnly": "The bank account is visible to the store owner only.",
+        "change": "Change account",
+        "add": "Add account",
+        "sendCode": "Send confirmation code",
+        "confirm": "Confirm and save",
+        "cancel": "Cancel",
+        "code": "Code sent to {phone}",
+        "saved": "Bank account saved",
+        "errors": {
+          "iban": "Invalid IBAN (EG followed by 27 digits)",
+          "code": "Wrong confirmation code",
+          "tooMany": "Too many attempts, wait a bit and try again",
+          "generic": "Couldn't save, try again"
+        }
       },
       "security": {
         "title": "Security",
@@ -1570,7 +1618,9 @@
         "status": "Browser printer (80mm thermal)",
         "test": "Test print",
         "auto": "Print automatically on accept"
-      }
+      },
+      "serverFailed": "Couldn't save store alerts on the server",
+      "ownerOnly": "Only the store owner can change this"
     }
   },
   "orders": {
