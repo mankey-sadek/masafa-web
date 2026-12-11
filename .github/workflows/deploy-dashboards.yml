@@ -1,100 +1,55 @@
-# CI/CD for the admin + merchant dashboards on the dev VPS.
-# PR -> typecheck + build | push to main -> build image -> GHCR -> helm deploy on the VPS (--atomic = auto rollback).
-# Needs ONE repo secret: VPS_SSH_KEY (key for user masafa-deploy, see infra vps/scripts/05-ci-deploy-user.sh EXTRA_KEY=web).
+# CD for the admin + merchant dashboards, on the self-hosted runner on the dev server
+# (infra vps/scripts/10-gha-runner.sh). Tests/typecheck/e2e run in ci.yml.
+# push to main -> podman build -> import into k3s -> helm --atomic (auto rollback). No GHCR push, no SSH.
 name: dashboards
 
 on:
-  pull_request:
   push:
     branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-  packages: write
 
 concurrency:
   group: dashboards-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 
 env:
   CHART_VERSION: 0.2.0   # shared chart from infra main
-  VPS_HOST: 217.76.58.98
-  VPS_USER: masafa-deploy
-  VPS_KNOWN_HOSTS: "217.76.58.98 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICKszDB1oyJxFv8l85RyEvRiE7uR1kRglUwc3TLqiQfL"
   TRACKING_WS_URL: wss://ws-dev.coditvision.com:8443/v1/ws
+  KUBECONFIG: /home/gha-runner/.kube/config
 
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
-      - run: pnpm test
-      - run: pnpm build
-        env:
-          NEXT_PUBLIC_USE_MOCKS: "0"
-
-  build-deploy:
-    needs: test
-    runs-on: ubuntu-latest
+  deploy:
+    runs-on: [self-hosted, vps]
+    timeout-minutes: 40
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         app: [admin, merchant]
+    env:
+      SERVICE: web-${{ matrix.app }}
+      VALUES: deploy/values-${{ matrix.app }}-vps.yaml
     steps:
       - uses: actions/checkout@v4
-      - name: Image name
+      - name: Build image (podman) and import into k3s
         run: |
-          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/masafa-web-${{ matrix.app }}" >> "$GITHUB_ENV"
-          echo "TAG=${GITHUB_SHA::12}" >> "$GITHUB_ENV"
-      - uses: docker/setup-buildx-action@v3
-      - if: github.event_name != 'pull_request'
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: deploy/Dockerfile
-          build-args: |
-            APP=${{ matrix.app }}
-            NEXT_PUBLIC_USE_MOCKS=0
-            NEXT_PUBLIC_TRACKING_WS_URL=${{ env.TRACKING_WS_URL }}
-          push: ${{ github.event_name != 'pull_request' }}
-          tags: ${{ env.IMAGE }}:${{ env.TAG }}
-          cache-from: type=gha,scope=web-${{ matrix.app }}
-          cache-to: type=gha,mode=max,scope=web-${{ matrix.app }}
-          provenance: false
+          TAG=${GITHUB_SHA::12}
+          IMAGE=localhost/masafa-web-${{ matrix.app }}
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"; echo "TAG=$TAG" >> "$GITHUB_ENV"
+          podman build -q -f deploy/Dockerfile \
+            --build-arg APP=${{ matrix.app }} --build-arg NEXT_PUBLIC_USE_MOCKS=0 \
+            --build-arg NEXT_PUBLIC_TRACKING_WS_URL="$TRACKING_WS_URL" \
+            -t "$IMAGE:$TAG" .
+          podman save "$IMAGE:$TAG" | sudo -n /usr/local/bin/k3s ctr -n k8s.io images import -
+          podman image prune -f >/dev/null 2>&1 || true
 
-      - if: github.event_name != 'pull_request'
-        name: "Deploy to VPS (helm --atomic = auto-rollback on failure)"
-        env:
-          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
-          SERVICE: web-${{ matrix.app }}
-          VALUES: deploy/values-${{ matrix.app }}-vps.yaml
+      - name: "Deploy (helm --atomic = auto-rollback on failure)"
         run: |
-          [ -n "$SSH_KEY" ] || { echo "::error::repo secret VPS_SSH_KEY is missing"; exit 1; }
-          install -d -m 700 ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
-          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          VALS_B64=$(base64 -w0 "$VALUES")
-          OWNER="${GITHUB_REPOSITORY_OWNER,,}"
-          ssh -i ~/.ssh/id_deploy -o BatchMode=yes "$VPS_USER@$VPS_HOST" \
-            bash -s -- "$SERVICE" "$IMAGE" "$TAG" "$OWNER" "$CHART_VERSION" "$VALS_B64" <<'REMOTE'
-          set -euo pipefail
-          SVC=$1 IMAGE=$2 TAG=$3 OWNER=$4 CHART_VERSION=$5 VALS_B64=$6
-          export KUBECONFIG=$HOME/.kube/config
           DIR=$(mktemp -d); trap 'rm -rf "$DIR"' EXIT
-          echo "$VALS_B64" | base64 -d > "$DIR/service.yaml"
+          OWNER="${GITHUB_REPOSITORY_OWNER,,}"
           kubectl -n masafa get secret ghcr -o jsonpath='{.data.\.dockerconfigjson}' | base64 -d \
             | grep -o '"password":"[^"]*"' | head -1 | cut -d'"' -f4 \
             | helm registry login ghcr.io -u "$OWNER" --password-stdin >/dev/null
@@ -102,9 +57,8 @@ jobs:
             helm pull "oci://ghcr.io/$OWNER/charts/service" --version "$CHART_VERSION" --untar -d "$DIR" && break
             [ "$i" = 4 ] && exit 1; sleep $((i * 5))
           done
-          helm upgrade --install "$SVC" "$DIR/service" -n masafa \
-            -f "$DIR/service/vps-common.yaml" -f "$DIR/service.yaml" \
-            --set image.repository="$IMAGE" --set image.tag="$TAG" \
+          helm upgrade --install "$SERVICE" "$DIR/service" -n masafa \
+            -f "$DIR/service/vps-common.yaml" -f "$VALUES" \
+            --set image.repository="$IMAGE" --set image.tag="$TAG" --set image.pullPolicy=IfNotPresent \
             --atomic --wait --timeout 5m --history-max 10
-          REMOTE
           echo "Deployed **$SERVICE:$TAG** -> https://${{ matrix.app }}-dev.coditvision.com:8443 . Rollback: helm rollback $SERVICE -n masafa" >> "$GITHUB_STEP_SUMMARY"
