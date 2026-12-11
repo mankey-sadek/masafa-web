@@ -1053,13 +1053,15 @@
       "serviceName": {
         "orders": "توصيل",
         "rides": "مشوار",
-        "parcels": "طرد"
+        "parcels": "طرد",
+        "errands": "اتسوقلي"
       },
       "tab": {
         "all": "الكل",
         "orders": "التوصيل",
         "rides": "المشاوير",
-        "parcels": "الطرود"
+        "parcels": "الطرود",
+        "errands": "اتسوقلي"
       },
       "jobStatus": {
         "REQUESTED": "جديد",
@@ -1227,6 +1229,57 @@
       "daily": "الرحلات اليومية",
       "noDaily": "لا توجد رحلات في آخر ١٤ يومًا.",
       "dailySummary": "{n} رحلة في آخر {days} يومًا"
+    },
+    "errand": {
+      "title": "طلب اتسوقلي {ref}",
+      "crumbs": "مسار التنقل",
+      "service": "اتسوقلي",
+      "items": "قائمة المشتريات",
+      "itemsDone": "حُسم {done} من {total}",
+      "item": "المنتج",
+      "expected": "المتوقع",
+      "actual": "الفعلي",
+      "photo": "صورة",
+      "photoOf": "صورة {name}",
+      "substitute": "بديل: {name} ({price})",
+      "itemStatus": {
+        "PENDING": "لم يُشترَ",
+        "BOUGHT": "اشتُري",
+        "SUBSTITUTE_PROPOSED": "بديل ينتظر العميل",
+        "SUBSTITUTED": "بديل مقبول",
+        "REMOVED": "أُزيل"
+      },
+      "decidedBy": {
+        "CUSTOMER": "قرار العميل",
+        "DRIVER": "أزاله المندوب",
+        "TIMEOUT": "لم يرد العميل خلال 5 دقائق"
+      },
+      "bill": {
+        "NONE": "لم تُرفع الفاتورة",
+        "PENDING_APPROVAL": "الفاتورة تنتظر موافقة العميل",
+        "APPROVED": "الفاتورة معتمدة",
+        "REJECTED": "رفض العميل الفاتورة"
+      },
+      "billTitle": "الفاتورة والرسوم",
+      "goodsExpectedAtOrder": "المشتريات المتوقعة عند الطلب",
+      "goodsExpectedNow": "المتوقع بعد الحذف والبدائل",
+      "goodsActual": "الفاتورة الفعلية",
+      "deliveryFee": "رسوم التوصيل",
+      "shoppingFee": "رسم التسوق",
+      "totalToPay": "يدفع العميل للمندوب",
+      "rules": "القواعد",
+      "rulesValue": "حد المشتريات {cap} · موافقة العميل فوق {pct}%",
+      "receipt": "صورة الفاتورة",
+      "noReceipt": "لم تُرفع صورة الفاتورة",
+      "billAt": "رُفعت {time}",
+      "billStep": "رفع الفاتورة",
+      "nearestStore": "أقرب متجر",
+      "storePinned": "متجر حدده العميل على الخريطة",
+      "storeFree": "المندوب يختار أقرب متجر",
+      "cancel": {
+        "BILL_REJECTED": "أُلغي لأن العميل رفض الفاتورة",
+        "CUSTOMER_CANCELLED": "ألغاه العميل"
+      }
     }
   },
   "merchant": {

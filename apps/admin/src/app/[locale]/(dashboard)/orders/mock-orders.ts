@@ -55,7 +55,7 @@ export async function fetchMockOrders(q: OrdersQuery): Promise<CursorPage<OrderV
   return { items, nextCursor: start + q.limit < filtered.length ? items[items.length - 1]!.id : null };
 }
 
-export interface MockJob { id: string; number: number; status: string; customerId: string; customerName: string; driverId: string | null; driverName: string | null; total: number; createdAt: string }
+export interface MockJob { id: string; number: number; status: string; customerId: string; customerName: string; driverId: string | null; driverName: string | null; total: number; createdAt: string; errand?: { storeName: string | null; totalToPay: number; billStatus: string } }
 const NAMES = ["هالة سمير", "مصطفى كمال", "نور الهدى", "طارق فؤاد", "ريم خالد", "عمرو جمال"];
 const mk = (prefix: string, n0: number, statuses: string[], step: number) =>
   Array.from({ length: 30 }, (_, i): MockJob => ({
@@ -71,11 +71,16 @@ const mk = (prefix: string, n0: number, statuses: string[], step: number) =>
   }));
 const rides = mk("ride", 20000, ["REQUESTED", "ASSIGNED", "IN_PROGRESS", "COMPLETED", "CANCELLED"], 11);
 const parcels = mk("parcel", 30000, ["CREATED", "ASSIGNED", "IN_TRANSIT", "DELIVERED", "CANCELLED"], 17);
+const STORES = ["هايبر وان", null, "كارفور سيتي ستارز", "صيدلية العزبي"];
+const errands = mk("errand", 40000, ["ASSIGNED", "ASSIGNED", "IN_TRANSIT", "DELIVERED", "CANCELLED"], 23).map((j, i): MockJob => ({
+  ...j,
+  errand: { storeName: STORES[i % STORES.length]!, totalToPay: j.total + 9000 + ((i * 731) % 40000), billStatus: i % 5 === 1 ? "PENDING_APPROVAL" : i % 5 >= 2 && i % 5 <= 3 ? "APPROVED" : "NONE" },
+}));
 
 /** يحاكي GET /v1/admin/rides و /v1/admin/parcels. */
-export async function fetchMockJobs(kind: "rides" | "parcels", q: { status?: string; q?: string; cursor?: string; limit: number; customerId?: string; driverId?: string }): Promise<{ items: MockJob[]; nextCursor: string | null }> {
+export async function fetchMockJobs(kind: "rides" | "parcels" | "errands", q: { status?: string; q?: string; cursor?: string; limit: number; customerId?: string; driverId?: string }): Promise<{ items: MockJob[]; nextCursor: string | null }> {
   await new Promise((r) => setTimeout(r, 150));
-  const list = (kind === "rides" ? rides : parcels).filter((o) => (!q.status || o.status === q.status) && (!q.q || String(o.number) === q.q));
+  const list = (kind === "rides" ? rides : kind === "errands" ? errands : parcels).filter((o) => (!q.status || o.status === q.status) && (!q.q || String(o.number) === q.q));
   if (q.customerId || q.driverId) return { items: list.slice(0, 2), nextCursor: null };
   const start = q.cursor ? list.findIndex((o) => o.id === q.cursor) + 1 : 0;
   const items = list.slice(start, start + q.limit);
@@ -144,4 +149,105 @@ export async function mockReassign(id: string): Promise<OrderView> {
   o.status = "READY";
   o.driverId = null;
   return o;
+}
+
+/** يحاكي GET /v1/parcels/{id} لطلب «اتسوقلي» (الأدمن يشوف الصور وتليفون العميل). */
+export async function fetchMockErrand(id: string): Promise<ErrandDetail> {
+  await new Promise((r) => setTimeout(r, 150));
+  const j = errands.find((x) => x.id === id);
+  if (!j) throw new ApiError(404, { code: "NOT_FOUND", message: "الطلب غير موجود" } as never);
+  const i = errands.indexOf(j);
+  const pending = j.errand!.billStatus === "PENDING_APPROVAL";
+  const billed = j.errand!.billStatus !== "NONE";
+  const at = (m: number) => new Date(new Date(j.createdAt).getTime() + m * 60_000).toISOString();
+  return {
+    id: j.id,
+    number: j.number,
+    kind: "ERRAND",
+    status: j.status,
+    fee: 4500,
+    senderId: j.customerId,
+    senderPhone: "+201099000201",
+    driverId: j.driverId,
+    driver: j.driverId ? { id: j.driverId, name: j.driverName, phone: "+201199000101", rating: 4.9, vehicle: "دراجة نارية", plateNumber: "م ن ع 123" } : null,
+    pickup: { location: { lat: 30.0301, lng: 31.4705 } },
+    recipient: { name: j.customerName, phone: "+201099000201", location: { lat: 30.0131, lng: 31.4089 }, address: { text: "التجمع الخامس، شارع التسعين، عمارة 12" } },
+    history: [
+      { status: "CREATED", at: j.createdAt, by: "CUSTOMER", reason: null },
+      ...(j.driverId ? [{ status: "ASSIGNED", at: at(2), by: "SYSTEM", reason: null }] : []),
+      ...(j.status === "IN_TRANSIT" || j.status === "DELIVERED" ? [{ status: "IN_TRANSIT", at: at(28), by: "DRIVER", reason: null }] : []),
+      ...(j.status === "DELIVERED" ? [{ status: "DELIVERED", at: at(45), by: "DRIVER", reason: null }] : []),
+      ...(j.status === "CANCELLED" ? [{ status: "CANCELLED", at: at(6), by: "CUSTOMER", reason: "CUSTOMER_CANCELLED" }] : []),
+    ],
+    cancelReason: j.status === "CANCELLED" ? "CUSTOMER_CANCELLED" : null,
+    createdAt: j.createdAt,
+    errand: {
+      storeName: j.errand!.storeName,
+      storeLocation: j.errand!.storeName ? { lat: 30.0301, lng: 31.4705 } : null,
+      note: i % 2 ? "لو اللبن مش موجود هات أي ماركة كاملة الدسم" : null,
+      deliveryFee: 3000,
+      shoppingFee: 1500,
+      goodsExpected: 9000,
+      goodsCap: 200000,
+      approvalThresholdBps: 2000,
+      goodsActual: billed ? (pending ? 12000 : 9400) : null,
+      billStatus: j.errand!.billStatus as ErrandDetail["errand"]["billStatus"],
+      billSubmittedAt: billed ? at(25) : null,
+      totalToPay: (billed ? (pending ? 12000 : 9400) : 9000) + 4500,
+      items: [
+        { id: "e1", position: 0, name: "لبن جهينة 1 لتر", quantity: 2, expectedPrice: 2500, notes: "كامل الدسم", hasPhoto: true, status: billed ? "BOUGHT" : "PENDING", actualPrice: billed ? 5200 : null, substitute: null, decidedBy: null },
+        { id: "e2", position: 1, name: "عيش فينو", quantity: 1, expectedPrice: 1000, notes: null, hasPhoto: false, status: billed ? "SUBSTITUTED" : "SUBSTITUTE_PROPOSED", actualPrice: billed ? 1200 : null, substitute: { name: "عيش بلدي", price: 1200, note: "الفينو خلص", hasPhoto: true, proposedAt: at(15) }, decidedBy: billed ? "CUSTOMER" : null },
+        { id: "e3", position: 2, name: "جبنة رومي", quantity: 1, expectedPrice: 3000, notes: "ربع كيلو", hasPhoto: false, status: billed ? "BOUGHT" : "PENDING", actualPrice: billed ? (pending ? 5600 : 3000) : null, substitute: null, decidedBy: null },
+      ],
+    },
+    errandPhotos: { receiptPhotoUrl: null, items: [] },
+  };
+}
+
+export interface ErrandItemView {
+  id: string;
+  position: number;
+  name: string;
+  quantity: number;
+  expectedPrice: number;
+  notes: string | null;
+  hasPhoto: boolean;
+  status: "PENDING" | "BOUGHT" | "SUBSTITUTE_PROPOSED" | "SUBSTITUTED" | "REMOVED";
+  actualPrice: number | null;
+  substitute: { name: string; price: number; note: string | null; hasPhoto: boolean; proposedAt: string } | null;
+  decidedBy: string | null;
+}
+
+/** شكل GET /v1/parcels/{id} لطلب kind = ERRAND (apps/parcels errandView + errandPhotos). */
+export interface ErrandDetail {
+  id: string;
+  number: number;
+  kind: "ERRAND";
+  status: string;
+  fee: number;
+  senderId: string;
+  senderPhone?: string | null;
+  driverId: string | null;
+  driver: { id: string; name: string | null; phone: string | null; rating: number | null; vehicle: string | null; plateNumber: string | null } | null;
+  pickup: { location: { lat: number; lng: number } };
+  recipient: { name: string; phone: string; location: { lat: number; lng: number }; address: { text?: string } | Record<string, unknown> };
+  history?: { status: string; at: string; by?: string; reason?: string | null }[];
+  cancelReason: string | null;
+  createdAt: string;
+  errand: {
+    storeName: string | null;
+    storeLocation: { lat: number; lng: number } | null;
+    note: string | null;
+    deliveryFee: number;
+    shoppingFee: number;
+    goodsExpected: number;
+    goodsCap: number | null;
+    approvalThresholdBps: number | null;
+    goodsActual: number | null;
+    billStatus: "NONE" | "PENDING_APPROVAL" | "APPROVED" | "REJECTED";
+    billSubmittedAt: string | null;
+    totalToPay: number;
+    items: ErrandItemView[];
+  };
+  errandPhotos?: { receiptPhotoUrl: string | null; items: { itemId: string; photoUrl: string | null; substitutePhotoUrl: string | null }[] };
 }
