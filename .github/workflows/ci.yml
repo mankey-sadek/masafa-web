@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   checks:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, vps]
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -30,7 +30,7 @@ jobs:
       - run: pnpm test
 
   e2e:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, vps]
     timeout-minutes: 25
     strategy:
       fail-fast: false
@@ -38,22 +38,17 @@ jobs:
         app: [admin, merchant]
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Build in sample-data mode
-        run: pnpm turbo run build --filter=@masafa/${{ matrix.app }}
-        env:
-          NEXT_PUBLIC_USE_MOCKS: "1"
-      - name: Install Chromium
-        working-directory: apps/${{ matrix.app }}
-        run: pnpm exec playwright install --with-deps chromium
-      - name: Playwright
-        working-directory: apps/${{ matrix.app }}
-        run: pnpm exec playwright test
+      # The runner is AlmaLinux (no apt), so the e2e run happens inside the official Playwright image
+      # matching the locked @playwright/test version.
+      - name: Build + Playwright (in the Playwright container)
+        run: |
+          PW=$(grep -A2 "'@playwright/test':" pnpm-lock.yaml | grep -m1 'version:' | awk '{print $2}')
+          PNPM=$(sed -n 's/.*"packageManager": *"\(pnpm@[^"]*\)".*/\1/p' package.json)
+          podman run --rm --ipc=host -v "$PWD:/w:Z" -w /w -e CI=1 -e NEXT_PUBLIC_USE_MOCKS=1 \
+            "mcr.microsoft.com/playwright:v$PW-noble" bash -lc "
+              npm install -g --silent $PNPM && pnpm install --frozen-lockfile &&
+              pnpm turbo run build --filter=@masafa/${{ matrix.app }} &&
+              cd apps/${{ matrix.app }} && pnpm exec playwright test"
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
