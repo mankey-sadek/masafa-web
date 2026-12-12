@@ -18,13 +18,13 @@ test("admin searches orders by number", async ({ page }) => {
   await expect(page.getByText("MS-10000")).toBeVisible();
   await page.getByRole("searchbox").first().fill("10005");
   await page.getByRole("searchbox").first().press("Enter");
-  await expect(page.getByText("MS-10005")).toBeVisible();
+  await expect(page.getByRole("row", { name: /MS-10005/ })).toBeVisible();
   await expect(page.getByText("MS-10000")).toHaveCount(0);
 });
 
 test("admin orders: status pills and header search", async ({ page }) => {
   await page.goto("/orders?q=MS-10005");
-  await expect(page.getByText("MS-10005")).toBeVisible();
+  await expect(page.getByRole("row", { name: /MS-10005/ })).toBeVisible();
   await expect(page.getByText("MS-10000")).toHaveCount(0);
   await page.goto("/orders");
   await page.getByRole("button", { name: "ملغي" }).click();
