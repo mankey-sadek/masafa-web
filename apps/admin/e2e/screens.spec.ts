@@ -377,3 +377,19 @@ test("customer profile: wallet balance and recent transactions", async ({ page }
   await expect(wallet.getByText("استرداد")).toBeVisible();
   await expect(wallet.getByText(/125[.,٫]5|١٢٥/)).toBeVisible();
 });
+
+test("errands (SA01): «اتسوقلي» tab, then items, bill vs expected and fees", async ({ page }) => {
+  await page.goto("/orders");
+  await page.getByRole("radio", { name: "اتسوقلي" }).press("Enter");
+  const first = page.getByRole("row").nth(1);
+  await expect(first).toContainText("اتسوقلي");
+  await page.getByRole("row", { name: /MS-40001/ }).getByRole("link", { name: /عرض/ }).click();
+  await expect(page.getByRole("heading", { name: /طلب اتسوقلي/ })).toBeVisible();
+  const items = page.getByRole("region", { name: "قائمة المشتريات" });
+  await expect(items.getByText("لبن جهينة 1 لتر")).toBeVisible();
+  await expect(items.getByText(/بديل: عيش بلدي/)).toBeVisible();
+  const bill = page.getByRole("region", { name: "الفاتورة والرسوم" });
+  await expect(bill.getByText("رسم التسوق")).toBeVisible();
+  await expect(bill.getByText("+30%")).toBeVisible();
+  await expect(page.getByText("الفاتورة تنتظر موافقة العميل")).toBeVisible();
+});
