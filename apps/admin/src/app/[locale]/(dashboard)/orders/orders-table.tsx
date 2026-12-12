@@ -20,7 +20,7 @@ const PAGE_SIZE = 20;
 /** فلاتر الحالة السريعة كما في التصميم (16). */
 const STATUS_PILLS: (OrderStatus | "")[] = ["", "PENDING", "ACCEPTED", "PICKED_UP", "DELIVERED", "CANCELLED"];
 
-type Service = "all" | "orders" | "rides" | "parcels";
+type Service = "all" | "orders" | "rides" | "parcels" | "errands";
 type Kind = Exclude<Service, "all">;
 type Tone = "info" | "warning" | "success" | "brand" | "danger" | "neutral";
 
@@ -42,14 +42,17 @@ interface Job {
   order?: OrderView;
 }
 
+/** «اتسوقلي» طرد kind = ERRAND: نفس /admin/parcels بفلتر kind. */
+const PARCEL_KIND: Partial<Record<Kind, "PARCEL" | "ERRAND">> = { parcels: "PARCEL", errands: "ERRAND" };
+
 /** كبسولات الحالة واحدة للخدمات الثلاث، وكل خدمة لها حالتها في الـ API. */
-const STATUS_MAP: Record<Exclude<OrderStatus | "", "">, { rides?: string; parcels?: string }> = {
-  PENDING: { rides: "REQUESTED", parcels: "CREATED" },
-  ACCEPTED: { rides: "ASSIGNED", parcels: "ASSIGNED" },
-  PICKED_UP: { rides: "IN_PROGRESS", parcels: "IN_TRANSIT" },
-  DELIVERED: { rides: "COMPLETED", parcels: "DELIVERED" },
-  CANCELLED: { rides: "CANCELLED", parcels: "CANCELLED" },
-} as Record<Exclude<OrderStatus | "", "">, { rides?: string; parcels?: string }>;
+const STATUS_MAP: Record<Exclude<OrderStatus | "", "">, { rides?: string; parcels?: string; errands?: string }> = {
+  PENDING: { rides: "REQUESTED", parcels: "CREATED", errands: "CREATED" },
+  ACCEPTED: { rides: "ASSIGNED", parcels: "ASSIGNED", errands: "ASSIGNED" },
+  PICKED_UP: { rides: "IN_PROGRESS", parcels: "IN_TRANSIT", errands: "IN_TRANSIT" },
+  DELIVERED: { rides: "COMPLETED", parcels: "DELIVERED", errands: "DELIVERED" },
+  CANCELLED: { rides: "CANCELLED", parcels: "CANCELLED", errands: "CANCELLED" },
+} as Record<Exclude<OrderStatus | "", "">, { rides?: string; parcels?: string; errands?: string }>;
 const JOB_TONE: Record<string, Tone> = {
   REQUESTED: "info", CREATED: "info", ASSIGNED: "brand", DRIVER_ARRIVED: "brand", IN_PROGRESS: "brand", PICKED_UP: "brand", IN_TRANSIT: "brand",
   COMPLETED: "success", DELIVERED: "success", CANCELLED: "danger", NO_DRIVER_FOUND: "danger", DELIVERY_FAILED: "warning", RETURNED: "neutral",
@@ -83,16 +86,20 @@ export function OrdersTable({ initialQuery = "" }: { initialQuery?: string }) {
       };
     }
     const st = status ? STATUS_MAP[status]?.[kind] : undefined;
-    const query = { status: st as never, q: number || undefined, cursor, limit: PAGE_SIZE };
-    type Raw = { id: string; number: number; status: string; customerId?: string; senderId?: string; customerName?: string | null; driverId?: string | null; driverName?: string | null; total?: number; createdAt: string };
+    const query = { status: st as never, q: number || undefined, cursor, limit: PAGE_SIZE, ...(PARCEL_KIND[kind] ? { kind: PARCEL_KIND[kind] } : {}) };
+    type Raw = { id: string; number: number; status: string; customerId?: string; senderId?: string; customerName?: string | null; driverId?: string | null; driverName?: string | null; total?: number; createdAt: string; errand?: { storeName?: string | null; totalToPay?: number } };
     const r = (mock
       ? await fetchMockJobs(kind, query)
       : kind === "rides"
         ? unwrap(await api.GET("/admin/rides", { params: { query } }))
-        : unwrap(await api.GET("/admin/parcels", { params: { query } }))) as unknown as { items: Raw[]; nextCursor: string | null };
+        : unwrap(await api.GET("/admin/parcels", { params: { query: query as never } }))) as unknown as { items: Raw[]; nextCursor: string | null };
     return {
       nextCursor: r.nextCursor ?? null,
-      items: r.items.map((j) => ({ key: `${kind}-${j.id}`, id: j.id, kind, number: j.number, status: j.status, customerId: j.customerId ?? j.senderId, customerName: j.customerName, driverId: j.driverId, driverName: j.driverName, total: j.total ?? 0, createdAt: j.createdAt })),
+      items: r.items.map((j) => ({
+        key: `${kind}-${j.id}`, id: j.id, kind, number: j.number, status: j.status, customerId: j.customerId ?? j.senderId, customerName: j.customerName, driverId: j.driverId, driverName: j.driverName,
+        // اتسوقلي: الإجمالي = الفاتورة (أو المتوقع) + الرسوم، والمتجر من اختيار العميل.
+        total: j.errand?.totalToPay ?? j.total ?? 0, storeName: j.errand ? (j.errand.storeName ?? t("admin.errand.nearestStore")) : undefined, createdAt: j.createdAt,
+      })),
     };
   };
 
@@ -101,7 +108,7 @@ export function OrdersTable({ initialQuery = "" }: { initialQuery?: string }) {
     queryFn: async (): Promise<{ items: Job[]; nextCursor: string | null }> => {
       if (service !== "all") return fetchKind(service);
       // لو خدمة مش متاحة على السيرفر لسه، نكمّل بالباقي.
-      const parts = await Promise.allSettled((["orders", "rides", "parcels"] as const).map(fetchKind));
+      const parts = await Promise.allSettled((["orders", "rides", "parcels", "errands"] as const).map(fetchKind));
       const ok = parts.flatMap((p) => (p.status === "fulfilled" ? p.value.items : []));
       if (!ok.length && parts.every((p) => p.status === "rejected")) throw (parts[0] as PromiseRejectedResult).reason;
       return { items: ok.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, PAGE_SIZE), nextCursor: null };
@@ -125,7 +132,11 @@ export function OrdersTable({ initialQuery = "" }: { initialQuery?: string }) {
       id: "actions",
       header: "",
       cell: ({ row }) =>
-        row.original.kind === "orders" ? (
+        row.original.kind === "errands" ? (
+          <Link href={`/errands/${row.original.id}`} aria-label={`${t("admin.orders.view")} ${jobRef(row.original)}`} className="text-[13px] font-bold text-link underline underline-offset-4">
+            {t("admin.orders.view")}
+          </Link>
+        ) : row.original.kind === "orders" ? (
           <Link href={`/orders/${row.original.number}`} aria-label={`${t("admin.orders.view")} ${jobRef(row.original)}`} className="text-[13px] font-bold text-link underline underline-offset-4">
             {t("admin.orders.view")}
           </Link>
@@ -145,7 +156,7 @@ export function OrdersTable({ initialQuery = "" }: { initialQuery?: string }) {
         label={t("admin.orders.service")}
         value={service}
         onChange={(v) => { setService(v as Service); reset(); }}
-        options={(["all", "orders", "rides", "parcels"] as const).map((v) => ({ value: v, label: t(`admin.orders.tab.${v}`) }))}
+        options={(["all", "orders", "rides", "parcels", "errands"] as const).map((v) => ({ value: v, label: t(`admin.orders.tab.${v}`) }))}
       />
       <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("orders.filterStatus")}>
         {STATUS_PILLS.map((st) => (

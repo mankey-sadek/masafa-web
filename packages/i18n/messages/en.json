@@ -1053,13 +1053,15 @@
       "serviceName": {
         "orders": "Delivery",
         "rides": "Ride",
-        "parcels": "Parcel"
+        "parcels": "Parcel",
+        "errands": "Shop for me"
       },
       "tab": {
         "all": "All",
         "orders": "Delivery",
         "rides": "Rides",
-        "parcels": "Parcels"
+        "parcels": "Parcels",
+        "errands": "Shop for me"
       },
       "jobStatus": {
         "REQUESTED": "New",
@@ -1227,6 +1229,57 @@
       "daily": "Daily trips",
       "noDaily": "No trips in the last 14 days.",
       "dailySummary": "{n} trips in the last {days} days"
+    },
+    "errand": {
+      "title": "Shop-for-me order {ref}",
+      "crumbs": "Breadcrumbs",
+      "service": "Shop for me",
+      "items": "Shopping list",
+      "itemsDone": "{done} of {total} settled",
+      "item": "Item",
+      "expected": "Expected",
+      "actual": "Actual",
+      "photo": "photo",
+      "photoOf": "Photo of {name}",
+      "substitute": "Substitute: {name} ({price})",
+      "itemStatus": {
+        "PENDING": "Not yet",
+        "BOUGHT": "Bought",
+        "SUBSTITUTE_PROPOSED": "Substitute waiting",
+        "SUBSTITUTED": "Substitute accepted",
+        "REMOVED": "Removed"
+      },
+      "decidedBy": {
+        "CUSTOMER": "Customer decided",
+        "DRIVER": "Removed by courier",
+        "TIMEOUT": "No answer in 5 minutes"
+      },
+      "bill": {
+        "NONE": "No bill yet",
+        "PENDING_APPROVAL": "Bill waiting for customer",
+        "APPROVED": "Bill approved",
+        "REJECTED": "Customer rejected bill"
+      },
+      "billTitle": "Bill and fees",
+      "goodsExpectedAtOrder": "Expected goods at order",
+      "goodsExpectedNow": "Expected after removals and substitutes",
+      "goodsActual": "Actual bill",
+      "deliveryFee": "Delivery fee",
+      "shoppingFee": "Shopping fee",
+      "totalToPay": "Customer pays the courier",
+      "rules": "Rules",
+      "rulesValue": "Goods cap {cap} · customer approval above {pct}%",
+      "receipt": "Bill photo",
+      "noReceipt": "No bill photo yet",
+      "billAt": "Uploaded {time}",
+      "billStep": "Bill uploaded",
+      "nearestStore": "Nearest store",
+      "storePinned": "Store pinned by customer",
+      "storeFree": "Courier picks the nearest store",
+      "cancel": {
+        "BILL_REJECTED": "Cancelled: customer rejected the bill",
+        "CUSTOMER_CANCELLED": "Cancelled by customer"
+      }
     }
   },
   "merchant": {
