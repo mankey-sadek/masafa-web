@@ -34,6 +34,7 @@ jobs:
       VALUES: deploy/values-${{ matrix.app }}-vps.yaml
     steps:
       - uses: actions/checkout@v4
+      - run: echo /usr/local/bin >> "$GITHUB_PATH"   # kubectl/helm/k3s live there; the runner service PATH lacks it
       - name: Build image (podman) and import into k3s
         run: |
           TAG=${GITHUB_SHA::12}
