@@ -7,11 +7,14 @@ const FORWARD_HEADERS = ["content-type", "accept", "accept-language", "idempoten
 /**
  * معالج /api/v1/[...path]: يمرر طلب المتصفح للـ API ويضيف Authorization من الكوكي.
  * إن رجع 401 ومعنا refresh token: يجدد الرموز ويعيد المحاولة مرة واحدة.
- * مسارات auth/* لا تمر من هنا (لها معالجات session) حتى لا تصل الرموز للمتصفح.
+ * مسارات auth/* لا تمر من هنا (لها معالجات session) حتى لا تصل الرموز للمتصفح،
+ * ما عدا مسارات لا ترجع رموزًا: بيانات الحساب ورمز تأكيد العمليات الحساسة.
  */
+const AUTH_ALLOWED = new Set(["GET auth/me", "POST auth/step-up/otp"]);
+
 export async function proxyToApi(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
   const { path } = await ctx.params;
-  if (path[0] === "auth") return NextResponse.json({ statusCode: 404, code: "NOT_FOUND", message: "Not found" }, { status: 404 });
+  if (path[0] === "auth" && !AUTH_ALLOWED.has(`${req.method} ${path.join("/")}`)) return NextResponse.json({ statusCode: 404, code: "NOT_FOUND", message: "Not found" }, { status: 404 });
 
   const url = `${apiOrigin()}/v1/${path.map(encodeURIComponent).join("/")}${req.nextUrl.search}`;
   const body = req.method === "GET" || req.method === "HEAD" ? undefined : await req.arrayBuffer();

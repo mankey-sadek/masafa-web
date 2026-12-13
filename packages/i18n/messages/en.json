@@ -1293,6 +1293,18 @@
         "BILL_REJECTED": "Cancelled: customer rejected the bill",
         "CUSTOMER_CANCELLED": "Cancelled by customer"
       }
+    },
+    "search": {
+      "title": "Search",
+      "titleFor": "Results for “{q}”",
+      "hint": "Search by order number, customer, driver, store or phone",
+      "none": "No results for “{q}”",
+      "group": {
+        "jobs": "Orders, rides and parcels",
+        "customers": "Customers",
+        "drivers": "Drivers",
+        "stores": "Stores"
+      }
     }
   },
   "merchant": {

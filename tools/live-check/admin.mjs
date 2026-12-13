@@ -87,6 +87,17 @@ for (const p of PAGES) {
     }
   }
 }
+// جرس الإشعارات: العدد لازم يساوي القائمة
+await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => {});
+await page.getByRole("button", { name: /الإشعارات/ }).first().click().catch((e) => errors.push(`bell: ${e.message}`));
+const dlg = page.getByRole("dialog", { name: "الإشعارات" });
+await page.waitForTimeout(800);
+const allTab = (await dlg.getByRole("tab").first().innerText().catch(() => "")).trim();
+const rows = await dlg.locator("ul > li a").count();
+console.log(`bell: tab «${allTab}», rows ${rows}`);
+await shot("bell");
+if (/\((\d+)\)/.test(allTab) && Number(allTab.match(/\((\d+)\)/)[1]) !== rows) results.push({ page: "bell", ok: false, crashed: false, errors: [`bell count ${allTab} but ${rows} rows: ${(await dlg.innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 300)}`] });
 await browser.close();
 
 writeFileSync(`${OUT}/results.json`, JSON.stringify(results, null, 2));
