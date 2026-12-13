@@ -25,6 +25,21 @@ const page = await ctx.newPage();
 let errors = [];
 page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
 page.on("console", (m) => { if (m.type() === "error") errors.push(`console: ${m.text().slice(0, 300)}`); });
+const shapes = {};
+const keysOf = (o) => (o && typeof o === "object" && !Array.isArray(o) ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v === null ? "null" : Array.isArray(v) ? "array" : typeof v])) : typeof o);
+page.on("response", async (r) => {
+  const u = new URL(r.url());
+  if (!u.pathname.startsWith("/api/v1/") || r.request().method() !== "GET" || !r.ok()) return;
+  const key = u.pathname.replace(/[0-9a-f-]{36}/g, ":id").replace(/\/\d+$/, "/:n");
+  try {
+    const j = await r.json();
+    const items = Array.isArray(j) ? j : Array.isArray(j?.items) ? j.items : null;
+    // أسماء الحقول وأنواعها فقط (من غير قيم)، مع الحقول اللي ناقصة في أي عنصر
+    const all = items ? [...new Set(items.flatMap((x) => Object.keys(x ?? {})))] : null;
+    const missing = items ? all.filter((k) => items.some((x) => x?.[k] === undefined || x?.[k] === null)) : null;
+    shapes[key] = items ? { count: items.length, item: keysOf(items[0]), nullOrMissingSomewhere: missing } : { object: keysOf(j) };
+  } catch {}
+});
 page.on("response", (r) => { const u = r.url(); if (u.includes("/api/v1/") && r.status() >= 500) errors.push(`api ${r.status()}: ${u.replace(BASE, "")}`); });
 
 const shot = (name) => page.screenshot({ path: `${OUT}/${name.replace(/[^a-z0-9]+/gi, "_") || "home"}.png` }).catch(() => {});
@@ -65,6 +80,8 @@ for (const p of PAGES) {
 await browser.close();
 
 writeFileSync(`${OUT}/results.json`, JSON.stringify(results, null, 2));
+writeFileSync(`${OUT}/api-shapes.json`, JSON.stringify(shapes, null, 2));
+console.log("API shapes:\n" + JSON.stringify(shapes));
 const bad = results.filter((r) => !r.ok || r.errors.length);
 console.log(`\n${results.length} views checked, ${results.filter((r) => !r.ok).length} broken, ${bad.length} with any error\n`);
 for (const r of bad) console.log(`${r.ok ? "WARN" : "FAIL"} ${r.page}${r.crashed ? " (error screen)" : ""}\n  ${r.errors.join("\n  ")}`);
