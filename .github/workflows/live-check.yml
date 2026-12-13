@@ -5,7 +5,7 @@ name: live-check
 on:
   workflow_dispatch:
   workflow_run:
-    workflows: [deploy-dashboards]
+    workflows: [dashboards]
     types: [completed]
   push:
     branches: ["live-check/**"]
