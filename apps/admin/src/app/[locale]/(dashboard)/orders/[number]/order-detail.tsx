@@ -3,7 +3,7 @@
 import { ORDER_STATUS_TONE, unwrap, type CursorPage, type OrderStatus, type OrderView } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
 import { Badge, Button, Card, CardTitle, EmptyState, ErrorState, LoadingState, PageHeader } from "@masafa/ui";
-import { bpsToPercent, formatMoney, orderRef } from "@masafa/utils";
+import { bpsToPercent, formatMoney, orderRef, fmtDate } from "@masafa/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronLeft, MessageSquare, Wallet } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -123,8 +123,8 @@ export function OrderDetailView({ number }: { number: string }) {
         <Badge tone="neutral" dot={false}>{o("service")}</Badge>
         <Badge tone="neutral" dot={false}>{t(`orders.payment.${d.paymentMethod}`)}</Badge>
         <span className="text-muted">
-          {o("created", { time: time.format(new Date(d.createdAt)) })}
-          {d.estimatedReadyAt && ` · ${o("eta", { time: time.format(new Date(d.estimatedReadyAt)) })}`}
+          {o("created", { time: fmtDate(time, d.createdAt) })}
+          {d.estimatedReadyAt && ` · ${o("eta", { time: fmtDate(time, d.estimatedReadyAt) })}`}
         </span>
         {late && <Badge tone="danger">{o("late", { min: lateMin })}</Badge>}
       </div>
@@ -179,7 +179,7 @@ export function OrderDetailView({ number }: { number: string }) {
                       {h && <Check className={`size-3.5 ${bad ? "text-white" : "text-black"}`} />}
                     </span>
                     <span className={`flex-1 text-[14px] ${h || now ? "font-semibold" : "text-muted"}`}>{t(`orders.status.${s}`)}</span>
-                    <span className="text-caption text-muted tabular-nums">{h ? time.format(new Date(h.at)) : now ? o("now") : ""}</span>
+                    <span className="text-caption text-muted tabular-nums">{h ? fmtDate(time, h.at) : now ? o("now") : ""}</span>
                   </li>
                 );
               })}

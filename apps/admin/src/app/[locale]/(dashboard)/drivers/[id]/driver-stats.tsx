@@ -1,5 +1,6 @@
 "use client";
 
+import { fmtDate } from "@masafa/utils";
 import { Card, CardTitle, LoadingState } from "@masafa/ui";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -46,7 +47,7 @@ export function DailyJobs({ days, loading }: { days: DriverStats["daily"]; loadi
             {days.map((d) => (
               <div key={d.day} className="group flex h-full flex-1 flex-col items-center justify-end gap-1">
                 <span className="text-[11px] text-muted opacity-0 tabular-nums transition-opacity group-hover:opacity-100">{nf.format(d.jobs)}</span>
-                <div className="w-full max-w-7 rounded-t-[6px] bg-[#D4D4D8] transition-colors group-hover:bg-[var(--ms-mint-500)]" style={{ height: `${(d.jobs / max) * 100}%` }} title={`${fmt.format(new Date(d.day))}: ${nf.format(d.jobs)}`} />
+                <div className="w-full max-w-7 rounded-t-[6px] bg-[#D4D4D8] transition-colors group-hover:bg-[var(--ms-mint-500)]" style={{ height: `${(d.jobs / max) * 100}%` }} title={`${fmtDate(fmt, d.day)}: ${nf.format(d.jobs)}`} />
               </div>
             ))}
           </div>

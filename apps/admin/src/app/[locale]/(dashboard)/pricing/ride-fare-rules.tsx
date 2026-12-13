@@ -4,7 +4,7 @@ import { unwrap, type FareRule, type FareRuleInput, type VehicleType, type ZoneS
 import { useApi } from "@masafa/api/react";
 import { Button, Card, CardTitle, EmptyState, ErrorState, Input, LoadingState, Select } from "@masafa/ui";
 import { Bike, Car, CarFront } from "lucide-react";
-import { bpsToPercent, formatMoney, parsePounds, percentToBps } from "@masafa/utils";
+import { bpsToPercent, formatMoney, parsePounds, percentToBps, fmtDate } from "@masafa/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
@@ -143,8 +143,8 @@ export function RideFareRules() {
                     <td className="px-3 py-2 tabular-nums whitespace-nowrap">{money(r.minimumFare)}</td>
                     <td className="px-3 py-2 tabular-nums whitespace-nowrap" dir="ltr">×{r.surgeMultiplierBps / 10000}</td>
                     <td className="px-3 py-2 tabular-nums whitespace-nowrap">{bpsToPercent(r.commissionBps)}٪</td>
-                    {showHistory && <td className="px-3 py-2 whitespace-nowrap">{dateFmt.format(new Date(r.validFrom))}</td>}
-                    {showHistory && <td className="px-3 py-2 whitespace-nowrap">{r.validTo ? dateFmt.format(new Date(r.validTo)) : "—"}</td>}
+                    {showHistory && <td className="px-3 py-2 whitespace-nowrap">{fmtDate(dateFmt, r.validFrom)}</td>}
+                    {showHistory && <td className="px-3 py-2 whitespace-nowrap">{r.validTo ? fmtDate(dateFmt, r.validTo) : "—"}</td>}
                     <td className="px-3 py-2 text-end">{!r.validTo && <Button size="sm" variant="ghost" aria-label={`${t("admin.pricing.edit")} ${t(`vehicle.${r.vehicleType}`)}`} onClick={() => editFrom(r)}>{t("admin.pricing.edit")}</Button>}</td>
                   </tr>
                 );

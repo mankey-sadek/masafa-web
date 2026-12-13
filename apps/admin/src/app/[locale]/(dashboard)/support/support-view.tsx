@@ -3,7 +3,7 @@
 import { unwrap } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
 import { Badge, type BadgeProps, Button, Card, DataTable, ErrorState, FilterPill, Input, LoadingState, PageHeader } from "@masafa/ui";
-import { orderRef } from "@masafa/utils";
+import { orderRef, fmtDate } from "@masafa/utils";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Link } from "@/i18n/navigation";
 import { useTableLabels } from "@/lib/labels";
@@ -110,7 +110,7 @@ function TicketPanel({ id, selfId }: { id: string; selfId: string }) {
         {tk.messages.map((m) => (
           <li key={m.id} className={m.authorRole === "AGENT" ? "max-w-[85%] self-end rounded-[16px] rounded-ee-[4px] bg-[#111] px-3 py-2 text-white" : "max-w-[85%] self-start rounded-[16px] rounded-es-[4px] bg-white/80 px-3 py-2 shadow-e1"}>
             <p className="whitespace-pre-wrap text-[14px]">{m.body}</p>
-            <span className={`text-[11px] ${m.authorRole === "AGENT" ? "text-white/70" : "text-muted"}`}>{m.authorRole === "AGENT" ? t("agent") : t("user")} · {fmt.format(new Date(m.createdAt))}</span>
+            <span className={`text-[11px] ${m.authorRole === "AGENT" ? "text-white/70" : "text-muted"}`}>{m.authorRole === "AGENT" ? t("agent") : t("user")} · {fmtDate(fmt, m.createdAt)}</span>
           </li>
         ))}
       </ol>

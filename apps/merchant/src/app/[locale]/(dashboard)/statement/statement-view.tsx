@@ -3,7 +3,7 @@
 import { unwrap } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
 import { Button, DataTable, PeriodPills, StatCard } from "@masafa/ui";
-import { formatMoney, orderRef, thisWeek, lastWeek, type Range } from "@masafa/utils";
+import { formatMoney, orderRef, thisWeek, lastWeek, type Range, fmtDate } from "@masafa/utils";
 import { Upload } from "lucide-react";
 import type { StoreReport } from "@masafa/api";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -77,7 +77,7 @@ export function StatementView({ storeId }: { storeId: string }) {
   const sm = summary.data;
   const rate = sm?.sales ? (sm.commission ?? 0) / sm.sales : null;
   const columns: ColumnDef<WalletTx>[] = [
-    { accessorKey: "createdAt", header: s("date"), cell: ({ row }) => <span className="tabular-nums">{dateFmt.format(new Date(row.original.createdAt))}</span> },
+    { accessorKey: "createdAt", header: s("date"), cell: ({ row }) => <span className="tabular-nums">{fmtDate(dateFmt, row.original.createdAt)}</span> },
     {
       id: "order",
       header: s("order"),

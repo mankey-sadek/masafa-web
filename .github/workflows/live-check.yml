@@ -1,0 +1,33 @@
+# فحص حي للوحة الإدارة على سيرفر التطوير (بيانات حقيقية). يدوي أو بعد كل نشر،
+# أو بدفع فرع live-check/* لتجربة إصلاح قبل الدمج. الصور والنتيجة في artifact.
+name: live-check
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [deploy-dashboards]
+    types: [completed]
+  push:
+    branches: ["live-check/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  admin:
+    runs-on: [self-hosted, vps]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Visit every admin page with the dev admin account
+        run: |
+          PW=$(grep -A2 "'@playwright/test':" pnpm-lock.yaml | grep -m1 'version:' | awk '{print $2}')
+          podman run --rm --ipc=host --network host -v "$PWD/tools/live-check:/w:Z" -w /w \
+            "mcr.microsoft.com/playwright:v$PW-noble" bash -lc "
+              npm init -y >/dev/null && npm install --silent playwright@$PW && node admin.mjs"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-check-admin
+          path: tools/live-check/live-check-out
+          retention-days: 7

@@ -3,7 +3,7 @@
 import { unwrap, type AdCampaign, type AdPlacement, type AdPlacementKey, type Offer, type OfferInput } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
 import { Badge, type BadgeProps, Button, Card, CardTitle, EmptyState, ErrorState, Input, LoadingState, Select, useToast } from "@masafa/ui";
-import { bpsToPercent, formatMoney, parsePounds } from "@masafa/utils";
+import { bpsToPercent, formatMoney, parsePounds, fmtDate } from "@masafa/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
@@ -98,7 +98,7 @@ function Offers({ storeId }: { storeId: string }) {
               <div className="flex min-w-0 flex-col">
                 <span className="font-semibold">{locale === "ar" ? o.titleAr : o.titleEn}</span>
                 <span className="text-caption text-muted">
-                  {df.format(new Date(o.startsAt))} – {df.format(new Date(o.endsAt))}
+                  {fmtDate(df, o.startsAt)} – {fmtDate(df, o.endsAt)}
                   {o.code && <span dir="ltr" className="ms-2 rounded-full bg-surface-muted px-2 font-mono">{o.code}</span>}
                 </span>
                 {o.rejectionReason && <span className="text-caption text-danger">{t("rejectedBecause", { reason: o.rejectionReason })}</span>}
@@ -232,7 +232,7 @@ function Campaigns({ storeId }: { storeId: string }) {
               {q.data.map((c) => (
                 <tr key={c.id}>
                   <td className="px-3 py-2 whitespace-nowrap">{ta(`placements.${c.placement}`)}</td>
-                  <td className="px-3 py-2 whitespace-nowrap">{df.format(new Date(c.startsAt!))} – {df.format(new Date(c.endsAt!))}</td>
+                  <td className="px-3 py-2 whitespace-nowrap">{fmtDate(df, c.startsAt!)} – {fmtDate(df, c.endsAt!)}</td>
                   <td className="px-3 py-2 whitespace-nowrap tabular-nums">{formatMoney(c.spent ?? 0, locale)} / {formatMoney(c.budget ?? 0, locale)}</td>
                   <td className="px-3 py-2 tabular-nums">{nf.format(c.impressions ?? 0)}</td>
                   <td className="px-3 py-2 tabular-nums">{nf.format(c.clicks ?? 0)}</td>

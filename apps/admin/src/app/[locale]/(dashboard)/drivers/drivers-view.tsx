@@ -1,5 +1,6 @@
 "use client";
 
+import { fmtDate } from "@masafa/utils";
 import { ApiError, unwrap, type AdminDriver, type AdminDriverDetail, type AdminDriverDocument, type AdminDriversPage, type DriverApp, type DriverStatus } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
 import { Badge, type BadgeProps, Button, Card, DataTable, ErrorState, FilterPill, Input, LoadingState, PageHeader } from "@masafa/ui";
@@ -46,7 +47,7 @@ function DocumentHistory({ id }: { id: string }) {
             {doc.reviewNote && <span className="text-caption text-muted">{doc.reviewNote}</span>}
           </span>
           <span className="flex items-center gap-2 text-caption text-muted">
-            {doc.createdAt && fmt.format(new Date(doc.createdAt))}
+            {doc.createdAt && fmtDate(fmt, doc.createdAt)}
             {doc.url && <a className="text-link" href={doc.url} target="_blank" rel="noreferrer">{t("view")}</a>}
           </span>
         </li>

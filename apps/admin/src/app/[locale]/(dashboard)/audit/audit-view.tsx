@@ -3,7 +3,7 @@
 import { unwrap } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
 import { Badge, Button, DataTable, PageHeader } from "@masafa/ui";
-import { lastDays, thisMonth } from "@masafa/utils";
+import { lastDays, thisMonth, fmtDate } from "@masafa/utils";
 import { Upload } from "lucide-react";
 import { accountMocks, type Account } from "../roles/accounts";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -114,7 +114,7 @@ export function AuditView() {
   };
   const role = (id: string) => byId.get(id)?.roles.find((r) => r.role === "ADMIN" || r.role === "SUPPORT")?.role as "ADMIN" | "SUPPORT" | undefined;
   const columns: ColumnDef<AuditEntry>[] = [
-    { accessorKey: "createdAt", header: a("time"), cell: ({ row }) => <span className="tabular-nums">{dateFmt.format(new Date(row.original.createdAt))}</span> },
+    { accessorKey: "createdAt", header: a("time"), cell: ({ row }) => <span className="tabular-nums">{fmtDate(dateFmt, row.original.createdAt)}</span> },
     { id: "actor", header: a("actor"), cell: ({ row }) => <span dir="ltr" title={row.original.actorId}>{byId.get(row.original.actorId)?.phone ?? row.original.actorId.slice(0, 8)}</span> },
     { id: "role", header: a("role"), cell: ({ row }) => { const r = role(row.original.actorId); return r ? <Badge tone={r === "ADMIN" ? "brand" : "info"}>{t(`admin.team.roles.${r}`)}</Badge> : <span className="text-muted">—</span>; } },
     { id: "op", header: a("action"), cell: ({ row }) => <span className="font-semibold">{op(row.original)}</span> },

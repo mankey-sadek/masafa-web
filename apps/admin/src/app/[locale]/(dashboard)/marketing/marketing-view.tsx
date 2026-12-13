@@ -1,5 +1,6 @@
 "use client";
 
+import { fmtDate } from "@masafa/utils";
 import { ApiError, unwrap, type Offer, type OfferInput } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
 import { Badge, Button, Card, CardTitle, DataTable, PageHeader, Segmented } from "@masafa/ui";
@@ -108,7 +109,7 @@ function Coupons({ editing, setEditing }: { editing: { offer?: Offer; n: number 
     { id: "title", header: t("campaign"), cell: ({ row }) => <span className="font-semibold">{(locale === "ar" ? row.original.titleAr : row.original.titleEn) ?? "—"}</span> },
     { id: "code", header: t("code"), cell: ({ row }) => <span dir="ltr" className="font-mono font-semibold">{row.original.code}</span> },
     { id: "value", header: t("offer"), cell: ({ row }) => value(row.original) },
-    { id: "dates", header: t("period"), cell: ({ row }) => <span className="tabular-nums">{df.format(new Date(row.original.startsAt))} – {df.format(new Date(row.original.endsAt))}</span> },
+    { id: "dates", header: t("period"), cell: ({ row }) => <span className="tabular-nums">{fmtDate(df, row.original.startsAt)} – {fmtDate(df, row.original.endsAt)}</span> },
     { id: "used", header: t("uses"), cell: ({ row }) => { const u = (row.original as Offer & { usedCount?: number | null }).usedCount; return u == null ? "—" : <span className="tabular-nums">{nf.format(u)}</span>; } },
     { id: "status", header: o("status"), cell: ({ row }) => <Badge tone={offerTone[row.original.status!]}>{tp(`statuses.${row.original.status}`)}</Badge> },
     { id: "act", header: "", cell: ({ row }) => <Button variant="link" aria-label={`${c("edit")} ${row.original.code}`} onClick={() => setEditing({ offer: row.original, n: (editing?.n ?? 0) + 1 })}>{c("edit")}</Button> },

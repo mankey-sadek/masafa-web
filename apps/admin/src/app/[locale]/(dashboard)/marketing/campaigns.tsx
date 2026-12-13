@@ -1,5 +1,6 @@
 "use client";
 
+import { fmtDate } from "@masafa/utils";
 import { unwrap, type Campaign } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
 import { Badge, Button, Card, CardTitle, EmptyState, ErrorState, Input, LoadingState, Select, Textarea } from "@masafa/ui";
@@ -88,7 +89,7 @@ export function Campaigns() {
                 <p className="text-body text-muted">{c.body}</p>
                 <div className="flex flex-wrap gap-3 text-caption text-tertiary">
                   <span>{c.audience?.app ? t(`appKind.${c.audience.app as App}`) : ""}</span>
-                  <span>{dateFmt.format(new Date(c.sentAt ?? c.scheduledAt ?? c.createdAt!))}</span>
+                  <span>{fmtDate(dateFmt, c.sentAt ?? c.scheduledAt ?? c.createdAt!)}</span>
                   {c.stats?.recipients != null && <span>{t("admin.marketing.recipients")}: {c.stats.recipients}</span>}
                 </div>
               </Card>

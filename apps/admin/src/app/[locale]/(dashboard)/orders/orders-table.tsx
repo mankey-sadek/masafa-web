@@ -87,7 +87,7 @@ export function OrdersTable({ initialQuery = "" }: { initialQuery?: string }) {
     }
     const st = status ? STATUS_MAP[status]?.[kind] : undefined;
     const query = { status: st as never, q: number || undefined, cursor, limit: PAGE_SIZE, ...(PARCEL_KIND[kind] ? { kind: PARCEL_KIND[kind] } : {}) };
-    type Raw = { id: string; number: number; status: string; customerId?: string; senderId?: string; customerName?: string | null; driverId?: string | null; driverName?: string | null; total?: number; createdAt: string; errand?: { storeName?: string | null; totalToPay?: number } };
+    type Raw = { id: string; number: number; status: string; customerId?: string; senderId?: string; customerName?: string | null; driverId?: string | null; driverName?: string | null; total?: number; createdAt?: string; requestedAt?: string; errand?: { storeName?: string | null; totalToPay?: number } };
     const r = (mock
       ? await fetchMockJobs(kind, query)
       : kind === "rides"
@@ -98,7 +98,7 @@ export function OrdersTable({ initialQuery = "" }: { initialQuery?: string }) {
       items: r.items.map((j) => ({
         key: `${kind}-${j.id}`, id: j.id, kind, number: j.number, status: j.status, customerId: j.customerId ?? j.senderId, customerName: j.customerName, driverId: j.driverId, driverName: j.driverName,
         // اتسوقلي: الإجمالي = الفاتورة (أو المتوقع) + الرسوم، والمتجر من اختيار العميل.
-        total: j.errand?.totalToPay ?? j.total ?? 0, storeName: j.errand ? (j.errand.storeName ?? t("admin.errand.nearestStore")) : undefined, createdAt: j.createdAt,
+        total: j.errand?.totalToPay ?? j.total ?? 0, storeName: j.errand ? (j.errand.storeName ?? t("admin.errand.nearestStore")) : undefined, createdAt: j.createdAt ?? j.requestedAt ?? "",
       })),
     };
   };
@@ -111,7 +111,7 @@ export function OrdersTable({ initialQuery = "" }: { initialQuery?: string }) {
       const parts = await Promise.allSettled((["orders", "rides", "parcels", "errands"] as const).map(fetchKind));
       const ok = parts.flatMap((p) => (p.status === "fulfilled" ? p.value.items : []));
       if (!ok.length && parts.every((p) => p.status === "rejected")) throw (parts[0] as PromiseRejectedResult).reason;
-      return { items: ok.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, PAGE_SIZE), nextCursor: null };
+      return { items: ok.sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? "")).slice(0, PAGE_SIZE), nextCursor: null };
     },
     placeholderData: keepPreviousData,
   });

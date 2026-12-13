@@ -1,5 +1,6 @@
 "use client";
 
+import { fmtDate } from "@masafa/utils";
 import { ApiError, unwrap } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
 import { Button, Card, CardTitle, Input, useToast } from "@masafa/ui";
@@ -38,7 +39,7 @@ export function OrderNotes({ orderId }: { orderId: string }) {
         <ul className="flex max-h-60 flex-col gap-2 overflow-y-auto">
           {notes.data.items.map((n) => (
             <li key={n.id} className="rounded-[12px] bg-black/[.04] px-3 py-2 text-[13px]">
-              <span className="text-muted tabular-nums">{time.format(new Date(n.createdAt))}: </span>{n.text}
+              <span className="text-muted tabular-nums">{fmtDate(time, n.createdAt)}: </span>{n.text}
             </li>
           ))}
         </ul>
