@@ -1,6 +1,6 @@
 "use client";
 
-import { ApiError, unwrap, type AdminDriver, type AdminDriverDetail, type AdminDriversPage, type DriverStatus } from "@masafa/api";
+import { ApiError, unwrap, type AdminDriver, type AdminDriverDetail, type AdminDriverDocument, type AdminDriversPage, type DriverApp, type DriverStatus } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
 import { Badge, type BadgeProps, Button, Card, DataTable, ErrorState, FilterPill, Input, LoadingState, PageHeader } from "@masafa/ui";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -9,7 +9,7 @@ import { useTableLabels } from "@/lib/labels";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { driverMocks } from "./mock-drivers";
 
 const tone: Record<DriverStatus, NonNullable<BadgeProps["tone"]>> = {
@@ -41,7 +41,7 @@ function DocumentHistory({ id }: { id: string }) {
       {q.data.documentHistory.map((doc) => (
         <li key={doc.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-border py-1.5 last:border-0">
           <span className="flex items-center gap-2">
-            <span>{t(`docType.${doc.type}`)}</span>
+            <span>{t(`docType.${doc.type}`)}{doc.app ? ` · ${t(`apps.${doc.app}`)}` : ""}</span>
             <Badge tone={docTone[doc.status]}>{t(`docStatus.${doc.status}`)}</Badge>
             {doc.reviewNote && <span className="text-caption text-muted">{doc.reviewNote}</span>}
           </span>
@@ -65,6 +65,25 @@ export function ReviewPanel({ d, onClose }: { d: AdminDriver; onClose: () => voi
   const [docDecisions, setDocDecisions] = useState<Record<string, "APPROVED" | "REJECTED">>({});
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string>();
+  const v = useTranslations("vehicle");
+  /** معتمد وأضاف مستند مركبة لتطبيق تاني: القرار على المستند فقط والحساب يفضل معتمد. */
+  const docsOnly = d.status === "APPROVED" && !!d.hasPendingDocuments;
+  const apps = (Object.keys(d.apps ?? {}) as DriverApp[]).filter((a) => d.apps?.[a]?.vehicle || d.documents.some((x) => x.app === a));
+  type Group = { key: string; title: string; vehicle?: AdminDriver["vehicle"]; missing: string[]; docs: AdminDriverDocument[] };
+  const groups: Group[] = apps.length
+    ? ([
+        { key: "personal", title: t("personalDocs"), missing: [], docs: d.documents.filter((x) => !x.app) },
+        ...apps.map((a) => ({
+          key: a,
+          title: t("vehicleDocsFor", { app: t(`apps.${a}`) }),
+          vehicle: d.apps?.[a]?.vehicle ?? null,
+          missing: (d.apps?.[a]?.missingDocuments ?? []).filter((m) => m === "VEHICLE_LICENSE"),
+          docs: d.documents.filter((x) => x.app === a),
+        })),
+      ] as Group[]).filter((g) => g.docs.length || g.vehicle !== undefined)
+    : [{ key: "all", title: t("documents"), missing: [], docs: d.documents }];
+  // مع التقسيم حسب التطبيق، رخصة المركبة الناقصة تظهر تحت مركبة كل تطبيق
+  const personalMissing = apps.length ? d.missingDocuments.filter((m) => m !== "VEHICLE_LICENSE") : d.missingDocuments;
 
   const review = useMutation({
     mutationFn: async (decision: Decision) => {
@@ -95,37 +114,51 @@ export function ReviewPanel({ d, onClose }: { d: AdminDriver; onClose: () => voi
         <h2 className="text-[16px] font-bold">{t("reviewOf")} {d.fullName ?? <span dir="ltr">{d.phone}</span>}</h2>
         <Button variant="ghost" size="sm" aria-label={c("cancel")} onClick={onClose}><X className="size-4" aria-hidden /></Button>
       </div>
-      {d.missingDocuments.length > 0 && <p className="text-label text-danger">{t("missing")}: {d.missingDocuments.map((m) => t(`docType.${m}`)).join("، ")}</p>}
+      {docsOnly && <p role="note" className="text-label text-muted">{t("newDocsHint")}</p>}
+      {!docsOnly && personalMissing.length > 0 && <p className="text-label text-danger">{t("missing")}: {personalMissing.map((m) => t(`docType.${m}`)).join("، ")}</p>}
       {d.rejectionReason && <p className="text-label text-danger">{t("rejectionReason")}: {d.rejectionReason}</p>}
-      <ul className="flex flex-col gap-2.5" aria-label={t("documents")}>
-        {d.documents.map((doc) => {
-          const state = docDecisions[doc.id] ?? doc.status;
-          return (
-            <li key={doc.id} className="flex items-center gap-2.5">
-              {doc.url ? (
-                <a href={doc.url} target="_blank" rel="noreferrer" className="h-11 w-16 flex-none overflow-hidden rounded-[6px] bg-[#D1FAE5]" aria-label={`${t("view")} ${t(`docType.${doc.type}`)}`}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={doc.url} alt="" className="size-full object-cover" />
-                </a>
-              ) : (
-                <span className="flex h-11 w-16 flex-none items-center justify-center rounded-[6px] bg-[#D1FAE5] text-[#065F46]"><ImageIcon className="size-4" aria-hidden /></span>
-              )}
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="text-[14px]">{t(`docType.${doc.type}`)}</span>
-                {state !== "PENDING" && <span className={`text-caption ${state === "APPROVED" ? "text-success" : "text-danger"}`}>{t(`docStatus.${state}`)}</span>}
+      {groups.map((g) => (
+        <Fragment key={g.key}>
+          <div className="flex flex-col gap-0.5">
+            <h3 className="text-label font-bold">{g.title}</h3>
+            {g.vehicle !== undefined && (
+              <span className="text-caption text-muted">
+                {g.vehicle ? [g.vehicle.type ? v(g.vehicle.type as never) : null, [g.vehicle.make, g.vehicle.model].filter(Boolean).join(" "), g.vehicle.plateNumber].filter(Boolean).join(" · ") : t("noVehicle")}
               </span>
-              <span className="flex gap-1.5">
-                <Button size="sm" variant={state === "APPROVED" ? "success" : "outline"} aria-pressed={state === "APPROVED"} aria-label={`${t("acceptDoc")} ${t(`docType.${doc.type}`)}`} onClick={() => setDocDecisions((x) => ({ ...x, [doc.id]: "APPROVED" }))}>{t("acceptDoc")}</Button>
-                <Button size="sm" variant={state === "REJECTED" ? "danger" : "outline"} aria-pressed={state === "REJECTED"} aria-label={`${t("rejectDoc")} ${t(`docType.${doc.type}`)}`} onClick={() => setDocDecisions((x) => ({ ...x, [doc.id]: "REJECTED" }))}>{t("rejectDoc")}</Button>
-              </span>
-            </li>
-          );
-        })}
-      </ul>
+            )}
+            {g.missing.length > 0 && <span className="text-caption text-danger">{t("missing")}: {g.missing.map((m) => t(`docType.${m}`)).join("، ")}</span>}
+          </div>
+          <ul className="flex flex-col gap-2.5" aria-label={g.title}>
+            {g.docs.map((doc) => {
+              const state = docDecisions[doc.id] ?? doc.status;
+              return (
+                <li key={doc.id} className="flex items-center gap-2.5">
+                  {doc.url ? (
+                    <a href={doc.url} target="_blank" rel="noreferrer" className="h-11 w-16 flex-none overflow-hidden rounded-[6px] bg-[#D1FAE5]" aria-label={`${t("view")} ${t(`docType.${doc.type}`)}`}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={doc.url} alt="" className="size-full object-cover" />
+                    </a>
+                  ) : (
+                    <span className="flex h-11 w-16 flex-none items-center justify-center rounded-[6px] bg-[#D1FAE5] text-[#065F46]"><ImageIcon className="size-4" aria-hidden /></span>
+                  )}
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="text-[14px]">{t(`docType.${doc.type}`)}</span>
+                    {state !== "PENDING" && <span className={`text-caption ${state === "APPROVED" ? "text-success" : "text-danger"}`}>{t(`docStatus.${state}`)}</span>}
+                  </span>
+                  <span className="flex gap-1.5">
+                    <Button size="sm" variant={state === "APPROVED" ? "success" : "outline"} aria-pressed={state === "APPROVED"} aria-label={`${t("acceptDoc")} ${t(`docType.${doc.type}`)}`} onClick={() => setDocDecisions((x) => ({ ...x, [doc.id]: "APPROVED" }))}>{t("acceptDoc")}</Button>
+                    <Button size="sm" variant={state === "REJECTED" ? "danger" : "outline"} aria-pressed={state === "REJECTED"} aria-label={`${t("rejectDoc")} ${t(`docType.${doc.type}`)}`} onClick={() => setDocDecisions((x) => ({ ...x, [doc.id]: "REJECTED" }))}>{t("rejectDoc")}</Button>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </Fragment>
+      ))}
       <Input label={t("reasonVisible")} value={reason} onChange={(e) => setReason(e.target.value)} />
-      <Button className="w-full" disabled={review.isPending || d.status === "APPROVED"} onClick={() => decide("APPROVE")}>{t("approve")}</Button>
+      <Button className="w-full" disabled={review.isPending || (d.status === "APPROVED" && !docsOnly)} onClick={() => decide("APPROVE")}>{docsOnly ? t("saveDocDecisions") : t("approve")}</Button>
       <div className="flex flex-wrap items-center gap-4">
-        <Button variant="link" className="!text-danger" disabled={review.isPending} onClick={() => decide("REJECT")}>{t("reject")}</Button>
+        {!docsOnly && <Button variant="link" className="!text-danger" disabled={review.isPending} onClick={() => decide("REJECT")}>{t("reject")}</Button>}
         <Button variant="link" className="!text-danger" disabled={review.isPending || d.status === "SUSPENDED"} onClick={() => decide("SUSPEND")}>{t("suspend")}</Button>
         <Button variant="link" aria-expanded={history} onClick={() => setHistory((h) => !h)}>{t("history")}</Button>
       </div>
@@ -174,9 +207,27 @@ export function DriversView({ initialQuery = "" }: { initialQuery?: string }) {
       id: "vehicle",
       header: t("admin.drivers.vehicle"),
       cell: ({ row }) => {
-        const type = (row.original.vehicle?.type ?? (row.original as AdminDriver & { vehicleType?: string | null }).vehicleType ?? undefined) as keyof typeof VEHICLE_ICON | undefined;
-        const Icon = type ? VEHICLE_ICON[type] : null;
-        return Icon ? <span title={v(type!)} aria-label={v(type!)} role="img"><Icon className="size-5" strokeWidth={1.8} aria-hidden /></span> : <span className="text-muted">—</span>;
+        const d = row.original;
+        const perApp = (["DELIVERY", "RIDE"] as const).filter((a) => d.apps?.[a]?.vehicle?.type);
+        const entries: { app?: DriverApp; type?: string; ready?: boolean }[] = perApp.length
+          ? perApp.map((a) => ({ app: a, type: d.apps![a]!.vehicle!.type, ready: d.apps![a]!.ready }))
+          : [{ type: d.vehicle?.type ?? (d as AdminDriver & { vehicleType?: string | null }).vehicleType ?? undefined }];
+        const shown = entries.filter((e) => e.type && e.type in VEHICLE_ICON);
+        if (!shown.length) return <span className="text-muted">—</span>;
+        return (
+          <span className="flex flex-wrap items-center gap-2">
+            {shown.map((e) => {
+              const Icon = VEHICLE_ICON[e.type as keyof typeof VEHICLE_ICON];
+              const label = [e.app ? t(`admin.drivers.apps.${e.app}`) : null, v(e.type as never), e.app ? (e.ready ? t("admin.drivers.appReady") : t("admin.drivers.appPending")) : null].filter(Boolean).join(" · ");
+              return (
+                <span key={e.app ?? "v"} title={label} aria-label={label} role="img" className={`inline-flex items-center gap-1 ${e.app && !e.ready ? "text-muted" : ""}`}>
+                  <Icon className="size-5" strokeWidth={1.8} aria-hidden />
+                  {e.app && <span className="text-caption">{t(`admin.drivers.apps.${e.app}`)}</span>}
+                </span>
+              );
+            })}
+          </span>
+        );
       },
     },
     { id: "rating", header: t("admin.drivers.rating"), cell: ({ row }) => (row.original.rating > 0 ? <span className="tabular-nums">{nf.format(row.original.rating)} ★</span> : <span className="text-muted">—</span>) },
@@ -185,10 +236,13 @@ export function DriversView({ initialQuery = "" }: { initialQuery?: string }) {
       id: "act",
       header: "",
       cell: ({ row }) =>
-        row.original.status === "UNDER_REVIEW" || row.original.status === "PENDING_DOCUMENTS" ? (
-          <Button variant="link" aria-label={`${t("admin.drivers.reviewDocs")} ${row.original.fullName ?? row.original.phone}`} onClick={() => setSelected(row.original.id)}>
-            {t("admin.drivers.reviewDocs")}
-          </Button>
+        row.original.status === "UNDER_REVIEW" || row.original.status === "PENDING_DOCUMENTS" || (row.original.status === "APPROVED" && row.original.hasPendingDocuments) ? (
+          <span className="flex items-center gap-2">
+            <Button variant="link" aria-label={`${t("admin.drivers.reviewDocs")} ${row.original.fullName ?? row.original.phone}`} onClick={() => setSelected(row.original.id)}>
+              {t("admin.drivers.reviewDocs")}
+            </Button>
+            {row.original.status === "APPROVED" && <Badge tone="info">{t("admin.drivers.newDocs")}</Badge>}
+          </span>
         ) : (
           <Link href={`/drivers/${row.original.id}`} aria-label={`${t("admin.drivers.view")} ${row.original.fullName ?? row.original.phone}`} className="text-[13px] font-bold text-link underline underline-offset-4">
             {t("admin.drivers.view")}

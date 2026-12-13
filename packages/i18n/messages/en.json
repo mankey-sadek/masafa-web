@@ -457,7 +457,20 @@
       "add": "Add driver",
       "addHint": "Drivers sign up themselves in the driver app with their phone number and upload documents; they then appear here under “Pending review”.",
       "reviewOf": "Review:",
-      "reasonVisible": "Rejection reason (shown to the driver)"
+      "reasonVisible": "Rejection reason (shown to the driver)",
+      "app": "App",
+      "apps": {
+        "DELIVERY": "Delivery",
+        "RIDE": "Driver"
+      },
+      "appReady": "Ready",
+      "appPending": "In review",
+      "personalDocs": "Personal documents",
+      "vehicleDocsFor": "{app} app vehicle",
+      "newDocs": "New document",
+      "newDocsHint": "This driver is approved and added a new vehicle or document. Accept or reject it, then save; the account stays approved.",
+      "saveDocDecisions": "Save document decisions",
+      "noVehicle": "No vehicle"
     },
     "finance": {
       "deliveryCommission": "Platform share of delivery fees",

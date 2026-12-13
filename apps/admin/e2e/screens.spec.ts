@@ -148,6 +148,18 @@ test("drivers: approve a driver under review", async ({ page }) => {
   await expect(page.getByRole("cell", { name: "محمد علي", exact: true })).toBeVisible();
 });
 
+test("drivers: approved driver with a new ride vehicle keeps approval", async ({ page }) => {
+  await page.goto("/drivers");
+  await expect(page.getByRole("img", { name: /^السائق · سيارة اقتصادية · قيد المراجعة/ })).toBeVisible();
+  await page.getByRole("button", { name: "مراجعة المستندات كريم سامي" }).click();
+  await expect(page.getByRole("heading", { name: "مركبة تطبيق السائق" })).toBeVisible();
+  await expect(page.getByText("Kia Cerato")).toBeVisible();
+  await expect(page.getByRole("button", { name: "رفض المندوب" })).toHaveCount(0);
+  await page.getByRole("list", { name: "مركبة تطبيق السائق" }).getByRole("button", { name: "قبول رخصة المركبة" }).click();
+  await page.getByRole("button", { name: "حفظ قرارات المستندات" }).click();
+  await expect(page.getByRole("link", { name: "عرض كريم سامي" })).toBeVisible();
+});
+
 test("drivers: rejecting needs a reason", async ({ page }) => {
   await page.goto("/drivers");
   await page.getByRole("button", { name: "مراجعة المستندات محمد علي" }).click();
