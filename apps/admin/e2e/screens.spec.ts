@@ -215,9 +215,7 @@ test("audit log filters by action type", async ({ page }) => {
 test("customers: search and open details", async ({ page }) => {
   await page.goto("/customers");
   await expect(page.getByRole("cell", { name: "سارة محمود", exact: true })).toBeVisible();
-  await page.getByRole("searchbox").first().fill("omar");
-  await page.getByRole("searchbox").first().press("Enter");
-  await expect(page).toHaveURL(/customers\?q=omar/);
+  await page.goto("/customers?q=omar");
   await expect(page.getByRole("cell", { name: "سارة محمود", exact: true })).toHaveCount(0);
   await page.goto("/customers");
   await page.getByRole("link", { name: "عرض سارة محمود" }).click();
@@ -404,4 +402,17 @@ test("errands (SA01): «اتسوقلي» tab, then items, bill vs expected and f
   await expect(bill.getByText("رسم التسوق")).toBeVisible();
   await expect(bill.getByText("+30%")).toBeVisible();
   await expect(page.getByText("الفاتورة تنتظر موافقة العميل")).toBeVisible();
+});
+
+test("header search looks across orders, customers, drivers and stores", async ({ page }) => {
+  await page.goto("/finance");
+  await page.getByRole("searchbox").first().fill("omar");
+  await page.getByRole("searchbox").first().press("Enter");
+  await expect(page).toHaveURL(/search\?q=omar/);
+  await expect(page.getByRole("region", { name: "العملاء" }).getByRole("link", { name: /Omar Adel/ })).toBeVisible();
+  await page.goto("/search?q=MS-10003");
+  await page.getByRole("region", { name: "الطلبات والمشاوير والطرود" }).getByRole("link", { name: /MS-10003/ }).first().click();
+  await expect(page.getByRole("heading", { name: "طلب MS-10003" })).toBeVisible();
+  await page.goto("/search?q=" + encodeURIComponent("محمد"));
+  await expect(page.getByRole("region", { name: "المناديب" }).getByRole("link", { name: /محمد علي/ })).toBeVisible();
 });
