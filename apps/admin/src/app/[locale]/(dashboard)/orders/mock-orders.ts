@@ -79,6 +79,11 @@ const errands = mk("errand", 40000, ["ASSIGNED", "ASSIGNED", "IN_TRANSIT", "DELI
 
 /** يحاكي GET /v1/admin/rides و /v1/admin/parcels. */
 export async function fetchMockJobs(kind: "rides" | "parcels" | "errands", q: { status?: string; q?: string; cursor?: string; limit: number; customerId?: string; driverId?: string }): Promise<{ items: MockJob[]; nextCursor: string | null }> {
+  const r = await mockJobsRaw(kind, q);
+  // زي الخادم: المشاوير فيها requestedAt مش createdAt
+  return kind === "rides" ? { ...r, items: r.items.map(({ createdAt, ...j }) => ({ ...j, requestedAt: createdAt }) as unknown as MockJob) } : r;
+}
+async function mockJobsRaw(kind: "rides" | "parcels" | "errands", q: { status?: string; q?: string; cursor?: string; limit: number; customerId?: string; driverId?: string }): Promise<{ items: MockJob[]; nextCursor: string | null }> {
   await new Promise((r) => setTimeout(r, 150));
   const list = (kind === "rides" ? rides : kind === "errands" ? errands : parcels).filter((o) => (!q.status || o.status === q.status) && (!q.q || String(o.number) === q.q));
   if (q.customerId || q.driverId) return { items: list.slice(0, 2), nextCursor: null };

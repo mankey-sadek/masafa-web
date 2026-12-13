@@ -3,7 +3,7 @@
 import { ORDER_STATUS_TONE, unwrap, type CursorPage, type OrderView } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
 import { Badge, DataTable } from "@masafa/ui";
-import { formatMoney, orderRef } from "@masafa/utils";
+import { formatMoney, orderRef, fmtDate } from "@masafa/utils";
 import { useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { ChevronLeft } from "lucide-react";
@@ -42,7 +42,7 @@ const TONE: Record<string, "info" | "warning" | "success" | "brand" | "danger" |
   REQUESTED: "info", CREATED: "info", ASSIGNED: "brand", DRIVER_ARRIVED: "brand", IN_PROGRESS: "brand", IN_TRANSIT: "brand",
   COMPLETED: "success", DELIVERED: "success", CANCELLED: "danger", NO_DRIVER_FOUND: "danger", DELIVERY_FAILED: "warning", RETURNED: "neutral",
 };
-type RawJob = { id: string; number: number; status: string; total: number; createdAt: string; customerId?: string };
+type RawJob = { id: string; number: number; status: string; total: number; createdAt?: string; requestedAt?: string; customerId?: string };
 
 /** أحدث مهام العميل أو المندوب في الخدمات الثلاث (أول صفحة من كل خدمة).  */
 export function useProfileJobs(by: { customerId?: string; driverId?: string }) {
@@ -58,9 +58,9 @@ export function useProfileJobs(by: { customerId?: string; driverId?: string }) {
       ]);
       const rows: ProfileJob[] = [];
       if (orders.status === "fulfilled") rows.push(...orders.value.items.map((o) => ({ key: `o:${o.id}`, kind: "orders" as const, number: o.number, status: o.status, storeId: o.storeId, total: o.totals.total, createdAt: o.createdAt, customerId: o.customerId })));
-      if (rides.status === "fulfilled") rows.push(...(rides.value.items as RawJob[]).map((r) => ({ key: `r:${r.id}`, kind: "rides" as const, number: r.number, status: r.status, total: r.total, createdAt: r.createdAt, customerId: r.customerId })));
-      if (parcels.status === "fulfilled") rows.push(...(parcels.value.items as RawJob[]).map((r) => ({ key: `p:${r.id}`, kind: "parcels" as const, number: r.number, status: r.status, total: r.total, createdAt: r.createdAt, customerId: r.customerId })));
-      return rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      if (rides.status === "fulfilled") rows.push(...(rides.value.items as RawJob[]).map((r) => ({ key: `r:${r.id}`, kind: "rides" as const, number: r.number, status: r.status, total: r.total, createdAt: r.createdAt ?? r.requestedAt ?? "", customerId: r.customerId })));
+      if (parcels.status === "fulfilled") rows.push(...(parcels.value.items as RawJob[]).map((r) => ({ key: `p:${r.id}`, kind: "parcels" as const, number: r.number, status: r.status, total: r.total, createdAt: r.createdAt ?? r.requestedAt ?? "", customerId: r.customerId })));
+      return rows.sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
     },
   });
 }
@@ -84,7 +84,7 @@ export function JobsTable({ jobs, loading, error, onRetry, extra }: { jobs: Prof
         return row.original.kind === "orders" ? <Badge tone={ORDER_STATUS_TONE[s as OrderView["status"]]}>{t(`orders.status.${s}`)}</Badge> : <Badge tone={TONE[s] ?? "neutral"}>{t(`admin.orders.jobStatus.${s}`)}</Badge>;
       },
     },
-    { id: "date", header: t("admin.profile.date"), cell: ({ row }) => <span className="tabular-nums text-muted">{date.format(new Date(row.original.createdAt))}</span> },
+    { id: "date", header: t("admin.profile.date"), cell: ({ row }) => <span className="tabular-nums text-muted">{fmtDate(date, row.original.createdAt)}</span> },
   ];
   return <DataTable columns={columns} data={jobs} getRowId={(r) => r.key} isLoading={loading} error={error as Error | false | undefined} onRetry={onRetry} labels={labels} />;
 }
@@ -104,7 +104,7 @@ export function TicketsTable({ accountId }: { accountId: string }) {
     { id: "n", header: t("admin.support.ticketCol"), cell: ({ row }) => <Link href={`/support?ticket=${row.original.id}`} className="font-bold">T-{row.original.number}</Link> },
     { accessorKey: "subject", header: t("admin.support.subjectCol") },
     { id: "status", header: t("orders.status_"), cell: ({ row }) => <Badge tone={row.original.status === "OPEN" ? "warning" : row.original.status === "CLOSED" || row.original.status === "RESOLVED" ? "success" : "info"}>{t(`admin.support.status.${row.original.status}`)}</Badge> },
-    { id: "date", header: t("admin.profile.date"), cell: ({ row }) => <span className="tabular-nums text-muted">{date.format(new Date(row.original.createdAt))}</span> },
+    { id: "date", header: t("admin.profile.date"), cell: ({ row }) => <span className="tabular-nums text-muted">{fmtDate(date, row.original.createdAt)}</span> },
   ];
   return <DataTable columns={columns} data={q.data ?? []} getRowId={(r) => r.id} isLoading={q.isPending} error={q.isError && q.error} onRetry={() => q.refetch()} labels={labels} />;
 }
@@ -123,7 +123,7 @@ export function AccountLog({ target }: { target: string }) {
   const dt = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-EG", { dateStyle: "short", timeStyle: "short" });
   const op = (e: AuditEntry) => { const hit = AUDIT_ACTIONS.find(([re]) => re.test(e.action)); return hit ? t(`admin.audit.op.${hit[1]}`) : e.action; };
   const columns: ColumnDef<AuditEntry>[] = [
-    { id: "time", header: t("admin.audit.time"), cell: ({ row }) => <span className="tabular-nums">{dt.format(new Date(row.original.createdAt))}</span> },
+    { id: "time", header: t("admin.audit.time"), cell: ({ row }) => <span className="tabular-nums">{fmtDate(dt, row.original.createdAt)}</span> },
     { id: "op", header: t("admin.audit.action"), cell: ({ row }) => <span className="font-semibold">{op(row.original)}</span> },
     { id: "actor", header: t("admin.audit.actor"), cell: ({ row }) => <span dir="ltr" className="text-muted">{row.original.actorId.slice(0, 8)}</span> },
   ];

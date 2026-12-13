@@ -1,5 +1,6 @@
 "use client";
 
+import { fmtDate } from "@masafa/utils";
 import { unwrap, type PeakWindow, type PeakWindowPatch } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
 import { Button, Card, CardTitle, ErrorState, Input, LoadingState, Switch } from "@masafa/ui";
@@ -35,7 +36,7 @@ export function PeakWindows() {
   });
   const dayNames = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-EG", { weekday: "long" });
   // 2026-12-06 يوم أحد
-  const dayName = (d: number) => dayNames.format(new Date(Date.UTC(2026, 11, 6 + d, 12)));
+  const dayName = (d: number) => fmtDate(dayNames, Date.UTC(2026, 11, 6 + d, 12));
   const daysLabel = (days: number[] = []) => {
     const s = [...days].sort().join(",");
     if (s === "0,1,2,3,4,5,6") return t("everyDay");

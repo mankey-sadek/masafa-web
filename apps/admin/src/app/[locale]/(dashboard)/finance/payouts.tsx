@@ -4,7 +4,7 @@ import { ApiError, unwrap } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
 import { Badge, type BadgeProps, Button, DataTable, FilterPill, Input } from "@masafa/ui";
 import { NameCell } from "../reports/reports-view";
-import { formatMoney } from "@masafa/utils";
+import { formatMoney, fmtDate } from "@masafa/utils";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useLocale, useTranslations } from "next-intl";
@@ -101,7 +101,7 @@ export function Payouts({ ownerType }: { ownerType: "DRIVER" | "STORE" }) {
   const dateFmt = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-EG", { dateStyle: "medium" });
   const columns: ColumnDef<Payout>[] = [
     { id: "owner", header: t("admin.finance.party"), cell: ({ row }) => <span className="font-semibold"><NameCell kind={row.original.ownerType === "STORE" ? "store" : "driver"} id={row.original.ownerId} /></span> },
-    { accessorKey: "createdAt", header: t("admin.finance.periodCol"), cell: ({ row }) => <span className="tabular-nums">{dateFmt.format(new Date(row.original.createdAt))}</span> },
+    { accessorKey: "createdAt", header: t("admin.finance.periodCol"), cell: ({ row }) => <span className="tabular-nums">{fmtDate(dateFmt, row.original.createdAt)}</span> },
     { accessorKey: "amount", header: t("admin.finance.amount"), cell: ({ row }) => <span className="font-semibold tabular-nums">{formatMoney(row.original.amount, locale)}</span> },
     {
       accessorKey: "method",

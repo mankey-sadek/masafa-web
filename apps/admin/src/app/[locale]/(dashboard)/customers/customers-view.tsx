@@ -4,7 +4,7 @@ import { ApiError, unwrap, type AdminCustomer, type AdminCustomerDetail } from "
 import { useApi } from "@masafa/api/react";
 import { GoodwillCredit } from "@/components/goodwill-credit";
 import { Badge, Button, Card, CardTitle, DataTable, ErrorState, Input, LoadingState, PageHeader, StatCard } from "@masafa/ui";
-import { formatMoney } from "@masafa/utils";
+import { formatMoney, fmtDate } from "@masafa/utils";
 import { Upload, X } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -175,7 +175,7 @@ export function CustomersView({ initialQuery = "" }: { initialQuery?: string }) 
   const columns: ColumnDef<Row>[] = [
     { accessorKey: "fullName", header: t("admin.customers.customer"), cell: ({ row }) => <span className="font-semibold">{row.original.fullName ?? "—"}</span> },
     { accessorKey: "phone", header: t("admin.customers.phone"), cell: ({ row }) => <span dir="ltr" className="tabular-nums" title={row.original.phone}>{maskPhone(row.original.phone)}</span> },
-    { accessorKey: "createdAt", header: t("admin.customers.joined"), cell: ({ row }) => dateFmt.format(new Date(row.original.createdAt)) },
+    { accessorKey: "createdAt", header: t("admin.customers.joined"), cell: ({ row }) => fmtDate(dateFmt, row.original.createdAt) },
     { id: "orders", header: t("admin.customers.orders"), cell: ({ row }) => (row.original.ordersCount != null ? nf.format(row.original.ordersCount) : "—") },
     { id: "spent", header: t("admin.customers.spent"), cell: ({ row }) => (row.original.totalSpent != null ? formatMoney(row.original.totalSpent, locale as "ar" | "en") : "—") },
     { id: "status", header: t("admin.customers.status"), cell: ({ row }) => <StatusCell id={row.original.id} /> },

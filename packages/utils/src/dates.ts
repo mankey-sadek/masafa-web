@@ -50,3 +50,10 @@ export function lastWeek(now?: Date): Range {
   const start = thisWeek(now).from;
   return { from: addDays(start, -7), to: addDays(start, -1) };
 }
+
+/** تنسيق تاريخ من غير ما الصفحة تقع: قيمة ناقصة أو غير صالحة تظهر «—» بدل RangeError (Invalid time value). */
+export function fmtDate(fmt: Intl.DateTimeFormat, value: string | number | Date | null | undefined, fallback = "—"): string {
+  if (value == null || value === "") return fallback;
+  const d = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(d.getTime()) ? fallback : fmt.format(d);
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, bpsToPercent, cairoToday, lastDays, percentToBps } from "./dates";
+import { addDays, bpsToPercent, cairoToday, lastDays, percentToBps, fmtDate } from "./dates";
 
 describe("dates", () => {
   it("uses Cairo day boundaries", () => {
@@ -16,5 +16,15 @@ describe("dates", () => {
   it("converts basis points", () => {
     expect(bpsToPercent(1250)).toBe(12.5);
     expect(percentToBps(12.5)).toBe(1250);
+  });
+});
+
+describe("fmtDate", () => {
+  const f = new Intl.DateTimeFormat("en-EG", { dateStyle: "short", timeZone: "UTC" });
+  it("formats valid dates and falls back on missing or invalid ones", () => {
+    expect(fmtDate(f, "2026-12-13T10:00:00Z")).toBe(f.format(new Date("2026-12-13T10:00:00Z")));
+    expect(fmtDate(f, undefined)).toBe("—");
+    expect(fmtDate(f, null)).toBe("—");
+    expect(fmtDate(f, "not a date")).toBe("—");
   });
 });

@@ -3,7 +3,7 @@
 import { unwrap } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
 import { Badge, Card, CardTitle, ErrorState, LoadingState, PageHeader } from "@masafa/ui";
-import { bpsToPercent, formatMoney, orderRef } from "@masafa/utils";
+import { bpsToPercent, formatMoney, orderRef, fmtDate } from "@masafa/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronLeft, MessageSquare, Receipt } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -73,7 +73,7 @@ export function ErrandDetailView({ id }: { id: string }) {
         <Badge tone={STATUS_TONE[d.status] ?? "neutral"}>{t(`admin.orders.jobStatus.${d.status}`)}</Badge>
         <Badge tone="neutral" dot={false}>{e("service")}</Badge>
         <Badge tone={BILL_TONE[x.billStatus]}>{e(`bill.${x.billStatus}`)}</Badge>
-        <span className="text-muted">{t("admin.order.created", { time: time.format(new Date(d.createdAt)) })}</span>
+        <span className="text-muted">{t("admin.order.created", { time: fmtDate(time, d.createdAt) })}</span>
       </div>
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">
         <div className="flex flex-col gap-5">
@@ -170,7 +170,7 @@ export function ErrandDetailView({ id }: { id: string }) {
                     <span className="flex flex-col items-center gap-1 text-caption"><Receipt className="size-6" aria-hidden />{e("noReceipt")}</span>
                   </div>
                 )}
-                {x.billSubmittedAt && <span className="text-caption text-muted">{e("billAt", { time: time.format(new Date(x.billSubmittedAt)) })}</span>}
+                {x.billSubmittedAt && <span className="text-caption text-muted">{e("billAt", { time: fmtDate(time, x.billSubmittedAt) })}</span>}
               </div>
             </div>
           </Card>
@@ -190,7 +190,7 @@ export function ErrandDetailView({ id }: { id: string }) {
                       {h && <Check className={`size-3.5 ${bad ? "text-white" : "text-black"}`} />}
                     </span>
                     <span className={`flex-1 text-[14px] ${h || now ? "font-semibold" : "text-muted"}`}>{stepLabel(s)}</span>
-                    <span className="text-caption text-muted tabular-nums">{h ? time.format(new Date(h.at)) : now ? t("admin.order.now") : ""}</span>
+                    <span className="text-caption text-muted tabular-nums">{h ? fmtDate(time, h.at) : now ? t("admin.order.now") : ""}</span>
                   </li>
                 );
               })}

@@ -4,7 +4,7 @@ import { ApiError, unwrap, type Offer, type OfferInput } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
 import { Badge, type BadgeProps, Button, Card, CardTitle, DataTable, FilterPill, Input, StatCard, useToast , PageHeader } from "@masafa/ui";
 import { Plus } from "lucide-react";
-import { bpsToPercent, formatMoney } from "@masafa/utils";
+import { bpsToPercent, formatMoney, fmtDate } from "@masafa/utils";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useLocale, useTranslations } from "next-intl";
@@ -158,8 +158,8 @@ export function OffersView() {
     } },
     { id: "dates", header: t("dates"), cell: ({ row }) => (
       <span className="flex flex-col whitespace-nowrap text-caption">
-        <span>{df.format(new Date(row.original.startsAt))} –</span>
-        <span>{df.format(new Date(row.original.endsAt))}</span>
+        <span>{fmtDate(df, row.original.startsAt)} –</span>
+        <span>{fmtDate(df, row.original.endsAt)}</span>
       </span>
     ) },
     { id: "used", header: t("used"), cell: ({ row }) => {

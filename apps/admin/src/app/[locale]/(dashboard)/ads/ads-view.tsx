@@ -3,7 +3,7 @@
 import { ApiError, unwrap, type AdCampaign, type AdPlacement, type Banner } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
 import { Badge, type BadgeProps, Button, Card, CardTitle, DataTable, FilterPill, Input, Select, useToast , PageHeader } from "@masafa/ui";
-import { formatMoney, parsePounds } from "@masafa/utils";
+import { formatMoney, parsePounds, fmtDate } from "@masafa/utils";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useLocale, useTranslations } from "next-intl";
@@ -174,7 +174,7 @@ export function AdsView() {
   const cols: ColumnDef<AdCampaign>[] = [
     { id: "store", header: t("store"), cell: ({ row }) => <span className="font-semibold">{row.original.storeName ?? row.original.storeId?.slice(0, 8)}</span> },
     { id: "placement", header: t("placement"), cell: ({ row }) => t(`placements.${row.original.placement}`) },
-    { id: "dates", header: t("dates"), cell: ({ row }) => `${df.format(new Date(row.original.startsAt!))} – ${df.format(new Date(row.original.endsAt!))}` },
+    { id: "dates", header: t("dates"), cell: ({ row }) => `${fmtDate(df, row.original.startsAt!)} – ${fmtDate(df, row.original.endsAt!)}` },
     { id: "spend", header: t("spend"), cell: ({ row }) => <span className="tabular-nums">{formatMoney(row.original.spent ?? 0, locale)} / {formatMoney(row.original.budget ?? 0, locale)}</span> },
     { id: "impressions", header: t("impressions"), cell: ({ row }) => nf.format(row.original.impressions ?? 0) },
     { id: "clicks", header: t("clicks"), cell: ({ row }) => nf.format(row.original.clicks ?? 0) },

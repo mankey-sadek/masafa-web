@@ -3,7 +3,7 @@
 import { unwrap, type AdminCustomer, type AdminCustomerDetail } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
 import { Badge, Button, Card, CardTitle, ErrorState, LoadingState, PageHeader, Segmented, StatCard } from "@masafa/ui";
-import { formatMoney } from "@masafa/utils";
+import { formatMoney, fmtDate } from "@masafa/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Briefcase, Home, MapPin, Wallet, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -86,10 +86,10 @@ export function CustomerProfile({ id }: { id: string }) {
             <span dir="ltr" className="text-muted">{d.phone}</span>
             <Badge tone={active ? "success" : "danger"}>{active ? c("active") : c("blocked")}</Badge>
             <dl className="mt-2 grid w-full grid-cols-[1fr_auto] gap-y-2 text-start text-[14px]">
-              <dt className="text-muted">{t("admin.customerProfile.joined")}</dt><dd>{date.format(new Date(d.createdAt))}</dd>
+              <dt className="text-muted">{t("admin.customerProfile.joined")}</dt><dd>{fmtDate(date, d.createdAt)}</dd>
               <dt className="text-muted">{t("admin.customerProfile.language")}</dt><dd>{d.locale === "en" ? "English" : "العربية"}</dd>
               {d.email && (<><dt className="text-muted">{c("email")}</dt><dd dir="ltr">{d.email}</dd></>)}
-              <dt className="text-muted">{t("admin.customerProfile.lastJob")}</dt><dd>{last ? date.format(new Date(last)) : "—"}</dd>
+              <dt className="text-muted">{t("admin.customerProfile.lastJob")}</dt><dd>{last ? fmtDate(date, last) : "—"}</dd>
             </dl>
           </Card>
           <CustomerWalletCard id={id} />

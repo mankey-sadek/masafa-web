@@ -6,7 +6,7 @@ import { Badge, Button, Card, CardTitle, DataTable, Input, PageHeader, Select } 
 import type { ColumnDef } from "@tanstack/react-table";
 import { Check, Minus, UserPlus } from "lucide-react";
 import { useTableLabels } from "@/lib/labels";
-import { normalizeEgyptPhone } from "@masafa/utils";
+import { normalizeEgyptPhone, fmtDate } from "@masafa/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
@@ -164,7 +164,7 @@ export function TeamView() {
         </span>
       ),
     },
-    { id: "last", header: t("admin.team.lastLoginCol"), cell: ({ row }) => (row.original.lastLoginAt ? fmt.format(new Date(row.original.lastLoginAt)) : <span className="text-muted">{t("admin.team.neverLoggedIn")}</span>) },
+    { id: "last", header: t("admin.team.lastLoginCol"), cell: ({ row }) => (row.original.lastLoginAt ? fmtDate(fmt, row.original.lastLoginAt) : <span className="text-muted">{t("admin.team.neverLoggedIn")}</span>) },
     { id: "act", header: "", cell: ({ row }) => <Actions key={row.original.roles.map((r) => r.role).join()} a={row.original} /> },
   ];
   return (

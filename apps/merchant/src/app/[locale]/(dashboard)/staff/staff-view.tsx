@@ -5,7 +5,7 @@ import { useApi } from "@masafa/api/react";
 import { Badge, Button, Card, CardTitle, DataTable, Input, PageHeader } from "@masafa/ui";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Check, Plus, X } from "lucide-react";
-import { normalizeEgyptPhone } from "@masafa/utils";
+import { normalizeEgyptPhone, fmtDate } from "@masafa/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
@@ -73,7 +73,7 @@ export function StaffView({ storeId, selfId }: { storeId: string; selfId: string
     { accessorKey: "phone", header: t("phoneCol"), cell: ({ row }) => <span dir="ltr" className="font-semibold tabular-nums">{row.original.phone}</span> },
     { id: "role", header: t("role"), cell: ({ row }) => <Badge tone={row.original.role === "MERCHANT_OWNER" ? "dark" : "neutral"}>{t(`roles.${row.original.role}`)}</Badge> },
     { id: "status", header: t("status"), cell: ({ row }) => (row.original.isActive ? <Badge tone="success">{t("active")}</Badge> : <Badge tone="danger">{t("blocked")}</Badge>) },
-    { id: "last", header: t("lastLoginCol"), cell: ({ row }) => <span className="text-muted">{row.original.lastLoginAt ? fmt.format(new Date(row.original.lastLoginAt)) : t("neverLoggedIn")}</span> },
+    { id: "last", header: t("lastLoginCol"), cell: ({ row }) => <span className="text-muted">{row.original.lastLoginAt ? fmtDate(fmt, row.original.lastLoginAt) : t("neverLoggedIn")}</span> },
     {
       id: "actions",
       header: t("actions"),

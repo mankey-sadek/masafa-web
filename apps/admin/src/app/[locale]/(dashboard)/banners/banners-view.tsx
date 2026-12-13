@@ -1,5 +1,6 @@
 "use client";
 
+import { fmtDate } from "@masafa/utils";
 import { ApiError, unwrap, type Banner, type BannerInput, type BannerPlacement } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
 import { Badge, type BadgeProps, Button, Card, CardTitle, EmptyState, ErrorState, Input, LoadingState, PageHeader, Segmented, Select, StatCard, useToast } from "@masafa/ui";
@@ -227,7 +228,7 @@ export function BannersView() {
                   )}
                 </td>
                 <td className="hidden px-2 py-2 text-muted md:table-cell">{t(`placements.${b.placement}`)}</td>
-                <td className="hidden px-2 py-2 whitespace-nowrap text-muted md:table-cell">{df.format(new Date(b.startsAt))} – {df.format(new Date(b.endsAt))}</td>
+                <td className="hidden px-2 py-2 whitespace-nowrap text-muted md:table-cell">{fmtDate(df, b.startsAt)} – {fmtDate(df, b.endsAt)}</td>
                 <td className="px-2 py-2">
                   <span className="inline-flex items-center gap-0.5">
                     <span className="w-5 text-center tabular-nums">{nf.format(i + 1)}</span>

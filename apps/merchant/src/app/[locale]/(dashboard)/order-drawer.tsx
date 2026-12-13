@@ -2,7 +2,7 @@
 
 import type { OrderView, RejectReason } from "@masafa/api";
 import { Badge, Button } from "@masafa/ui";
-import { formatMoney, orderRef } from "@masafa/utils";
+import { formatMoney, orderRef, fmtDate } from "@masafa/utils";
 import { Clock, MessageSquare, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
@@ -64,7 +64,7 @@ export function OrderDrawer({
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col">
             <h2 className="text-[22px] font-bold" dir="ltr">{orderRef(o.number)}</h2>
-            <span className="text-caption text-muted">{time.format(new Date(o.createdAt))}</span>
+            <span className="text-caption text-muted">{fmtDate(time, o.createdAt)}</span>
           </div>
           <button type="button" onClick={onClose} aria-label={tt("common.close")} className="ms-glass grid size-10 place-items-center rounded-full"><X className="size-5" aria-hidden /></button>
         </div>
