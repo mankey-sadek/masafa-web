@@ -15,6 +15,7 @@ const DETAIL_FROM = { "/orders": /^\/(ar\/)?(orders|errands)\/[^/]+$/, "/custome
 
 const browser = await chromium.launch({ args: ["--no-sandbox"] });
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, ignoreHTTPSErrors: true });
+await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE });
 const r1 = await ctx.request.post(`${BASE}/api/session/otp`, { data: { phone: PHONE } });
 const r2 = await ctx.request.post(`${BASE}/api/session/verify`, { data: { phone: PHONE, code: OTP } });
 console.log(`login: otp ${r1.status()} verify ${r2.status()}`);
@@ -49,6 +50,15 @@ async function check(label) {
   const body = await page.locator("body").innerText().catch(() => "");
   const crashed = /Application error|حدث خطأ|Something went wrong|Unhandled Runtime Error/.test(body);
   const e = [...new Set(errors)];
+  // نص شاشة الخطأ (فيها الكود والرسالة) علشان يبان في السجل
+  if (crashed) {
+    const btn = page.getByRole("button", { name: /نسخ التفاصيل|Copy details/ }).first();
+    if (await btn.count()) {
+      await btn.click().catch(() => {});
+      e.push(`details: ${await page.evaluate(() => navigator.clipboard.readText()).catch((x) => "clipboard " + x.message)}`);
+    }
+  }
+  if (crashed) e.push(`screen: ${(await page.locator("main").innerText().catch(() => body)).replace(/\s+/g, " ").slice(0, 400)}`);
   results.push({ page: label, ok: !crashed && !e.some((x) => x.startsWith("pageerror")), crashed, errors: e });
   await shot(label);
   errors = [];
