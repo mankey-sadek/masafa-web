@@ -159,6 +159,18 @@ export interface AdminDriver {
   vehicle: { type?: string; make?: string; model?: string; color?: string; plateNumber?: string } | null;
   documents: AdminDriverDocument[];
   missingDocuments: DocumentType[];
+  /** حالة كل تطبيق (الدليفري والسائق): المركبة، جاهز للتشغيل، المستندات الناقصة (users PR 67). */
+  apps?: Partial<Record<DriverApp, AdminDriverApp>>;
+  /** سائق معتمد أضاف مركبة/مستندًا لتطبيق تاني ومستني المراجعة. */
+  hasPendingDocuments?: boolean;
+}
+
+export type DriverApp = "DELIVERY" | "RIDE";
+export interface AdminDriverApp {
+  vehicle: { type?: string; make?: string; model?: string; color?: string; plateNumber?: string } | null;
+  ready: boolean;
+  missingDocuments: DocumentType[];
+  services: string[];
 }
 
 /** /admin/drivers يرجع nextCursor داخل page (يختلف عن باقي القوائم) */
@@ -167,6 +179,8 @@ export interface AdminDriverDocument {
   type: DocumentType;
   status: "PENDING" | "APPROVED" | "REJECTED";
   reviewNote: string | null;
+  /** مستند المركبة يخص تطبيقًا؛ المستندات الشخصية null */
+  app?: DriverApp | null;
   expiresOn?: string | null;
   createdAt?: string;
   /** رابط عرض مؤقت (5 دقائق) */
