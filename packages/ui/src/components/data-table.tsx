@@ -93,7 +93,7 @@ export function DataTable<T>({
                       key={header.id}
                       scope="col"
                       aria-sort={dir === "asc" ? "ascending" : dir === "desc" ? "descending" : undefined}
-                      className="px-3.5 py-2.5 text-start text-[12px] font-medium whitespace-nowrap"
+                      className="px-2.5 py-2.5 text-start text-[12px] font-medium whitespace-nowrap xl:px-3.5"
                     >
                       {header.isPlaceholder ? null : sortable ? (
                         <button
@@ -117,7 +117,7 @@ export function DataTable<T>({
             {table.getRowModel().rows.map((row) => (
               <tr key={row.id} className="transition-colors hover:bg-white/60">
                 {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id} className="px-3.5 py-[11px] whitespace-nowrap">
+                  <td key={cell.id} className="px-2.5 py-[11px] whitespace-nowrap xl:px-3.5">
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </td>
                 ))}

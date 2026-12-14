@@ -37,12 +37,12 @@ export function Avatar({ name, size = 80 }: { name: string | null | undefined; s
   );
 }
 
-export interface ProfileJob { key: string; kind: "orders" | "rides" | "parcels"; number: number; status: string; storeId?: string; total: number; createdAt: string; customerId?: string }
+export interface ProfileJob { key: string; kind: "orders" | "rides" | "parcels" | "errands"; id?: string; number: number; status: string; storeId?: string; total: number; createdAt: string; customerId?: string }
 const TONE: Record<string, "info" | "warning" | "success" | "brand" | "danger" | "neutral"> = {
   REQUESTED: "info", CREATED: "info", ASSIGNED: "brand", DRIVER_ARRIVED: "brand", IN_PROGRESS: "brand", IN_TRANSIT: "brand",
   COMPLETED: "success", DELIVERED: "success", CANCELLED: "danger", NO_DRIVER_FOUND: "danger", DELIVERY_FAILED: "warning", RETURNED: "neutral",
 };
-type RawJob = { id: string; number: number; status: string; total: number; createdAt?: string; requestedAt?: string; customerId?: string };
+type RawJob = { id: string; number: number; status: string; total: number; createdAt?: string; requestedAt?: string; customerId?: string; kind?: string; serviceKind?: string };
 
 /** أحدث مهام العميل أو المندوب في الخدمات الثلاث (أول صفحة من كل خدمة).  */
 export function useProfileJobs(by: { customerId?: string; driverId?: string }) {
@@ -59,7 +59,7 @@ export function useProfileJobs(by: { customerId?: string; driverId?: string }) {
       const rows: ProfileJob[] = [];
       if (orders.status === "fulfilled") rows.push(...orders.value.items.map((o) => ({ key: `o:${o.id}`, kind: "orders" as const, number: o.number, status: o.status, storeId: o.storeId, total: o.totals.total, createdAt: o.createdAt, customerId: o.customerId })));
       if (rides.status === "fulfilled") rows.push(...(rides.value.items as RawJob[]).map((r) => ({ key: `r:${r.id}`, kind: "rides" as const, number: r.number, status: r.status, total: r.total, createdAt: r.createdAt ?? r.requestedAt ?? "", customerId: r.customerId })));
-      if (parcels.status === "fulfilled") rows.push(...(parcels.value.items as RawJob[]).map((r) => ({ key: `p:${r.id}`, kind: "parcels" as const, number: r.number, status: r.status, total: r.total, createdAt: r.createdAt ?? r.requestedAt ?? "", customerId: r.customerId })));
+      if (parcels.status === "fulfilled") rows.push(...(parcels.value.items as RawJob[]).map((r) => ({ key: `p:${r.id}`, id: r.id, kind: (r.kind === "ERRAND" || r.serviceKind === "ERRAND" ? "errands" : "parcels") as "errands" | "parcels", number: r.number, status: r.status, total: r.total, createdAt: r.createdAt ?? r.requestedAt ?? "", customerId: r.customerId })));
       return rows.sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
     },
   });
@@ -71,7 +71,7 @@ export function JobsTable({ jobs, loading, error, onRetry, extra }: { jobs: Prof
   const labels = useTableLabels();
   const date = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-EG", { dateStyle: "short" });
   const columns: ColumnDef<ProfileJob>[] = [
-    { id: "ref", header: t("admin.profile.job"), cell: ({ row }) => row.original.kind === "orders" ? <Link href={`/orders/${row.original.number}`} className="font-bold" dir="ltr">{orderRef(row.original.number)}</Link> : <span className="font-bold" dir="ltr">{orderRef(row.original.number)}</span> },
+    { id: "ref", header: t("admin.profile.job"), cell: ({ row }) => row.original.kind === "orders" ? <Link href={`/orders/${row.original.number}`} className="font-bold" dir="ltr">{orderRef(row.original.number)}</Link> : row.original.kind === "errands" && row.original.id ? <Link href={`/errands/${row.original.id}`} className="font-bold" dir="ltr">{orderRef(row.original.number)}</Link> : <span className="font-bold" dir="ltr">{orderRef(row.original.number)}</span> },
     { id: "service", header: t("admin.profile.service"), cell: ({ row }) => t(`admin.profile.kind.${row.original.kind}`) },
     { id: "store", header: t("admin.profile.store"), cell: ({ row }) => (row.original.storeId ? <NameCell kind="store" id={row.original.storeId} /> : <span className="text-muted">—</span>) },
     ...(extra ?? []),

@@ -98,6 +98,7 @@ function Field({ s, raw, error, canEdit, onChange }: { s: PlatformSetting; raw: 
         dir={s.type === "text" ? "ltr" : undefined}
         inputMode={s.type === "int" ? "decimal" : undefined}
         value={raw}
+        placeholder={t("notSet")}
         error={error}
         onChange={(e) => onChange(e.target.value)}
       />

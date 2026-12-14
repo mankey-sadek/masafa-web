@@ -1,6 +1,6 @@
 "use client";
 
-import type { OrderView, RejectReason } from "@masafa/api";
+import { itemOptionsText, type OrderView, type RejectReason } from "@masafa/api";
 import { Badge, Button } from "@masafa/ui";
 import { formatMoney, orderRef, fmtDate } from "@masafa/utils";
 import { Clock, MessageSquare, X } from "lucide-react";
@@ -15,7 +15,7 @@ export function printReceipt(o: OrderView, storeName: string, locale: "ar" | "en
   const w = window.open("", "_blank", "width=380,height=600");
   if (!w) return;
   const money = (v: number) => formatMoney(v, locale);
-  const rows = o.items.filter((i) => !i.removed).map((i) => `<tr><td>${i.quantity}×</td><td>${escape(locale === "en" && i.nameEn ? i.nameEn : i.name)}${i.note ? `<div class="n">${escape(i.note)}</div>` : ""}</td><td>${money(i.lineTotal)}</td></tr>`).join("");
+  const rows = o.items.filter((i) => !i.removed).map((i) => `<tr><td>${i.quantity}×</td><td>${escape(locale === "en" && i.nameEn ? i.nameEn : i.name)}${itemOptionsText(i, locale) ? `<div class="n">+ ${escape(itemOptionsText(i, locale))}</div>` : ""}${i.note ? `<div class="n">${escape(i.note)}</div>` : ""}</td><td>${money(i.lineTotal)}</td></tr>`).join("");
   w.document.write(`<!doctype html><html dir="${locale === "ar" ? "rtl" : "ltr"}"><head><meta charset="utf-8"><title>${orderRef(o.number)}</title><style>
     body{font:14px system-ui,sans-serif;width:72mm;margin:0 auto;padding:8px}h1{font-size:18px;text-align:center;margin:4px 0}
     table{width:100%;border-collapse:collapse}td{padding:3px 0;vertical-align:top}td:last-child{text-align:end;white-space:nowrap}.n{font-size:12px}
@@ -84,6 +84,7 @@ export function OrderDrawer({
               <span className="font-bold tabular-nums">×{i.quantity}</span>
               <span className="flex flex-1 flex-col">
                 <span>{locale === "en" && i.nameEn ? i.nameEn : i.name}</span>
+                {itemOptionsText(i, locale) && <span className="text-caption text-muted">+ {itemOptionsText(i, locale)}</span>}
                 {i.note && <span className="text-caption text-[#C2410C]">{i.note}</span>}
               </span>
               <span className="tabular-nums">{money(i.lineTotal)}</span>

@@ -1,6 +1,6 @@
 "use client";
 
-import { ORDER_STATUS_TONE, unwrap, type CursorPage, type OrderStatus, type OrderView } from "@masafa/api";
+import { ORDER_STATUS_TONE, unwrap, type CursorPage, type OrderStatus, type OrderView, itemOptionsText } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
 import { Badge, Button, Card, CardTitle, EmptyState, ErrorState, LoadingState, PageHeader } from "@masafa/ui";
 import { bpsToPercent, formatMoney, orderRef, fmtDate } from "@masafa/utils";
@@ -144,6 +144,7 @@ export function OrderDetailView({ number }: { number: string }) {
                     <tr key={i.id} className={i.removed ? "text-muted line-through" : ""}>
                       <td className="px-3.5 py-[11px]">
                         <div>{locale === "en" && i.nameEn ? i.nameEn : i.name}</div>
+                        {itemOptionsText(i, locale) && <div className="text-caption text-muted">+ {itemOptionsText(i, locale)}</div>}
                         {i.note && <div className="text-caption text-muted">{i.note}</div>}
                       </td>
                       <td className="px-3.5 py-[11px] text-center tabular-nums">{i.quantity}</td>

@@ -56,7 +56,8 @@
       "custom": "Custom",
       "lastWeek": "Last week"
     },
-    "brand": "Masafet El Sekka"
+    "brand": "Masafet El Sekka",
+    "close": "Close"
   },
   "auth": {
     "title": "Sign in",
@@ -648,7 +649,7 @@
     },
     "liveMap": {
       "zone": "Zone",
-      "defaultZone": "Default zone (Tagamoa)",
+      "defaultZone": "All zones",
       "state": {
         "live": "Live",
         "connecting": "Connecting",
@@ -838,7 +839,8 @@
         "payments": "Payments",
         "notifications": "Notifications",
         "orders": "Orders"
-      }
+      },
+      "notSet": "Not set yet"
     },
     "goodwill": {
       "title": "Wallet credit",
@@ -1090,7 +1092,8 @@
         "NO_DRIVER_FOUND": "No driver found",
         "DELIVERY_FAILED": "Delivery failed",
         "RETURNED": "Returned"
-      }
+      },
+      "noName": "No name"
     },
     "alerts": {
       "title": "Notifications",
@@ -1167,7 +1170,8 @@
       "kind": {
         "orders": "Delivery",
         "rides": "Ride",
-        "parcels": "Parcel"
+        "parcels": "Parcel",
+        "errands": "Shop for me"
       }
     },
     "customerProfile": {

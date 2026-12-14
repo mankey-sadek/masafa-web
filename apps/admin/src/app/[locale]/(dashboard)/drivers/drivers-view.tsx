@@ -223,7 +223,7 @@ export function DriversView({ initialQuery = "" }: { initialQuery?: string }) {
               return (
                 <span key={e.app ?? "v"} title={label} aria-label={label} role="img" className={`inline-flex items-center gap-1 ${e.app && !e.ready ? "text-muted" : ""}`}>
                   <Icon className="size-5" strokeWidth={1.8} aria-hidden />
-                  {e.app && <span className="text-caption">{t(`admin.drivers.apps.${e.app}`)}</span>}
+                  <span className="text-caption">{v(e.type as never)}</span>
                 </span>
               );
             })}

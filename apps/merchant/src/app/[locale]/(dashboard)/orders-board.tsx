@@ -1,6 +1,6 @@
 "use client";
 
-import { unwrap, type CursorPage, type OrderStatus, type OrderView, type RejectReason } from "@masafa/api";
+import { unwrap, type CursorPage, type OrderStatus, type OrderView, type RejectReason, itemOptionsText } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
 import { Badge, Button, EmptyState, ErrorState, LoadingState, PageHeader, Switch } from "@masafa/ui";
 import { formatMoney, orderRef, fmtDate } from "@masafa/utils";
@@ -116,7 +116,10 @@ export function OrdersBoard({ storeId, q }: { storeId: string; q?: string }) {
   const summary = (o: OrderView) =>
     o.items
       .filter((i) => !i.removed)
-      .map((i) => `${i.quantity}× ${locale === "en" && i.nameEn ? i.nameEn : i.name}`)
+      .map((i) => {
+        const opts = itemOptionsText(i, locale);
+        return `${i.quantity}× ${locale === "en" && i.nameEn ? i.nameEn : i.name}${opts ? ` (${opts})` : ""}`;
+      })
       .join("، ");
   const timeFmt = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-EG", { timeStyle: "short" });
   const minutesSince = (iso: string) => Math.max(0, Math.round((now - new Date(iso).getTime()) / 60_000));
@@ -179,7 +182,10 @@ export function OrdersBoard({ storeId, q }: { storeId: string; q?: string }) {
                           </span>
                         )}
                       </span>
-                      <span className="text-label font-bold tabular-nums">{formatMoney(o.totals.total, locale)}</span>
+                      <span className="flex flex-col items-end gap-0.5">
+                        <span className="text-label font-bold tabular-nums">{formatMoney(o.totals.total, locale)}</span>
+                        {isNew && o.decisionDeadline && <AutoRejectTimer deadline={o.decisionDeadline} />}
+                      </span>
                     </div>
                     <p className="text-caption text-muted">{summary(o)}</p>
                     {o.note && <p className="rounded-sm bg-surface-muted p-2 text-caption">{t("orders.note")}: {o.note}</p>}
@@ -307,5 +313,23 @@ function BoardToolbar({ alertsOn, onAlerts, storeId }: { alertsOn: boolean; onAl
         {alertsOn ? t("alertsOn") : t("enableAlerts")}
       </Button>
     </>
+  );
+}
+
+/** التصميم M01: عدّاد الرفض التلقائي على كارت الطلب الجديد (يتحدث كل ثانية). */
+function AutoRejectTimer({ deadline }: { deadline: string }) {
+  const t = useTranslations("merchant.drawer");
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const left = Math.max(0, Math.ceil((new Date(deadline).getTime() - now) / 1000));
+  if (Number.isNaN(left)) return null;
+  return (
+    <span role="timer" className={`flex items-center gap-1 text-caption font-semibold tabular-nums ${left <= 60 ? "text-danger" : "text-warning"}`}>
+      <Clock aria-hidden size={12} />
+      {t("autoReject", { time: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` })}
+    </span>
   );
 }
