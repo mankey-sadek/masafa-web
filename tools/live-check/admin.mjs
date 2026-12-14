@@ -29,6 +29,7 @@ page.on("console", (m) => { if (m.type() === "error") errors.push(`console: ${m.
 // 401 من الـ BFF: نطبع المسار وكود الخطأ بس (من غير قيم) علشان نعرف SESSION_REVOKED ولا TOKEN_INVALID.
 let unauth = 0;
 page.on("response", async (r) => {
+  if (r.status() === 404 && unauth < 5) { unauth++; console.log(`404 ${new URL(r.url()).pathname}`); return; }
   if (r.status() !== 401 || unauth >= 5) return;
   unauth++;
   const code = await r.json().then((b) => b?.code ?? b?.error?.code ?? "?").catch(() => "?");
@@ -108,7 +109,8 @@ for (const p of ["/orders", "/customers", "/drivers", "/merchants", "/finance", 
     // أعرض جدول بالنسبة لإطاره في الصفحة.
     const ts = [...document.querySelectorAll("table")];
     const t = ts.sort((a, b) => (b.scrollWidth - (b.parentElement?.clientWidth ?? 0)) - (a.scrollWidth - (a.parentElement?.clientWidth ?? 0)))[0];
-    return { table: t?.scrollWidth ?? 0, frame: t?.parentElement?.clientWidth ?? 0, page: document.documentElement.scrollWidth, vw: innerWidth };
+    const cols = t && t.scrollWidth > (t.parentElement?.clientWidth ?? 0) + 4 ? [...t.querySelectorAll("thead th")].map((h, i) => `${i}:${Math.round(h.getBoundingClientRect().width)}`).join(" ") : undefined;
+    return { table: t?.scrollWidth ?? 0, frame: t?.parentElement?.clientWidth ?? 0, page: document.documentElement.scrollWidth, vw: innerWidth, cols };
   });
   console.log(`width ${p}: ${JSON.stringify(m)}`);
   if (m.table > m.frame + 4 || m.page > m.vw + 4) { results.push({ page: `${p} @1100`, ok: true, crashed: false, errors: [`table wider than its frame: ${JSON.stringify(m)}`] }); await shot(`${p}-1100`); }

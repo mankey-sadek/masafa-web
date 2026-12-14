@@ -130,7 +130,7 @@ export function AuditView() {
         </details>
       ),
     },
-    { id: "ip", header: a("ip"), cell: ({ row }) => <span dir="ltr" className="font-mono text-caption">{row.original.ip ?? "—"}</span> },
+    { id: "ip", header: a("ip"), cell: ({ row }) => <span dir="ltr" className="block max-w-28 truncate font-mono text-caption" title={row.original.ip ?? undefined}>{row.original.ip?.replace(/^::ffff:/, "") ?? "—"}</span> },
   ];
   const exportCsv = () =>
     csv([[a("time"), a("actor"), a("action"), a("details"), a("ip")], ...(query.data?.items ?? []).map((e) => [e.createdAt, byId.get(e.actorId)?.phone ?? e.actorId, op(e), summary(e), e.ip ?? ""])], "audit-log.csv");
