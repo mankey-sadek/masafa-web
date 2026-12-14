@@ -7,5 +7,9 @@
     "./tokens.css": "./tokens.css",
     "./theme.css": "./theme.css",
     "./glass.css": "./glass.css"
+  },
+  "scripts": {
+    "gen": "node scripts/gen.mjs",
+    "test": "node scripts/gen.mjs --check"
   }
 }

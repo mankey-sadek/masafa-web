@@ -170,7 +170,7 @@ export function FinanceView() {
         <Card className="flex flex-col items-start gap-2">
           <CardTitle>{t("admin.finance.tab.refunds")}</CardTitle>
           <p className="text-label text-muted">{t("admin.finance.refundsHint")}</p>
-          <Link href="/orders" className="text-[13px] font-bold text-link hover:underline">{t("admin.finance.goOrders")}</Link>
+          <Link href="/orders" className="text-label font-bold text-link hover:underline">{t("admin.finance.goOrders")}</Link>
         </Card>
       )}
       {tab === "cash" && (

@@ -82,10 +82,10 @@ export function CustomerProfile({ id }: { id: string }) {
         <div className="flex flex-col gap-5 xl:order-none">
           <Card className="flex flex-col items-center gap-2 text-center">
             <Avatar name={name} />
-            <span className="text-[20px] font-bold">{name}</span>
+            <span className="text-h2 font-bold">{name}</span>
             <span dir="ltr" className="text-muted">{d.phone}</span>
             <Badge tone={active ? "success" : "danger"}>{active ? c("active") : c("blocked")}</Badge>
-            <dl className="mt-2 grid w-full grid-cols-[1fr_auto] gap-y-2 text-start text-[14px]">
+            <dl className="mt-2 grid w-full grid-cols-[1fr_auto] gap-y-2 text-start text-body">
               <dt className="text-muted">{t("admin.customerProfile.joined")}</dt><dd>{fmtDate(date, d.createdAt)}</dd>
               <dt className="text-muted">{t("admin.customerProfile.language")}</dt><dd>{d.locale === "en" ? "English" : "العربية"}</dd>
               {d.email && (<><dt className="text-muted">{c("email")}</dt><dd dir="ltr">{d.email}</dd></>)}
@@ -98,7 +98,7 @@ export function CustomerProfile({ id }: { id: string }) {
             {d.addresses.length === 0 ? (
               <p className="text-label text-muted">{c("noAddresses")}</p>
             ) : (
-              <ul className="flex flex-col gap-2.5 text-[14px]">
+              <ul className="flex flex-col gap-2.5 text-body">
                 {d.addresses.map((a) => {
                   const Icon = /بيت|home/i.test(a.label) ? Home : /شغل|work/i.test(a.label) ? Briefcase : MapPin;
                   return (

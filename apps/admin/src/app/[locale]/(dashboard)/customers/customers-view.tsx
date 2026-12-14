@@ -184,7 +184,7 @@ export function CustomersView({ initialQuery = "" }: { initialQuery?: string }) 
       header: "",
       cell: ({ row }) => (
         <span className="flex gap-3">
-          <Link href={`/customers/${row.original.id}`} aria-label={`${t("admin.customers.show")} ${name(row.original)}`} className="text-[13px] font-bold text-link underline underline-offset-4">{t("admin.customers.show")}</Link>
+          <Link href={`/customers/${row.original.id}`} aria-label={`${t("admin.customers.show")} ${name(row.original)}`} className="text-label font-bold text-link underline underline-offset-4">{t("admin.customers.show")}</Link>
           <Button variant="link" aria-label={`${t("admin.customers.rowBlock")} ${name(row.original)}`} onClick={() => setSelected(row.original.id)}>{t("admin.customers.rowBlock")}</Button>
         </span>
       ),
@@ -215,7 +215,7 @@ export function CustomersView({ initialQuery = "" }: { initialQuery?: string }) 
       </div>
       {q && (
         <div>
-          <Link href="/customers" className="ms-glass-flat inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold" aria-label={t("admin.orders.clearSearch")}>
+          <Link href="/customers" className="ms-glass-flat inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-label font-semibold" aria-label={t("admin.orders.clearSearch")}>
             {q} <X className="size-3.5" aria-hidden />
           </Link>
         </div>

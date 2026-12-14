@@ -112,7 +112,7 @@ export function ReviewPanel({ d, onClose }: { d: AdminDriver; onClose: () => voi
   return (
     <Card className="flex flex-col gap-3 self-start" role="region" aria-label={`${t("reviewOf")} ${d.fullName ?? d.phone}`}>
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-[16px] font-bold">{t("reviewOf")} {d.fullName ?? <span dir="ltr">{d.phone}</span>}</h2>
+        <h2 className="text-body-lg font-bold">{t("reviewOf")} {d.fullName ?? <span dir="ltr">{d.phone}</span>}</h2>
         <Button variant="ghost" size="sm" aria-label={c("cancel")} onClick={onClose}><X className="size-4" aria-hidden /></Button>
       </div>
       {docsOnly && <p role="note" className="text-label text-muted">{t("newDocsHint")}</p>}
@@ -143,7 +143,7 @@ export function ReviewPanel({ d, onClose }: { d: AdminDriver; onClose: () => voi
                     <span className="flex h-11 w-16 flex-none items-center justify-center rounded-[6px] bg-[#D1FAE5] text-[#065F46]"><ImageIcon className="size-4" aria-hidden /></span>
                   )}
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="text-[14px]">{t(`docType.${doc.type}`)}</span>
+                    <span className="text-body">{t(`docType.${doc.type}`)}</span>
                     {state !== "PENDING" && <span className={`text-caption ${state === "APPROVED" ? "text-success" : "text-danger"}`}>{t(`docStatus.${state}`)}</span>}
                   </span>
                   <span className="flex gap-1.5">
@@ -245,7 +245,7 @@ export function DriversView({ initialQuery = "" }: { initialQuery?: string }) {
             {row.original.status === "APPROVED" && <Badge tone="info">{t("admin.drivers.newDocs")}</Badge>}
           </span>
         ) : (
-          <Link href={`/drivers/${row.original.id}`} aria-label={`${t("admin.drivers.view")} ${row.original.fullName ?? row.original.phone}`} className="text-[13px] font-bold text-link underline underline-offset-4">
+          <Link href={`/drivers/${row.original.id}`} aria-label={`${t("admin.drivers.view")} ${row.original.fullName ?? row.original.phone}`} className="text-label font-bold text-link underline underline-offset-4">
             {t("admin.drivers.view")}
           </Link>
         ),

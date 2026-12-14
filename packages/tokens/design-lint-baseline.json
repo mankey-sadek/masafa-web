@@ -1,0 +1,17 @@
+{
+  "admin": {
+    "rawColor": 65,
+    "rawFontSize": 9,
+    "rawRadius": 2
+  },
+  "merchant": {
+    "rawColor": 8,
+    "rawFontSize": 2,
+    "rawRadius": 0
+  },
+  "ui": {
+    "rawColor": 7,
+    "rawFontSize": 4,
+    "rawRadius": 0
+  }
+}

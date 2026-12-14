@@ -31,8 +31,8 @@ export interface AppShellProps {
 /** علامة اللوحة: مربع نعناعي (نص أسود فوق النعناعي) + اسم اللوحة. */
 function Brand({ title, compact }: { title: string; compact?: boolean }) {
   return (
-    <div className={cn("flex items-center gap-2 font-bold text-text", compact ? "text-body-lg" : "h-14 px-4 text-[15px]")}>
-      <span aria-hidden className="inline-flex size-[30px] shrink-0 items-center justify-center ms-gloss rounded-[8px] bg-[#111111] text-[var(--ms-mint-500)]">م</span>
+    <div className={cn("flex items-center gap-2 font-bold text-text", compact ? "text-body-lg" : "h-14 px-4 text-button")}>
+      <span aria-hidden className="inline-flex size-[30px] shrink-0 items-center justify-center ms-gloss rounded-sm bg-[#111111] text-[var(--ms-mint-500)]">م</span>
       <span className={compact ? "hidden sm:inline" : undefined}>{title}</span>
     </div>
   );
@@ -57,7 +57,7 @@ export function AppShell({ title, nav, activeHref, Link, menuLabel, headerStart,
               onClick={() => setOpen(false)}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex min-h-9 items-center gap-2.5 rounded-[10px] px-2.5 text-[14px] text-text transition-colors hover:bg-white/50 [&_svg]:size-[18px] [&_svg]:shrink-0",
+                "flex min-h-9 items-center gap-2.5 rounded-md px-2.5 text-body text-text transition-colors hover:bg-white/50 [&_svg]:size-[18px] [&_svg]:shrink-0",
                 active && "bg-[rgba(52,211,153,.16)] font-semibold hover:bg-[rgba(52,211,153,.16)]",
               )}
             >

@@ -73,8 +73,8 @@ export function DriverProfile({ id }: { id: string }) {
         subtitle={<Crumbs parent={t("admin.nav.drivers")} href="/drivers" current={name} />}
         actions={
           <>
-            <a href={`tel:${d.phone}`} className="ms-glass inline-flex min-h-9 items-center gap-2 rounded-full px-5 text-[14px] font-semibold"><MessageSquare className="size-[18px]" aria-hidden />{p("message")}</a>
-            <Link href="/finance?tab=cash" className="ms-glass inline-flex min-h-9 items-center gap-2 rounded-full px-5 text-[14px] font-semibold"><Banknote className="size-[18px]" aria-hidden />{p("settle")}</Link>
+            <a href={`tel:${d.phone}`} className="ms-glass inline-flex min-h-9 items-center gap-2 rounded-full px-5 text-body font-semibold"><MessageSquare className="size-[18px]" aria-hidden />{p("message")}</a>
+            <Link href="/finance?tab=cash" className="ms-glass inline-flex min-h-9 items-center gap-2 rounded-full px-5 text-body font-semibold"><Banknote className="size-[18px]" aria-hidden />{p("settle")}</Link>
             <Button variant="danger" onClick={() => setReview((x) => !x)} aria-expanded={review}><X className="size-[18px]" aria-hidden />{d.status === "UNDER_REVIEW" ? t("admin.drivers.reviewDocs") : p("suspend")}</Button>
           </>
         }
@@ -84,13 +84,13 @@ export function DriverProfile({ id }: { id: string }) {
         <div className="flex flex-col gap-5">
           <Card className="flex flex-col items-center gap-2 text-center">
             <Avatar name={name} />
-            <span className="text-[20px] font-bold">{name}</span>
-            <span className="flex items-center gap-1 text-[13px] text-muted">
+            <span className="text-h2 font-bold">{name}</span>
+            <span className="flex items-center gap-1 text-label text-muted">
               {d.rating > 0 && <><Star className="size-3.5 fill-[var(--ms-mint-500)] text-[var(--ms-mint-500)]" aria-hidden />{nf.format(d.rating)}</>}
               {m && <>{d.rating > 0 ? " · " : ""}{p("tripsMonth", { n: nf.format(m.completedJobs) })}</>}
             </span>
             <Badge tone={TONE[d.status as keyof typeof TONE] ?? "neutral"}>{t(`admin.drivers.status.${d.status}`)}</Badge>
-            <dl className="mt-2 grid w-full grid-cols-[1fr_auto] gap-y-2 text-start text-[14px]">
+            <dl className="mt-2 grid w-full grid-cols-[1fr_auto] gap-y-2 text-start text-body">
               <dt className="text-muted">{p("vehicle")}</dt>
               <dd>{d.vehicle ? [d.vehicle.type ? v(d.vehicle.type) : null, d.vehicle.plateNumber].filter(Boolean).join(" · ") : "—"}</dd>
               <dt className="text-muted">{p("services")}</dt>
@@ -105,7 +105,7 @@ export function DriverProfile({ id }: { id: string }) {
               <CardTitle>{p("debt")}</CardTitle>
               {cash.data && <Badge tone={pct >= 90 ? "danger" : pct >= 60 ? "warning" : "success"}>{p("ofLimit", { pct: nf.format(pct) })}</Badge>}
             </div>
-            <p className="text-[28px] font-bold tabular-nums">{cash.isPending ? "…" : money(debt)} <span className="text-[14px] font-semibold text-muted">/ {money(limit)}</span></p>
+            <p className="text-[28px] font-bold tabular-nums">{cash.isPending ? "…" : money(debt)} <span className="text-body font-semibold text-muted">/ {money(limit)}</span></p>
             <div className="h-2.5 overflow-hidden rounded-full bg-black/10" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={p("debt")}>
               <div className={`h-full rounded-full ${pct >= 90 ? "bg-[#DC2626]" : "bg-[#C2410C]"}`} style={{ width: `${pct}%` }} />
             </div>
@@ -118,7 +118,7 @@ export function DriverProfile({ id }: { id: string }) {
               const left = daysLeft(doc.expiresOn);
               const soon = left != null && left <= SOON_DAYS;
               return (
-                <div key={doc.id} className="flex items-center justify-between border-b border-black/5 py-2.5 text-[14px] last:border-0">
+                <div key={doc.id} className="flex items-center justify-between border-b border-black/5 py-2.5 text-body last:border-0">
                   <span>{t(`admin.drivers.docType.${doc.type}`)}</span>
                   {doc.status === "APPROVED" && soon ? (
                     <Badge tone="warning">{left! < 0 ? p("expired") : p("expiresIn", { n: nf.format(left!) })}</Badge>

@@ -167,7 +167,7 @@ function Promote({ storeId, placements }: { storeId: string; placements: AdPlace
             const Icon = PLACEMENT_ICON[x.key!] ?? Megaphone;
             const on = key === x.key;
             return (
-              <label key={x.key} className={`flex cursor-pointer items-center gap-3 rounded-[14px] p-3 ${on ? "bg-white ring-2 ring-[var(--ms-mint-500)]" : "bg-white/60 ring-1 ring-[var(--ms-border)] hover:bg-white"}`}>
+              <label key={x.key} className={`flex cursor-pointer items-center gap-3 rounded-md p-3 ${on ? "bg-white ring-2 ring-[var(--ms-mint-500)]" : "bg-white/60 ring-1 ring-[var(--ms-border)] hover:bg-white"}`}>
                 <input type="radio" name="placement" className="size-5" value={x.key} checked={on} onChange={() => setKey(x.key!)} />
                 <span className="flex flex-1 flex-col">
                   <span className="text-label font-bold">{ta(`placements.${x.key}`)}</span>

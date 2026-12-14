@@ -60,7 +60,7 @@ export function OrderDrawer({
   return (
     <div className="fixed inset-0 z-50 flex justify-end" role="presentation">
       <button type="button" aria-label={tt("common.close")} onClick={onClose} className="absolute inset-0 bg-black/25 backdrop-blur-[2px]" />
-      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={orderRef(o.number)} className="ms-glass ms-screen-enter relative m-3 flex w-full max-w-[440px] flex-col gap-4 overflow-y-auto rounded-[24px] bg-white/95 p-5 outline-none">
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={orderRef(o.number)} className="ms-glass ms-screen-enter relative m-3 flex w-full max-w-[440px] flex-col gap-4 overflow-y-auto rounded-card bg-white/95 p-5 outline-none">
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col">
             <h2 className="text-[22px] font-bold" dir="ltr">{orderRef(o.number)}</h2>
@@ -72,12 +72,12 @@ export function OrderDrawer({
           <Badge tone="info">{tt(`orders.status.${o.status}`)}</Badge>
           <Badge tone="neutral" dot={false}>{tt(`orders.payment.${o.paymentMethod}`)}</Badge>
           {isNew && left != null && (
-            <span className="ms-auto flex items-center gap-1 text-[13px] font-semibold text-danger" role="timer">
+            <span className="ms-auto flex items-center gap-1 text-label font-semibold text-danger" role="timer">
               <Clock className="size-4" aria-hidden />{t("autoReject", { time: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` })}
             </span>
           )}
         </div>
-        <ul className="ms-glass-flat flex flex-col rounded-[16px] px-3.5" aria-label={t("items")}>
+        <ul className="ms-glass-flat flex flex-col rounded-lg px-3.5" aria-label={t("items")}>
           {o.items.map((i) => (
             <li key={i.id} className={`flex items-start gap-3 border-b border-black/5 py-3 last:border-0 ${i.removed || i.unavailable ? "text-muted line-through" : ""}`}>
               {mode === "missing" && <input type="checkbox" aria-label={i.name} checked={missing.includes(i.id)} onChange={(e) => setMissing((m) => (e.target.checked ? [...m, i.id] : m.filter((x) => x !== i.id)))} className="mt-1 size-4 accent-[var(--ms-mint-700)]" />}
@@ -91,33 +91,33 @@ export function OrderDrawer({
           ))}
         </ul>
         {o.note && (
-          <p className="flex items-start gap-2 rounded-[14px] bg-[#FEF9C3] px-3.5 py-3 text-[13px] text-[#854D0E]">
+          <p className="flex items-start gap-2 rounded-md bg-[#FEF9C3] px-3.5 py-3 text-label text-[#854D0E]">
             <MessageSquare className="mt-0.5 size-4 shrink-0" aria-hidden />{t("customerNote", { note: o.note })}
           </p>
         )}
-        <dl className="grid grid-cols-[1fr_auto] gap-y-2 text-[14px]">
+        <dl className="grid grid-cols-[1fr_auto] gap-y-2 text-body">
           <dt>{t("subtotal")}</dt><dd className="tabular-nums">{money(o.totals.subtotal)}</dd>
           {commission != null && (<><dt>{t("commission")}</dt><dd className="tabular-nums">− {money(commission)}</dd></>)}
-          {net != null && (<><dt className="text-[16px] font-bold">{t("net")}</dt><dd className="text-[16px] font-bold tabular-nums">{money(net)}</dd></>)}
+          {net != null && (<><dt className="text-body-lg font-bold">{t("net")}</dt><dd className="text-body-lg font-bold tabular-nums">{money(net)}</dd></>)}
         </dl>
         {isNew && mode === "view" && (
           <>
             <div className="flex flex-col gap-2">
-              <span className="text-[13px] font-semibold">{t("prep")}</span>
+              <span className="text-label font-semibold">{t("prep")}</span>
               <div role="radiogroup" aria-label={t("prep")} className="ms-glass-flat grid grid-cols-4 rounded-full p-1">
                 {PREP.map((m) => (
-                  <button key={m} type="button" role="radio" aria-checked={prep === m} onClick={() => onPrep(m)} className="rounded-full py-1.5 text-[13px] font-medium aria-checked:bg-white aria-checked:font-bold aria-checked:shadow-e1">
+                  <button key={m} type="button" role="radio" aria-checked={prep === m} onClick={() => onPrep(m)} className="rounded-full py-1.5 text-label font-medium aria-checked:bg-white aria-checked:font-bold aria-checked:shadow-e1">
                     {t("min", { n: m })}
                   </button>
                 ))}
               </div>
             </div>
-            <button type="button" onClick={() => setMode("missing")} className="self-start text-[13px] text-muted underline underline-offset-4">{t("missingLink")}</button>
+            <button type="button" onClick={() => setMode("missing")} className="self-start text-label text-muted underline underline-offset-4">{t("missingLink")}</button>
           </>
         )}
         {mode === "missing" && (
-          <div className="flex flex-col gap-2 rounded-[14px] bg-black/[.03] p-3">
-            <p className="text-[13px]">{t("missingHint")}</p>
+          <div className="flex flex-col gap-2 rounded-md bg-black/[.03] p-3">
+            <p className="text-label">{t("missingHint")}</p>
             <div className="flex gap-2">
               <Button size="sm" variant="danger" disabled={!missing.length || busy} onClick={() => onUnavailable(missing)}>{t("missingSend")}</Button>
               <Button size="sm" variant="ghost" onClick={() => { setMode("view"); setMissing([]); }}>{tt("common.cancel")}</Button>
@@ -125,9 +125,9 @@ export function OrderDrawer({
           </div>
         )}
         {isNew && mode === "reject" && (
-          <label className="flex flex-col gap-1 text-[13px] font-semibold">
+          <label className="flex flex-col gap-1 text-label font-semibold">
             {tt("merchant.orders.rejectReason")}
-            <select className="min-h-10 rounded-[12px] border-0 bg-surface-muted px-3 text-label font-normal" value={reason} onChange={(e) => setReason(e.target.value as RejectReason)}>
+            <select className="min-h-10 rounded-md border-0 bg-surface-muted px-3 text-label font-normal" value={reason} onChange={(e) => setReason(e.target.value as RejectReason)}>
               {REASONS.map((r) => <option key={r} value={r}>{tt(`orders.rejectReason.${r}`)}</option>)}
             </select>
           </label>

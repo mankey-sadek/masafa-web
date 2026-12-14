@@ -51,7 +51,7 @@ function Plot({ drivers, boundary, now, label, selected, onSelect }: { drivers: 
   const py = (lat: number) => H / 2 - (lat - cy) * scale;
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="h-auto w-full rounded-[16px] bg-[#ECE7E2]">
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="h-auto w-full rounded-lg bg-[#ECE7E2]">
       <defs>
         <pattern id="grid" width="64" height="64" patternUnits="userSpaceOnUse">
           <path d="M 64 0 L 0 0 0 64" fill="none" stroke="#fff" strokeWidth="6" />
@@ -178,7 +178,7 @@ export function LiveMapView() {
                       type="button"
                       onClick={() => setPicked(d.id)}
                       aria-pressed={selected?.id === d.id}
-                      className={`flex w-full items-center justify-between gap-2 rounded-[10px] px-2 py-1.5 text-label ${selected?.id === d.id ? "bg-black/5" : "hover:bg-black/[0.03]"}`}
+                      className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-label ${selected?.id === d.id ? "bg-black/5" : "hover:bg-black/[0.03]"}`}
                     >
                       <span className="flex items-center gap-2">
                         <span aria-hidden className="size-2.5 rounded-full" style={{ background: MODE_FILL[driverMode(d)] }} />

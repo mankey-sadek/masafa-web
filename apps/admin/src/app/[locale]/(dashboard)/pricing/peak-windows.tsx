@@ -105,7 +105,7 @@ function AddWindow({ dayName, onDone }: { dayName: (d: number) => string; onDone
   };
   const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV((s) => ({ ...s, [k]: e.target.value }));
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 rounded-[16px] bg-black/[0.03] p-3" noValidate>
+    <form onSubmit={submit} className="flex flex-col gap-3 rounded-lg bg-black/[0.03] p-3" noValidate>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Input label={t("nameAr")} value={v.nameAr} onChange={set("nameAr")} />
         <Input label={t("nameEn")} dir="ltr" value={v.nameEn} onChange={set("nameEn")} />

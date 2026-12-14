@@ -99,14 +99,14 @@ function Identity({ s }: { s: MerchantStore }) {
   return (
     <Card className="flex flex-col gap-4" role="region" aria-label={t("identity")}>
       <CardTitle>{t("identity")}</CardTitle>
-      <label className="group relative block h-36 cursor-pointer overflow-hidden rounded-[14px] bg-[var(--ms-mint-100,#D1FAE5)]">
+      <label className="group relative block h-36 cursor-pointer overflow-hidden rounded-md bg-[var(--ms-mint-100,#D1FAE5)]">
         {cover ? <img src={cover} alt="" className="size-full object-cover" /> : <span className="grid size-full place-items-center text-caption text-[var(--ms-mint-700)]">{t("cover")}</span>}
         <span className="absolute bottom-2 end-2 rounded-full bg-white/90 px-3 py-1 text-caption font-semibold opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100">{t("changeCover")}</span>
         {file("cover")}
       </label>
       <div className="flex items-center gap-3">
-        {logo ? <img src={logo} alt="" className="size-[72px] rounded-[14px] object-cover" /> : <span className="grid size-[72px] place-items-center rounded-[14px] bg-[var(--ms-mint-100,#D1FAE5)] text-caption text-[var(--ms-mint-700)]">{t("logo")}</span>}
-        <label className="ms-glass inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-[14px] font-semibold">
+        {logo ? <img src={logo} alt="" className="size-[72px] rounded-md object-cover" /> : <span className="grid size-[72px] place-items-center rounded-md bg-[var(--ms-mint-100,#D1FAE5)] text-caption text-[var(--ms-mint-700)]">{t("logo")}</span>}
+        <label className="ms-glass inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-body font-semibold">
           <Upload className="size-[18px]" aria-hidden />{t("changeLogo")}{file("logo")}
         </label>
       </div>
@@ -134,7 +134,7 @@ function HoursCard({ hours, onChange }: { hours: Hours[]; onChange: (h: Hours[])
         const open = rows.length > 0;
         return (
           <li key={d} className="flex flex-wrap items-center gap-3 border-b border-black/5 py-2.5 last:border-0">
-            <span className="w-20 text-[14px] font-semibold">{dayName(d)}</span>
+            <span className="w-20 text-body font-semibold">{dayName(d)}</span>
             <Switch
               label={dayName(d)}
               checked={open}
@@ -143,7 +143,7 @@ function HoursCard({ hours, onChange }: { hours: Hours[]; onChange: (h: Hours[])
             {open ? (
               <div className="flex flex-col gap-1.5">
                 {rows.map(({ h, i }, k) => (
-                  <div key={i} className="flex items-center gap-1.5 text-[13px]">
+                  <div key={i} className="flex items-center gap-1.5 text-label">
                     <input type="time" dir="ltr" aria-label={`${t("opens")} ${dayName(d)}`} value={h.opensAt} onChange={(e) => set(i, { opensAt: e.target.value })} className="ms-glass-flat h-8 rounded-full px-2.5 tabular-nums" />
                     <span aria-hidden>–</span>
                     <input type="time" dir="ltr" aria-label={`${t("closes")} ${dayName(d)}`} value={h.closesAt} onChange={(e) => set(i, { closesAt: e.target.value })} className="ms-glass-flat h-8 rounded-full px-2.5 tabular-nums" />
@@ -156,7 +156,7 @@ function HoursCard({ hours, onChange }: { hours: Hours[]; onChange: (h: Hours[])
                 ))}
               </div>
             ) : (
-              <span className="text-[13px] text-muted">{t("closedDay")}</span>
+              <span className="text-label text-muted">{t("closedDay")}</span>
             )}
           </li>
         );

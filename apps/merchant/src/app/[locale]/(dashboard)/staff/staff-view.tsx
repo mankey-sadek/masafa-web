@@ -113,10 +113,10 @@ export function StaffView({ storeId, selfId }: { storeId: string; selfId: string
       />
       <Card className="flex flex-col gap-3">
         <CardTitle>{t("matrix")}</CardTitle>
-        <div className="ms-glass-flat overflow-x-auto rounded-[18px] px-1.5 py-1">
-          <table className="w-full text-[14px]">
+        <div className="ms-glass-flat overflow-x-auto rounded-card px-1.5 py-1">
+          <table className="w-full text-body">
             <thead>
-              <tr className="text-[12px] text-muted">
+              <tr className="text-caption text-muted">
                 <th className="px-3.5 py-2.5 text-start font-medium">{t("permission")}</th>
                 <th className="px-3.5 py-2.5 font-medium">{t("roles.MERCHANT_OWNER")}</th>
                 <th className="px-3.5 py-2.5 font-medium">{t("roles.MERCHANT_STAFF")}</th>

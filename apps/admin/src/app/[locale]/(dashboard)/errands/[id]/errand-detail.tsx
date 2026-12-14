@@ -49,7 +49,7 @@ export function ErrandDetailView({ id }: { id: string }) {
   const current = steps.findIndex((s) => s !== "CANCELLED" && !reached(s as (typeof FLOW)[number]));
   const stepLabel = (s: string) => (s === "BILL" ? e("billStep") : t(`admin.orders.jobStatus.${s}`));
   const crumbs = (
-    <nav aria-label={e("crumbs")} className="flex items-center gap-1 text-[13px] text-muted">
+    <nav aria-label={e("crumbs")} className="flex items-center gap-1 text-label text-muted">
       <Link href="/orders" className="text-link underline underline-offset-4">{t("admin.nav.orders")}</Link>
       <ChevronLeft className="size-3.5 ltr:rotate-180" aria-hidden />
       <span dir="ltr">{ref}</span>
@@ -63,13 +63,13 @@ export function ErrandDetailView({ id }: { id: string }) {
         subtitle={crumbs}
         actions={
           d.recipient.phone && (
-            <a href={`tel:${d.recipient.phone}`} className="ms-glass inline-flex min-h-9 items-center gap-2 rounded-full px-5 text-[14px] font-semibold">
+            <a href={`tel:${d.recipient.phone}`} className="ms-glass inline-flex min-h-9 items-center gap-2 rounded-full px-5 text-body font-semibold">
               <MessageSquare className="size-[18px]" aria-hidden />{t("admin.order.contactCustomer")}
             </a>
           )
         }
       />
-      <div className="flex flex-wrap items-center gap-2 text-[13px]">
+      <div className="flex flex-wrap items-center gap-2 text-label">
         <Badge tone={STATUS_TONE[d.status] ?? "neutral"}>{t(`admin.orders.jobStatus.${d.status}`)}</Badge>
         <Badge tone="neutral" dot={false}>{e("service")}</Badge>
         <Badge tone={BILL_TONE[x.billStatus]}>{e(`bill.${x.billStatus}`)}</Badge>
@@ -82,9 +82,9 @@ export function ErrandDetailView({ id }: { id: string }) {
               <CardTitle>{e("items")}</CardTitle>
               <span className="text-caption text-muted">{e("itemsDone", { done: x.items.filter((i) => i.status !== "PENDING" && i.status !== "SUBSTITUTE_PROPOSED").length, total: x.items.length })}</span>
             </div>
-            <div className="ms-glass-flat overflow-x-auto rounded-[18px] px-1.5 py-1">
-              <table className="ms-zebra w-full text-[14px]">
-                <thead className="text-[12px] text-muted">
+            <div className="ms-glass-flat overflow-x-auto rounded-card px-1.5 py-1">
+              <table className="ms-zebra w-full text-body">
+                <thead className="text-caption text-muted">
                   <tr>
                     <th className="px-3.5 py-2.5 text-start font-medium">{e("item")}</th>
                     <th className="px-3.5 py-2.5 font-medium">{t("admin.order.qty")}</th>
@@ -103,7 +103,7 @@ export function ErrandDetailView({ id }: { id: string }) {
                             {ph?.photoUrl && (
                               <a href={ph.photoUrl} target="_blank" rel="noreferrer" aria-label={e("photoOf", { name: i.name })}>
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img src={ph.photoUrl} alt="" className="size-10 rounded-[10px] object-cover" />
+                                <img src={ph.photoUrl} alt="" className="size-10 rounded-md object-cover" />
                               </a>
                             )}
                             <div className="min-w-0">
@@ -134,12 +134,12 @@ export function ErrandDetailView({ id }: { id: string }) {
                 </tbody>
               </table>
             </div>
-            {x.note && <p className="rounded-[12px] bg-[#FEF9C3] px-3 py-2 text-[13px]">{t("admin.order.note", { note: x.note })}</p>}
+            {x.note && <p className="rounded-md bg-[#FEF9C3] px-3 py-2 text-label">{t("admin.order.note", { note: x.note })}</p>}
           </Card>
           <Card className="flex flex-col gap-3" role="region" aria-label={e("billTitle")}>
             <CardTitle>{e("billTitle")}</CardTitle>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_220px]">
-              <dl className="grid grid-cols-[1fr_auto] content-start gap-y-2 px-1 text-[14px]">
+              <dl className="grid grid-cols-[1fr_auto] content-start gap-y-2 px-1 text-body">
                 <dt>{e("goodsExpectedAtOrder")}</dt><dd className="tabular-nums">{money(x.goodsExpected)}</dd>
                 <dt>{e("goodsExpectedNow")}</dt><dd className="tabular-nums">{money(expectedNow)}</dd>
                 <dt className="font-bold">{e("goodsActual")}</dt>
@@ -153,7 +153,7 @@ export function ErrandDetailView({ id }: { id: string }) {
                 </dd>
                 <dt>{e("deliveryFee")}</dt><dd className="tabular-nums">{money(x.deliveryFee)}</dd>
                 <dt>{e("shoppingFee")}</dt><dd className="tabular-nums">{money(x.shoppingFee)}</dd>
-                <dt className="text-[16px] font-bold">{e("totalToPay")}</dt><dd className="text-[16px] font-bold tabular-nums">{money(x.totalToPay)}</dd>
+                <dt className="text-body-lg font-bold">{e("totalToPay")}</dt><dd className="text-body-lg font-bold tabular-nums">{money(x.totalToPay)}</dd>
                 <dt className="text-caption text-muted">{e("rules")}</dt>
                 <dd className="text-caption text-muted">
                   {e("rulesValue", { cap: money(x.goodsCap ?? 200000), pct: bpsToPercent(x.approvalThresholdBps ?? 2000) })}
@@ -163,10 +163,10 @@ export function ErrandDetailView({ id }: { id: string }) {
                 {d.errandPhotos?.receiptPhotoUrl ? (
                   <a href={d.errandPhotos.receiptPhotoUrl} target="_blank" rel="noreferrer" aria-label={e("receipt")}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={d.errandPhotos.receiptPhotoUrl} alt={e("receipt")} className="aspect-[3/4] w-full rounded-[14px] object-cover" />
+                    <img src={d.errandPhotos.receiptPhotoUrl} alt={e("receipt")} className="aspect-[3/4] w-full rounded-md object-cover" />
                   </a>
                 ) : (
-                  <div className="grid aspect-[3/4] w-full place-items-center rounded-[14px] bg-black/5 text-muted">
+                  <div className="grid aspect-[3/4] w-full place-items-center rounded-md bg-black/5 text-muted">
                     <span className="flex flex-col items-center gap-1 text-caption"><Receipt className="size-6" aria-hidden />{e("noReceipt")}</span>
                   </div>
                 )}
@@ -189,7 +189,7 @@ export function ErrandDetailView({ id }: { id: string }) {
                     <span aria-hidden className={`grid size-[26px] shrink-0 place-items-center rounded-full border-2 ${bad ? "border-[#DC2626] bg-[#DC2626]" : h ? "border-[var(--ms-mint-500)] bg-[var(--ms-mint-500)]" : now ? "border-[var(--ms-mint-500)] bg-white ring-4 ring-[rgba(52,211,153,.25)]" : "border-black/15 bg-white"}`}>
                       {h && <Check className={`size-3.5 ${bad ? "text-white" : "text-black"}`} />}
                     </span>
-                    <span className={`flex-1 text-[14px] ${h || now ? "font-semibold" : "text-muted"}`}>{stepLabel(s)}</span>
+                    <span className={`flex-1 text-body ${h || now ? "font-semibold" : "text-muted"}`}>{stepLabel(s)}</span>
                     <span className="text-caption text-muted tabular-nums">{h ? fmtDate(time, h.at) : now ? t("admin.order.now") : ""}</span>
                   </li>
                 );
@@ -204,7 +204,7 @@ export function ErrandDetailView({ id }: { id: string }) {
             {d.driver ? (
               <Party letter="أ" title={d.driver.name ?? "—"} sub={[d.driver.vehicle, d.driver.plateNumber, d.driver.phone].filter(Boolean).join(" · ")} href={`/drivers/${d.driver.id}`} />
             ) : (
-              <p className="py-3 text-[13px] text-muted">{t("admin.order.noDriver")}</p>
+              <p className="py-3 text-label text-muted">{t("admin.order.noDriver")}</p>
             )}
           </Card>
         </div>
@@ -217,12 +217,12 @@ function Party({ letter, title, sub, href }: { letter: string; title: React.Reac
   const t = useTranslations("admin.order");
   return (
     <div className="flex items-center gap-3 border-b border-black/5 py-3 last:border-0">
-      <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-[rgba(52,211,153,.18)] text-[16px] font-bold text-[var(--ms-mint-700)]">{letter}</span>
+      <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-[rgba(52,211,153,.18)] text-body-lg font-bold text-[var(--ms-mint-700)]">{letter}</span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="font-bold">{title}</span>
         <span className="truncate text-caption text-muted" dir="auto">{sub}</span>
       </span>
-      {href && <Link href={href} className="text-[13px] text-link underline underline-offset-4">{t("profile")}</Link>}
+      {href && <Link href={href} className="text-label text-link underline underline-offset-4">{t("profile")}</Link>}
     </div>
   );
 }

@@ -101,7 +101,7 @@ export function ReadField({ label, value, ltr }: { label: string; value?: string
   return (
     <div className="flex flex-col gap-1.5">
       <span className="text-label font-semibold text-muted">{label}</span>
-      <div dir={ltr ? "ltr" : undefined} className={`flex min-h-input items-center rounded-[12px] bg-white/75 px-3 text-body-lg ${ltr ? "justify-end" : ""}`}>{value || "—"}</div>
+      <div dir={ltr ? "ltr" : undefined} className={`flex min-h-input items-center rounded-md bg-white/75 px-3 text-body-lg ${ltr ? "justify-end" : ""}`}>{value || "—"}</div>
     </div>
   );
 }
