@@ -117,12 +117,12 @@ export function AuditView() {
     { accessorKey: "createdAt", header: a("time"), cell: ({ row }) => <span className="tabular-nums">{fmtDate(dateFmt, row.original.createdAt)}</span> },
     { id: "actor", header: a("actor"), cell: ({ row }) => <span dir="ltr" title={row.original.actorId}>{byId.get(row.original.actorId)?.phone ?? row.original.actorId.slice(0, 8)}</span> },
     { id: "role", header: a("role"), cell: ({ row }) => { const r = role(row.original.actorId); return r ? <Badge tone={r === "ADMIN" ? "brand" : "info"}>{t(`admin.team.roles.${r}`)}</Badge> : <span className="text-muted">—</span>; } },
-    { id: "op", header: a("action"), cell: ({ row }) => <span className="font-semibold">{op(row.original)}</span> },
+    { id: "op", header: a("action"), cell: ({ row }) => <span className="block max-w-48 truncate font-semibold" dir="auto" title={row.original.action}>{op(row.original)}</span> },
     {
       id: "details",
       header: a("details"),
       cell: ({ row }) => (
-        <details className="max-w-xs">
+        <details className="max-w-52">
           <summary className="cursor-pointer truncate text-muted" dir="auto">{summary(row.original)}</summary>
           <pre dir="ltr" className="mt-2 max-w-md overflow-auto whitespace-pre-wrap text-caption">
             {JSON.stringify({ action: row.original.action, path: row.original.path, params: row.original.params, body: row.original.body, status: row.original.status, resultId: row.original.resultId }, null, 2)}

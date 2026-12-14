@@ -3,9 +3,10 @@
 import { itemOptionsText, type OrderView, type RejectReason } from "@masafa/api";
 import { Badge, Button } from "@masafa/ui";
 import { formatMoney, orderRef, fmtDate } from "@masafa/utils";
-import { Clock, MessageSquare, X } from "lucide-react";
+import { MessageSquare, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { AcceptTimer } from "./accept-timer";
 
 const PREP = [10, 15, 20, 30] as const;
 const REASONS: RejectReason[] = ["TOO_BUSY", "OUT_OF_STOCK", "CLOSED", "OTHER"];
@@ -41,18 +42,15 @@ export function OrderDrawer({
   const [mode, setMode] = useState<"view" | "reject" | "missing">("view");
   const [reason, setReason] = useState<RejectReason>("TOO_BUSY");
   const [missing, setMissing] = useState<string[]>([]);
-  const [now, setNow] = useState(() => Date.now());
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     document.addEventListener("keydown", esc);
     ref.current?.focus();
-    return () => { clearInterval(id); document.removeEventListener("keydown", esc); };
+    return () => document.removeEventListener("keydown", esc);
   }, [onClose]);
   const money = (v: number) => formatMoney(v, locale);
   const isNew = o.status === "PENDING";
-  const left = o.decisionDeadline ? Math.max(0, Math.ceil((new Date(o.decisionDeadline).getTime() - now) / 1000)) : null;
   const commission = o.commissionBps != null ? Math.round((o.totals.subtotal * o.commissionBps) / 10_000) : null;
   const net = commission != null ? o.totals.subtotal - commission : null;
   const time = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-EG", { timeStyle: "short" });
@@ -71,11 +69,7 @@ export function OrderDrawer({
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone="info">{tt(`orders.status.${o.status}`)}</Badge>
           <Badge tone="neutral" dot={false}>{tt(`orders.payment.${o.paymentMethod}`)}</Badge>
-          {isNew && left != null && (
-            <span className="ms-auto flex items-center gap-1 text-label font-semibold text-danger" role="timer">
-              <Clock className="size-4" aria-hidden />{t("autoReject", { time: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` })}
-            </span>
-          )}
+          {isNew && o.acceptBy && <span className="ms-auto"><AcceptTimer deadline={o.acceptBy} className="text-label" /></span>}
         </div>
         <ul className="ms-glass-flat flex flex-col rounded-lg px-3.5" aria-label={t("items")}>
           {o.items.map((i) => (

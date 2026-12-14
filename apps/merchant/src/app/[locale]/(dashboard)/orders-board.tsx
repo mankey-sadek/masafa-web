@@ -10,6 +10,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { catalogMocks, type MerchantStore } from "@/lib/catalog";
 import { useNewOrderAlert } from "@/lib/use-new-order-alert";
+import { AcceptTimer } from "./accept-timer";
 import { useMerchantPrefs } from "@/lib/merchant-prefs";
 import { useStoreEvents } from "@/lib/use-store-events";
 import { OrderDrawer, printReceipt } from "./order-drawer";
@@ -184,7 +185,7 @@ export function OrdersBoard({ storeId, q }: { storeId: string; q?: string }) {
                       </span>
                       <span className="flex flex-col items-end gap-0.5">
                         <span className="text-label font-bold tabular-nums">{formatMoney(o.totals.total, locale)}</span>
-                        {isNew && o.decisionDeadline && <AutoRejectTimer deadline={o.decisionDeadline} />}
+                        {isNew && o.acceptBy && <AcceptTimer deadline={o.acceptBy} />}
                       </span>
                     </div>
                     <p className="text-caption text-muted">{summary(o)}</p>
@@ -316,20 +317,3 @@ function BoardToolbar({ alertsOn, onAlerts, storeId }: { alertsOn: boolean; onAl
   );
 }
 
-/** التصميم M01: عدّاد الرفض التلقائي على كارت الطلب الجديد (يتحدث كل ثانية). */
-function AutoRejectTimer({ deadline }: { deadline: string }) {
-  const t = useTranslations("merchant.drawer");
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, []);
-  const left = Math.max(0, Math.ceil((new Date(deadline).getTime() - now) / 1000));
-  if (Number.isNaN(left)) return null;
-  return (
-    <span role="timer" className={`flex items-center gap-1 text-caption font-semibold tabular-nums ${left <= 60 ? "text-danger" : "text-warning"}`}>
-      <Clock aria-hidden size={12} />
-      {t("autoReject", { time: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` })}
-    </span>
-  );
-}

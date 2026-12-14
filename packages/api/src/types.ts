@@ -84,8 +84,10 @@ export interface OrderView {
   cancelReason: string | null;
   createdAt: string;
   deliveredAt: string | null;
-  /** آخر وقت لقرار المتجر قبل الرفض التلقائي (PENDING فقط). */
+  /** آخر وقت لقرار العميل لما صنف يبقى غير متوفر (ITEM_UNAVAILABLE). */
   decisionDeadline?: string | null;
+  /** المتجر المفروض يقبل قبل الوقت ده (PENDING فقط، وصول الطلب + دقيقتين). مفيش إلغاء تلقائي عند الصفر. */
+  acceptBy?: string | null;
   /** عمولة المنصة على المجموع قبل الخصم. */
   commissionBps?: number;
 }

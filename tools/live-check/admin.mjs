@@ -89,11 +89,17 @@ for (const p of PAGES) {
 }
 // الجداول على شاشة 1100px: هل في عمود مقصوص (الجدول أعرض من الإطار أو الصفحة أعرض من الشاشة)؟
 await page.setViewportSize({ width: 1100, height: 800 });
-for (const p of ["/orders", "/customers", "/drivers", "/merchants", "/finance", "/support", "/audit"]) {
+for (const p of ["/orders", "/customers", "/drivers", "/merchants", "/finance", "/support", "/audit", "/offers", "/banners", "/pricing", "/reports"]) {
   await page.goto(`${BASE}${p}`, { waitUntil: "domcontentloaded" });
   await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => {});
+  if (p === "/reports") {
+    const tab = page.getByRole("radio", { name: /المناديب/ });
+    if (await tab.count()) { await tab.first().click(); await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => {}); }
+  }
   const m = await page.evaluate(() => {
-    const t = document.querySelector("table");
+    // أعرض جدول بالنسبة لإطاره في الصفحة.
+    const ts = [...document.querySelectorAll("table")];
+    const t = ts.sort((a, b) => (b.scrollWidth - (b.parentElement?.clientWidth ?? 0)) - (a.scrollWidth - (a.parentElement?.clientWidth ?? 0)))[0];
     return { table: t?.scrollWidth ?? 0, frame: t?.parentElement?.clientWidth ?? 0, page: document.documentElement.scrollWidth, vw: innerWidth };
   });
   console.log(`width ${p}: ${JSON.stringify(m)}`);

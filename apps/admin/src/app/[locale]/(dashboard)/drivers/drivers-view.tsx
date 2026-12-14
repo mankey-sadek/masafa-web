@@ -202,7 +202,7 @@ export function DriversView({ initialQuery = "" }: { initialQuery?: string }) {
   const v = useTranslations("vehicle");
 
   const columns: ColumnDef<AdminDriver>[] = [
-    { id: "name", header: t("admin.drivers.driver"), cell: ({ row }) => <span className="font-semibold">{row.original.fullName ?? "—"}</span> },
+    { id: "name", header: t("admin.drivers.driver"), cell: ({ row }) => <span className="font-semibold">{row.original.fullName || <span className="font-normal text-muted">{t("admin.orders.noName")}</span>}</span> },
     { id: "phone", header: t("admin.drivers.phone"), cell: ({ row }) => <span dir="ltr" className="tabular-nums" title={row.original.phone}>{maskPhone(row.original.phone)}</span> },
     {
       id: "vehicle",

@@ -11,6 +11,18 @@ import { cn } from "../lib/cn";
 import { Button } from "./button";
 import { EmptyState, ErrorState, LoadingState, NoResultsState } from "./state";
 
+declare module "@tanstack/react-table" {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  interface ColumnMeta<TData, TValue> {
+    /** نص طويل يلتف على أكثر من سطر بدل ما يوسّع الجدول (الافتراضي سطر واحد). */
+    wrap?: boolean;
+    /** عنوان العمود يلتف على سطرين (للعناوين الطويلة فوق أرقام قصيرة). */
+    wrapHeader?: boolean;
+    /** تفاصيل ثانوية تظهر من عرض xl فقط علشان الجدول يدخل في الشاشات الأصغر. */
+    xlOnly?: boolean;
+  }
+}
+
 /**
  * جدول بيانات يعمل بالترقيم والفرز من الخادم فقط (قاعدة: لا تحميل لكل البيانات).
  * الصفحة الأب تملك الحالة (page, sorting) وتمررها لاستعلام TanStack Query.
@@ -93,7 +105,7 @@ export function DataTable<T>({
                       key={header.id}
                       scope="col"
                       aria-sort={dir === "asc" ? "ascending" : dir === "desc" ? "descending" : undefined}
-                      className="px-2.5 py-2.5 text-start text-caption font-medium whitespace-nowrap xl:px-3.5"
+                      className={cn("px-2.5 py-2.5 text-start text-caption font-medium xl:px-3.5", header.column.columnDef.meta?.wrapHeader || header.column.columnDef.meta?.wrap ? "whitespace-normal" : "whitespace-nowrap", header.column.columnDef.meta?.xlOnly && "hidden xl:table-cell")}
                     >
                       {header.isPlaceholder ? null : sortable ? (
                         <button
@@ -117,7 +129,7 @@ export function DataTable<T>({
             {table.getRowModel().rows.map((row) => (
               <tr key={row.id} className="transition-colors hover:bg-white/60">
                 {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id} className="px-2.5 py-[11px] whitespace-nowrap xl:px-3.5">
+                  <td key={cell.id} className={cn("px-2.5 py-[11px] xl:px-3.5", cell.column.columnDef.meta?.wrap ? "min-w-20 max-w-56 whitespace-normal" : "whitespace-nowrap", cell.column.columnDef.meta?.xlOnly && "hidden xl:table-cell")}>
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </td>
                 ))}

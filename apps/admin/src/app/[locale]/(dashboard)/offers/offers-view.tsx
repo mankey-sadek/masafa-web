@@ -61,7 +61,7 @@ function Decide({ o }: { o: Offer }) {
       </div>
     );
   return (
-    <div className="flex gap-1">
+    <div className="flex flex-col items-start gap-1">
       <Button size="sm" variant="primary" aria-label={`${t("approve")} ${o.titleAr}`} disabled={decide.isPending} onClick={() => decide.mutate(true)}>{t("approve")}</Button>
       <Button size="sm" variant="ghost" onClick={() => setRejecting(true)}>{t("reject")}</Button>
     </div>
@@ -131,16 +131,16 @@ export function OffersView() {
   });
 
   const cols: ColumnDef<Offer>[] = [
-    { id: "store", header: t("store"), cell: ({ row }) => <span className="font-semibold">{row.original.storeName ?? tp("allStores")}</span> },
-    { id: "title", header: t("offer"), cell: ({ row }) => (
+    { id: "store", header: t("store"), meta: { wrap: true }, cell: ({ row }) => <span className="font-semibold">{row.original.storeName ?? tp("allStores")}</span> },
+    { id: "title", header: t("offer"), meta: { wrap: true }, cell: ({ row }) => (
       <span className="flex flex-col items-start gap-1">
         <span className="rounded-full bg-[var(--ms-mint-500)] px-2.5 py-0.5 text-caption font-bold text-black">{value(row.original)}</span>
         <span className="text-caption text-muted">{locale === "ar" ? row.original.titleAr : row.original.titleEn}</span>
         {row.original.code && <span dir="ltr" className="w-fit rounded-full bg-surface-muted px-2 font-mono text-caption">{row.original.code}</span>}
       </span>
     ) },
-    { id: "scope", header: t("scope"), cell: ({ row }) => t(`scopes.${row.original.scope ?? "ALL"}`) },
-    { id: "limit", header: t("limit"), cell: ({ row }) => (
+    { id: "scope", header: t("scope"), meta: { wrap: true }, cell: ({ row }) => t(`scopes.${row.original.scope ?? "ALL"}`) },
+    { id: "limit", header: t("limit"), meta: { wrap: true }, cell: ({ row }) => (
       <span className="flex flex-col text-caption">
         {row.original.maxDiscount ? <span>{t("maxShort", { amount: formatMoney(row.original.maxDiscount, locale) })}</span> : null}
         {row.original.minOrderAmount ? <span className="text-muted">{t("minShort", { amount: formatMoney(row.original.minOrderAmount, locale) })}</span> : null}
@@ -166,14 +166,14 @@ export function OffersView() {
       const u = (row.original as Offer & { usedCount?: number | null }).usedCount;
       return u == null ? "—" : <span className="tabular-nums">{nf.format(u)}</span>;
     } },
-    { id: "status", header: t("status"), cell: ({ row }) => (
+    { id: "status", header: t("status"), meta: { wrap: true }, cell: ({ row }) => (
       <span className="flex flex-col gap-0.5">
         <Badge tone={offerTone[row.original.status!]}>{tp(`statuses.${row.original.status}`)}</Badge>
         {row.original.rejectionReason && <span className="text-caption text-muted">{row.original.rejectionReason}</span>}
       </span>
     ) },
-    { id: "actions", header: "", cell: ({ row }) => (
-      <div className="flex flex-wrap gap-1">
+    { id: "actions", header: "", meta: { wrap: true }, cell: ({ row }) => (
+      <div className="flex flex-col items-start gap-1">
         {row.original.status === "PENDING" && <Decide o={row.original} />}
         <Button size="sm" variant="ghost" onClick={() => setEditing((e) => ({ offer: row.original, n: e.n + 1 }))}>{t("edit")}</Button>
       </div>
