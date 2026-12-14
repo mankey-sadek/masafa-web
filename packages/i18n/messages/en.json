@@ -1626,7 +1626,8 @@
     },
     "drawer": {
       "open": "{ref} details",
-      "autoReject": "Auto-rejects in {time}",
+      "acceptWithin": "Accept within {time}",
+      "acceptLate": "Late by {time}",
       "items": "Items",
       "customerNote": "Customer note: “{note}”",
       "subtotal": "Subtotal",

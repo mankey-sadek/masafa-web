@@ -202,7 +202,7 @@ export function BannersView() {
             <thead className="text-caption text-muted">
               <tr>
                 {(["banner", "title", "placement", "period", "order", "status", "ctr"] as const).map((h) => (
-                  <th key={h} className={`px-2 py-2 text-start font-medium ${h === "banner" || h === "placement" || h === "period" || h === "ctr" ? "hidden md:table-cell" : ""}`}>{t(`col.${h}`)}</th>
+                  <th key={h} className={`px-2 py-2 text-start font-medium ${h === "banner" ? "hidden xl:table-cell" : h === "placement" || h === "period" || h === "ctr" ? "hidden md:table-cell" : ""}`}>{t(`col.${h}`)}</th>
                 ))}
                 <th className="px-2 py-2"><span className="sr-only">{t("col.actions")}</span></th>
               </tr>
@@ -218,8 +218,8 @@ export function BannersView() {
                 aria-label={b.titleAr}
                 className={editing.id === b.id ? "outline outline-2 -outline-offset-2 outline-[var(--ms-mint-500)]" : undefined}
               >
-                <td className="hidden px-2 py-2 md:table-cell"><div className="w-28"><BannerPreview b={b} imageUrl={b.imageUrl} locale={locale} adLabel={t("ad")} compact /></div></td>
-                <td className="min-w-44 px-2 py-2">
+                <td className="hidden px-2 py-2 xl:table-cell"><div className="w-28"><BannerPreview b={b} imageUrl={b.imageUrl} locale={locale} adLabel={t("ad")} compact /></div></td>
+                <td className="min-w-36 px-2 py-2">
                   <span className="font-semibold">{locale === "ar" ? b.titleAr : b.titleEn}</span>
                   {(b.sponsorStoreId || b.audience === "NEW_USERS") && (
                     <span className="block text-caption text-muted">

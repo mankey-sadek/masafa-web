@@ -125,7 +125,7 @@ export function RideFareRules() {
             <thead className="text-caption text-muted">
               <tr>
                 {["vehicle", "zone", "baseFare", "perKm", "perMinute", "minimumFare", "surge", "commission", ...(showHistory ? ["validFrom", "validTo"] : [])].map((h) => (
-                  <th key={h} scope="col" className="px-3 py-2 text-start font-medium whitespace-nowrap">{t(`admin.pricing.${h}`)}</th>
+                  <th key={h} scope="col" className="px-2.5 py-2 text-start font-medium xl:px-3">{t(`admin.pricing.${h}`)}</th>
                 ))}
                 <th className="px-3 py-2"><span className="sr-only">{t("admin.pricing.actions")}</span></th>
               </tr>
@@ -135,17 +135,17 @@ export function RideFareRules() {
                 const Icon = VEHICLE_ICON[r.vehicleType as keyof typeof VEHICLE_ICON] ?? Car;
                 return (
                   <tr key={r.id} className={r.validTo ? "text-muted" : undefined}>
-                    <td className="px-3 py-2 whitespace-nowrap font-semibold"><span className="inline-flex items-center gap-2"><Icon className="size-4" aria-hidden />{t(`vehicle.${r.vehicleType}`)}</span></td>
-                    <td className="px-3 py-2 whitespace-nowrap">{zoneName(r.zoneId)}</td>
-                    <td className="px-3 py-2 tabular-nums whitespace-nowrap">{money(r.baseFare)}</td>
-                    <td className="px-3 py-2 tabular-nums whitespace-nowrap">{money(r.perKm)}</td>
-                    <td className="px-3 py-2 tabular-nums whitespace-nowrap">{money(r.perMinute)}</td>
-                    <td className="px-3 py-2 tabular-nums whitespace-nowrap">{money(r.minimumFare)}</td>
-                    <td className="px-3 py-2 tabular-nums whitespace-nowrap" dir="ltr">×{r.surgeMultiplierBps / 10000}</td>
-                    <td className="px-3 py-2 tabular-nums whitespace-nowrap">{bpsToPercent(r.commissionBps)}٪</td>
-                    {showHistory && <td className="px-3 py-2 whitespace-nowrap">{fmtDate(dateFmt, r.validFrom)}</td>}
-                    {showHistory && <td className="px-3 py-2 whitespace-nowrap">{r.validTo ? fmtDate(dateFmt, r.validTo) : "—"}</td>}
-                    <td className="px-3 py-2 text-end">{!r.validTo && <Button size="sm" variant="ghost" aria-label={`${t("admin.pricing.edit")} ${t(`vehicle.${r.vehicleType}`)}`} onClick={() => editFrom(r)}>{t("admin.pricing.edit")}</Button>}</td>
+                    <td className="px-2.5 py-2 xl:px-3 whitespace-nowrap font-semibold"><span className="inline-flex items-center gap-2"><Icon className="size-4" aria-hidden />{t(`vehicle.${r.vehicleType}`)}</span></td>
+                    <td className="px-2.5 py-2 xl:px-3 whitespace-nowrap">{zoneName(r.zoneId)}</td>
+                    <td className="px-2.5 py-2 xl:px-3 tabular-nums whitespace-nowrap">{money(r.baseFare)}</td>
+                    <td className="px-2.5 py-2 xl:px-3 tabular-nums whitespace-nowrap">{money(r.perKm)}</td>
+                    <td className="px-2.5 py-2 xl:px-3 tabular-nums whitespace-nowrap">{money(r.perMinute)}</td>
+                    <td className="px-2.5 py-2 xl:px-3 tabular-nums whitespace-nowrap">{money(r.minimumFare)}</td>
+                    <td className="px-2.5 py-2 xl:px-3 tabular-nums whitespace-nowrap" dir="ltr">×{r.surgeMultiplierBps / 10000}</td>
+                    <td className="px-2.5 py-2 xl:px-3 tabular-nums whitespace-nowrap">{bpsToPercent(r.commissionBps)}٪</td>
+                    {showHistory && <td className="px-2.5 py-2 xl:px-3 whitespace-nowrap">{fmtDate(dateFmt, r.validFrom)}</td>}
+                    {showHistory && <td className="px-2.5 py-2 xl:px-3 whitespace-nowrap">{r.validTo ? fmtDate(dateFmt, r.validTo) : "—"}</td>}
+                    <td className="px-2.5 py-2 xl:px-3 text-end">{!r.validTo && <Button size="sm" variant="ghost" aria-label={`${t("admin.pricing.edit")} ${t(`vehicle.${r.vehicleType}`)}`} onClick={() => editFrom(r)}>{t("admin.pricing.edit")}</Button>}</td>
                   </tr>
                 );
               })}
