@@ -117,7 +117,7 @@ export function AuditView() {
     { accessorKey: "createdAt", header: a("time"), cell: ({ row }) => <span className="tabular-nums">{fmtDate(dateFmt, row.original.createdAt)}</span> },
     { id: "actor", header: a("actor"), cell: ({ row }) => <span dir="ltr" title={row.original.actorId}>{byId.get(row.original.actorId)?.phone ?? row.original.actorId.slice(0, 8)}</span> },
     { id: "role", header: a("role"), cell: ({ row }) => { const r = role(row.original.actorId); return r ? <Badge tone={r === "ADMIN" ? "brand" : "info"}>{t(`admin.team.roles.${r}`)}</Badge> : <span className="text-muted">—</span>; } },
-    { id: "op", header: a("action"), cell: ({ row }) => <span className="block max-w-48 truncate font-semibold" dir="auto" title={row.original.action}>{op(row.original)}</span> },
+    { id: "op", header: a("action"), cell: ({ row }) => <span className="block max-w-40 truncate font-semibold" dir="auto" title={row.original.action}>{op(row.original)}</span> },
     {
       id: "details",
       header: a("details"),
@@ -130,7 +130,7 @@ export function AuditView() {
         </details>
       ),
     },
-    { id: "ip", header: a("ip"), cell: ({ row }) => <span dir="ltr" className="block max-w-28 truncate font-mono text-caption" title={row.original.ip ?? undefined}>{row.original.ip?.replace(/^::ffff:/, "") ?? "—"}</span> },
+    { id: "ip", header: a("ip"), meta: { xlOnly: true }, cell: ({ row }) => <span dir="ltr" className="block max-w-28 truncate font-mono text-caption" title={row.original.ip ?? undefined}>{row.original.ip?.replace(/^::ffff:/, "") ?? "—"}</span> },
   ];
   const exportCsv = () =>
     csv([[a("time"), a("actor"), a("action"), a("details"), a("ip")], ...(query.data?.items ?? []).map((e) => [e.createdAt, byId.get(e.actorId)?.phone ?? e.actorId, op(e), summary(e), e.ip ?? ""])], "audit-log.csv");
