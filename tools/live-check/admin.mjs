@@ -26,6 +26,14 @@ const page = await ctx.newPage();
 let errors = [];
 page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
 page.on("console", (m) => { if (m.type() === "error") errors.push(`console: ${m.text().slice(0, 300)}`); });
+// 401 من الـ BFF: نطبع المسار وكود الخطأ بس (من غير قيم) علشان نعرف SESSION_REVOKED ولا TOKEN_INVALID.
+let unauth = 0;
+page.on("response", async (r) => {
+  if (r.status() !== 401 || unauth >= 5) return;
+  unauth++;
+  const code = await r.json().then((b) => b?.code ?? b?.error?.code ?? "?").catch(() => "?");
+  console.log(`401 ${new URL(r.url()).pathname} code=${code}`);
+});
 const shapes = {};
 const keysOf = (o) => (o && typeof o === "object" && !Array.isArray(o) ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v === null ? "null" : Array.isArray(v) ? "array" : typeof v])) : typeof o);
 page.on("response", async (r) => {
