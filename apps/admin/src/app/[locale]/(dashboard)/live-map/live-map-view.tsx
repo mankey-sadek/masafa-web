@@ -103,7 +103,11 @@ export function LiveMapView() {
     return () => clearInterval(i);
   }, []);
 
-  const boundary = useMemo(() => rings(zones.data?.find((z) => z.id === zone)?.boundary), [zones.data, zone]);
+  // «كل المناطق» (منطقة التتبع الافتراضية) ما لهاش حدود في /admin/zones: نرسم حدود كل المناطق علشان الخريطة ما تبقاش فاضية.
+  const boundary = useMemo(
+    () => (zone === DEFAULT_ZONE ? (zones.data ?? []).flatMap((z) => rings(z.boundary)) : rings(zones.data?.find((z) => z.id === zone)?.boundary)),
+    [zones.data, zone],
+  );
   const [mode, setMode] = useState<"" | DriverMode>("");
   const [picked, setPicked] = useState<string>();
   const active = drivers.filter((d) => now - d.recordedAt <= STALE_MS);
@@ -150,7 +154,12 @@ export function LiveMapView() {
           ) : drivers.length === 0 && boundary.length === 0 ? (
             <EmptyState title={t("admin.liveMap.noDrivers")} />
           ) : (
-            <Plot drivers={shown} boundary={boundary} now={now} label={t("admin.liveMap.mapLabel", { count: active.length })} selected={selected?.id} onSelect={setPicked} />
+            <div className="relative">
+              <Plot drivers={shown} boundary={boundary} now={now} label={t("admin.liveMap.mapLabel", { count: active.length })} selected={selected?.id} onSelect={setPicked} />
+              {drivers.length === 0 && (
+                <p role="status" className="ms-glass absolute inset-x-0 top-3 mx-auto w-fit rounded-full px-4 py-1.5 text-label font-semibold">{t("admin.liveMap.noDrivers")}</p>
+              )}
+            </div>
           )}
           <div className="flex flex-wrap items-center gap-4 px-2 pt-2 text-caption text-muted">
             {(["available", "delivery", "ride"] as const).map((m) => (

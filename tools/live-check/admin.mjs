@@ -87,6 +87,20 @@ for (const p of PAGES) {
     }
   }
 }
+// الجداول على شاشة 1100px: هل في عمود مقصوص (الجدول أعرض من الإطار أو الصفحة أعرض من الشاشة)؟
+await page.setViewportSize({ width: 1100, height: 800 });
+for (const p of ["/orders", "/customers", "/drivers", "/merchants", "/finance", "/support", "/audit"]) {
+  await page.goto(`${BASE}${p}`, { waitUntil: "domcontentloaded" });
+  await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => {});
+  const m = await page.evaluate(() => {
+    const t = document.querySelector("table");
+    return { table: t?.scrollWidth ?? 0, frame: t?.parentElement?.clientWidth ?? 0, page: document.documentElement.scrollWidth, vw: innerWidth };
+  });
+  console.log(`width ${p}: ${JSON.stringify(m)}`);
+  if (m.table > m.frame + 4 || m.page > m.vw + 4) { results.push({ page: `${p} @1100`, ok: true, crashed: false, errors: [`table wider than its frame: ${JSON.stringify(m)}`] }); await shot(`${p}-1100`); }
+}
+await page.setViewportSize({ width: 1440, height: 900 });
+
 // جرس الإشعارات: العدد لازم يساوي القائمة
 await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
 await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => {});

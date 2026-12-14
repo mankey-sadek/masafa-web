@@ -1,5 +1,10 @@
 import type { CursorPage, OrderStatus, OrderView, RejectReason } from "@masafa/api";
 
+/** الصنف الأول بإضافة «جبنة شيدر» زي اللي بيرجع من الـ API. */
+function withOptions(o: OrderView): OrderView {
+  return { ...o, items: o.items.map((i, n) => (n === 0 ? { ...i, options: [{ groupId: "g1", optionId: "o1", nameAr: "جبنة شيدر", nameEn: "Cheddar", priceDelta: 500 }] } : i)) };
+}
+
 function order(n: number, status: OrderStatus, items: [string, number, number][], minutesAgo: number): OrderView {
   const lines = items.map(([name, quantity, unitPrice], i) => ({
     id: `item-${n}-${i}`,
@@ -35,7 +40,7 @@ function order(n: number, status: OrderStatus, items: [string, number, number][]
 
 // بيانات وضع NEXT_PUBLIC_USE_MOCKS=1 (في ذاكرة المتصفح)
 let orders: OrderView[] = [
-  { ...order(20431, "PENDING", [["شاورما فراخ", 2, 6500], ["بطاطس", 1, 3000]], 1), note: "من غير شطة لو سمحت", decisionDeadline: new Date(Date.now() + 4 * 60_000).toISOString(), commissionBps: 1500 } as OrderView,
+  { ...withOptions(order(20431, "PENDING", [["شاورما فراخ", 2, 6500], ["بطاطس", 1, 3000]], 1)), note: "من غير شطة لو سمحت", decisionDeadline: new Date(Date.now() + 4 * 60_000).toISOString(), commissionBps: 1500 } as OrderView,
   order(20428, "ACCEPTED", [["وجبة عائلية", 1, 40500]], 9),
   order(20425, "READY", [["عصير مانجو", 3, 2500]], 16),
 ];

@@ -194,6 +194,7 @@ test("merchant order drawer: details, net, accept with prep time", async ({ page
   const drawer = page.getByRole("dialog", { name: "MS-20431" });
   await expect(drawer.getByText("ملاحظة العميل: «من غير شطة لو سمحت»")).toBeVisible();
   await expect(drawer.getByText("صافي لك")).toBeVisible();
+  await expect(drawer.getByText(/جبنة شيدر/)).toBeVisible();
   await expect(drawer.getByRole("timer")).toContainText("يُرفض تلقائيًا");
   await drawer.getByRole("radio", { name: "20 د" }).click();
   await drawer.getByText(/صنف غير متوفر/).click();
@@ -240,4 +241,11 @@ test("merchant settings: change bank account with SMS code; SMS alert saved", as
   await sms.click();
   await expect(sms).toHaveAttribute("aria-checked", "true");
   await expect(page.getByRole("button", { name: "حفظ التغييرات" })).toBeEnabled();
+});
+
+test("merchant new-order card shows item options and an auto-reject countdown", async ({ page }) => {
+  await page.goto("/");
+  const card = page.getByRole("article", { name: "MS-20431" });
+  await expect(card.getByText(/جبنة شيدر/)).toBeVisible();
+  await expect(card.getByRole("timer")).toContainText("يُرفض تلقائيًا");
 });

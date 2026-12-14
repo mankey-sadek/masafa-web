@@ -74,6 +74,8 @@ export interface OrderView {
     quantity: number;
     unitPrice: number;
     lineTotal: number;
+    /** الإضافات المختارة (مثل «جبنة شيدر»)، priceDelta بالقروش. */
+    options?: OrderItemOption[];
     note: string | null;
     unavailable: boolean;
     removed: boolean;
@@ -211,4 +213,11 @@ export interface AdminCustomer {
 }
 export interface AdminCustomerDetail extends AdminCustomer {
   addresses: { id: string; label: string; area: string; street?: string | null; building?: string | null; floor?: string | null; apartment?: string | null; isDefault?: boolean }[];
+}
+
+export interface OrderItemOption { groupId?: string; optionId?: string; nameAr: string; nameEn?: string | null; priceDelta?: number }
+
+/** أسماء إضافات الصنف بلغة الواجهة، مفصولة بفاصلة: «جبنة شيدر، صوص حار». */
+export function itemOptionsText(item: { options?: OrderItemOption[] | null }, locale: string): string {
+  return (item.options ?? []).map((o) => (locale === "en" && o.nameEn ? o.nameEn : o.nameAr)).filter(Boolean).join(locale === "en" ? ", " : "، ");
 }

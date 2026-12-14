@@ -28,7 +28,6 @@ function useCursor() {
   };
 }
 
-const shortId = (id?: string) => <span dir="ltr" className="font-mono text-label">{id?.slice(0, 8)}</span>;
 
 const MOCK_CUSTOMERS = ["هالة سمير", "مصطفى كمال", "نور الهدى", "طارق فؤاد", "ريم خالد", "عمرو جمال"];
 const MOCK_NAMES: Record<string, string> = { "store-1": "مشويات أبو علي", "5b1c0e2a-0000-4000-8000-000000000001": "مشويات أبو علي", "5b1c0e2a-0000-4000-8000-000000000003": "بقالة الحي", "store-2": "بيتزا الحي", "store-3": "سوبر ماركت النور", "store-4": "حلواني الشام", "driver-1": "محمود سامي", "customer-1": "سارة أحمد", "customer-2": "كريم محمد", "customer-3": "منى علي", "customer-4": "أحمد حسن", "customer-5": "ياسمين عادل" };
@@ -55,7 +54,22 @@ export function NameCell({ kind, id }: { kind: "store" | "driver" | "customer"; 
       return d.fullName ?? d.phone ?? null;
     },
   });
-  return q.data ? <span className="font-semibold" title={id}>{q.data}</span> : shortId(id);
+  if (q.isPending && id) return <span className="text-muted">…</span>;
+  return q.data ? <PersonName value={q.data} id={id} /> : <span className="text-muted" title={id}>—</span>;
+}
+
+/** اسم شخص؛ لو مفيش اسم ورجع رقم تليفون بنعرضه «بدون اسم» والرقم تحته بدل ما يبان كأنه اسم. */
+export function PersonName({ value, id }: { value: string; id?: string }) {
+  const t = useTranslations("admin.orders");
+  if (/^\+?[\d\s-]{8,}$/.test(value)) {
+    return (
+      <span className="flex flex-col" title={id}>
+        <span className="text-muted">{t("noName")}</span>
+        <span dir="ltr" className="text-caption tabular-nums text-muted">{value.replace(/^\+20/, "0")}</span>
+      </span>
+    );
+  }
+  return <span className="font-semibold" title={id}>{value}</span>;
 }
 
 export function ReportsView() {

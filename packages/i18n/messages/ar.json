@@ -56,7 +56,8 @@
       "custom": "مخصص",
       "lastWeek": "الأسبوع الماضي"
     },
-    "brand": "مسافة السكة"
+    "brand": "مسافة السكة",
+    "close": "إغلاق"
   },
   "auth": {
     "title": "تسجيل الدخول",
@@ -648,7 +649,7 @@
     },
     "liveMap": {
       "zone": "المنطقة",
-      "defaultZone": "المنطقة الافتراضية (التجمع)",
+      "defaultZone": "كل المناطق",
       "state": {
         "live": "متصل",
         "connecting": "جارٍ الاتصال",
@@ -838,7 +839,8 @@
         "payments": "الدفع",
         "notifications": "الإشعارات",
         "orders": "الطلبات"
-      }
+      },
+      "notSet": "لم يُضبط بعد"
     },
     "goodwill": {
       "title": "تعويض في المحفظة",
@@ -1090,7 +1092,8 @@
         "NO_DRIVER_FOUND": "لا يوجد مندوب",
         "DELIVERY_FAILED": "تعذّر التسليم",
         "RETURNED": "أُعيد للمرسل"
-      }
+      },
+      "noName": "بدون اسم"
     },
     "alerts": {
       "title": "الإشعارات",
@@ -1167,7 +1170,8 @@
       "kind": {
         "orders": "توصيل",
         "rides": "مشوار",
-        "parcels": "طرد"
+        "parcels": "طرد",
+        "errands": "اتسوقلي"
       }
     },
     "customerProfile": {

@@ -4,7 +4,7 @@ import { ORDER_STATUS_TONE, unwrap, type CursorPage, type OrderStatus, type Orde
 import { useApi } from "@masafa/api/react";
 import { Badge, Button, DataTable, FilterPill, PageHeader, Segmented } from "@masafa/ui";
 import { X } from "lucide-react";
-import { NameCell } from "../reports/reports-view";
+import { NameCell, PersonName } from "../reports/reports-view";
 import { formatMoney, lastDays, orderRef } from "@masafa/utils";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -123,7 +123,7 @@ export function OrdersTable({ initialQuery = "" }: { initialQuery?: string }) {
   const columns: ColumnDef<Job>[] = [
     { id: "number", header: t("admin.orders.order"), cell: ({ row }) => <span dir="ltr" className="font-bold">{jobRef(row.original)}</span> },
     { id: "service", header: t("admin.orders.service"), cell: ({ row }) => t(`admin.orders.serviceName.${row.original.kind}`) },
-    { id: "customer", header: t("admin.orders.customer"), cell: ({ row }) => row.original.customerName ?? (row.original.customerId ? <NameCell kind="customer" id={row.original.customerId} /> : "—") },
+    { id: "customer", header: t("admin.orders.customer"), cell: ({ row }) => row.original.customerName ? <PersonName value={row.original.customerName} id={row.original.customerId} /> : (row.original.customerId ? <NameCell kind="customer" id={row.original.customerId} /> : "—") },
     { id: "store", header: t("admin.orders.store"), cell: ({ row }) => row.original.storeName ?? (row.original.storeId ? <NameCell kind="store" id={row.original.storeId} /> : <span className="text-muted">—</span>) },
     { id: "driver", header: t("admin.orders.driver"), cell: ({ row }) => row.original.driverName ?? (row.original.driverId ? <NameCell kind="driver" id={row.original.driverId} /> : <span className="text-muted">—</span>) },
     { id: "total", header: t("orders.total"), cell: ({ row }) => <span className="tabular-nums">{formatMoney(row.original.total, locale)}</span> },
