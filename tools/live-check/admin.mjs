@@ -98,7 +98,7 @@ for (const p of PAGES) {
 }
 // الجداول على شاشة 1100px: هل في عمود مقصوص (الجدول أعرض من الإطار أو الصفحة أعرض من الشاشة)؟
 await page.setViewportSize({ width: 1100, height: 800 });
-for (const p of ["/orders", "/customers", "/drivers", "/merchants", "/finance", "/support", "/audit", "/offers", "/banners", "/pricing", "/reports"]) {
+for (const p of ["/orders", "/customers", "/drivers", "/merchants", "/finance", "/support", "/audit", "/offers", "/banners", "/ads", "/pricing", "/reports"]) {
   await page.goto(`${BASE}${p}`, { waitUntil: "domcontentloaded" });
   await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => {});
   if (p === "/reports") {

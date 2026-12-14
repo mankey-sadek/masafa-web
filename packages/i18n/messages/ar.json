@@ -1389,7 +1389,9 @@
         "CARD_PAYMENT": "دفع بالبطاقة",
         "PAYOUT": "سحب",
         "PAYOUT_HOLD": "حجز سحب",
-        "PAYOUT_RELEASE": "إلغاء حجز سحب"
+        "PAYOUT_RELEASE": "إلغاء حجز سحب",
+        "AD_CHARGE": "رسوم إعلان",
+        "AD_REFUND": "استرداد إعلان"
       },
       "orderRef": "مستحق طلب MS-{n}",
       "balanceHint": "يُحوَّل في التسوية القادمة",

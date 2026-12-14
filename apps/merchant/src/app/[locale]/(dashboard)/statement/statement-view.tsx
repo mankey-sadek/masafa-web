@@ -31,7 +31,7 @@ export interface WalletTx {
   commissionBps?: number | null;
   discount?: number | null;
 }
-const KINDS = ["ORDER_SETTLEMENT", "REFUND", "WALLET_PAYMENT", "WALLET_PAYMENT_REVERSAL", "CARD_PAYMENT", "PAYOUT", "PAYOUT_HOLD", "PAYOUT_RELEASE"];
+const KINDS = ["ORDER_SETTLEMENT", "REFUND", "WALLET_PAYMENT", "WALLET_PAYMENT_REVERSAL", "CARD_PAYMENT", "PAYOUT", "PAYOUT_HOLD", "PAYOUT_RELEASE", "AD_CHARGE", "AD_REFUND"];
 const PAGE_SIZE = 20;
 
 async function mockSummary(): Promise<StoreReport> {
