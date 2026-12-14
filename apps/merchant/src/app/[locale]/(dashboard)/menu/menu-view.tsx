@@ -306,7 +306,7 @@ function ProductRow({ storeId, p, categories, onEdit }: { storeId: string; p: Pr
     <tr aria-label={name}>
       <td className="px-3 py-2">
         <div className="flex items-center gap-3">
-          {p.imageUrl ? <img src={p.imageUrl} alt="" className="size-10 rounded-[10px] object-cover" /> : <span className="size-10 rounded-[10px] bg-[var(--ms-mint-50)]" aria-hidden />}
+          {p.imageUrl ? <img src={p.imageUrl} alt="" className="size-10 rounded-md object-cover" /> : <span className="size-10 rounded-md bg-[var(--ms-mint-50)]" aria-hidden />}
           <span className="flex flex-col">
             <span className="font-semibold">{name}</span>
             {!p.isAvailable && <span className="text-caption text-warning">{t("unavailable")}</span>}
@@ -388,14 +388,14 @@ export function MenuView({ storeId }: { storeId: string }) {
         <Card><ProductForm key={panel.edit.id} storeId={storeId} categories={categories} product={panel.edit} onDone={() => setPanel(null)} /></Card>
       )}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[13rem_minmax(0,1fr)]">
-        <nav aria-label={t("categories")} className="ms-glass flex flex-col gap-0.5 rounded-[20px] p-2">
+        <nav aria-label={t("categories")} className="ms-glass flex flex-col gap-0.5 rounded-card p-2">
           {filters.map((f) => (
             <button
               key={f.key}
               type="button"
               aria-pressed={active === f.key}
               onClick={() => setFilter(f.key)}
-              className={`flex min-h-10 items-center justify-between gap-2 rounded-[12px] px-3 text-start text-label ${active === f.key ? "bg-[var(--ms-tint-active)] font-bold text-text" : "text-muted hover:bg-white/60"}`}
+              className={`flex min-h-10 items-center justify-between gap-2 rounded-md px-3 text-start text-label ${active === f.key ? "bg-[var(--ms-tint-active)] font-bold text-text" : "text-muted hover:bg-white/60"}`}
             >
               <span className={f.hidden ? "line-through" : undefined}>{f.label}</span>
               <span className="tabular-nums text-caption">{f.n}</span>

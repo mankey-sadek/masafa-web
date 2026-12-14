@@ -13,13 +13,13 @@ export function BannerPreview({ b, imageUrl, locale, adLabel, compact }: { b: Pa
   const pick = (a?: string | null, e?: string | null) => (ar ? a : e || a) || "";
   return (
     <div
-      className={`ms-gloss relative flex flex-col justify-center overflow-hidden rounded-[24px] ${compact ? "h-14 w-28 p-2" : "h-[168px] w-full max-w-md p-5"}`}
+      className={`ms-gloss relative flex flex-col justify-center overflow-hidden rounded-card ${compact ? "h-14 w-28 p-2" : "h-[168px] w-full max-w-md p-5"}`}
       style={{ background: b.style === "IMAGE" && imageUrl ? `center/cover url(${imageUrl})` : STYLE_BG[b.style ?? "MINT"], color: dark ? "#fff" : "#111" }}
       aria-hidden={compact}
     >
       {b.sponsorStoreId && !compact && <span className="absolute end-3 top-3 rounded-full bg-black/40 px-2 text-[11px] font-semibold text-white">{adLabel}</span>}
       {!compact && pick(b.kickerAr, b.kickerEn) && <span className="text-caption font-semibold opacity-80">{pick(b.kickerAr, b.kickerEn)}</span>}
-      <span className={compact ? "truncate text-[10px] font-bold" : "text-[24px] font-bold leading-tight"}>{pick(b.titleAr, b.titleEn)}</span>
+      <span className={compact ? "truncate text-[10px] font-bold" : "text-h1 font-bold leading-tight"}>{pick(b.titleAr, b.titleEn)}</span>
       {!compact && pick(b.subtitleAr, b.subtitleEn) && <span className="text-label opacity-85">{pick(b.subtitleAr, b.subtitleEn)}</span>}
       {!compact && pick(b.ctaTextAr, b.ctaTextEn) && (
         <span className={`mt-3 inline-flex w-fit rounded-full px-4 py-1.5 text-label font-bold ${dark ? "bg-[#34d399] text-black" : "bg-black text-white"}`}>{pick(b.ctaTextAr, b.ctaTextEn)}</span>

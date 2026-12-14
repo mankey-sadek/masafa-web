@@ -72,12 +72,12 @@ const MATRIX: Record<StaffRole, (typeof AREAS)[number][]> = {
 function Matrix() {
   const t = useTranslations("admin.team");
   return (
-    <div className="ms-glass overflow-x-auto rounded-[18px] px-1.5 py-1">
-      <table className="ms-zebra w-full text-[14px]" aria-label={t("matrix")}>
+    <div className="ms-glass overflow-x-auto rounded-card px-1.5 py-1">
+      <table className="ms-zebra w-full text-body" aria-label={t("matrix")}>
         <thead className="text-muted">
           <tr>
-            <th className="px-3.5 py-2.5 text-start text-[12px] font-medium">{t("permission")}</th>
-            {(Object.keys(MATRIX) as StaffRole[]).map((r) => <th key={r} className="px-3.5 py-2.5 text-center text-[12px] font-medium">{t(`roles.${r}`)}</th>)}
+            <th className="px-3.5 py-2.5 text-start text-caption font-medium">{t("permission")}</th>
+            {(Object.keys(MATRIX) as StaffRole[]).map((r) => <th key={r} className="px-3.5 py-2.5 text-center text-caption font-medium">{t(`roles.${r}`)}</th>)}
           </tr>
         </thead>
         <tbody>

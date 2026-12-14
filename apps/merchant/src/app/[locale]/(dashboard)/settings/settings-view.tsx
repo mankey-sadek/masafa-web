@@ -117,7 +117,7 @@ export function SettingsView({ storeId, isOwner }: { storeId?: string; isOwner: 
 
         <Card id="settings-printer" className="flex scroll-mt-24 flex-col gap-3">
           <CardTitle>{t("printer.title")}</CardTitle>
-          <div className="flex items-center justify-between gap-3 rounded-[14px] bg-[var(--ms-mint-50)] p-3">
+          <div className="flex items-center justify-between gap-3 rounded-md bg-[var(--ms-mint-50)] p-3">
             <span className="flex items-center gap-2 text-label"><Check aria-hidden size={18} className="text-[var(--ms-mint-700)]" />{t("printer.status")}</span>
             <Button variant="outline" size="sm" onClick={testPrint}><Printer aria-hidden size={16} strokeWidth={1.8} />{t("printer.test")}</Button>
           </div>

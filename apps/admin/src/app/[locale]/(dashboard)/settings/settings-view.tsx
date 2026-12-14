@@ -84,7 +84,7 @@ function Field({ s, raw, error, canEdit, onChange }: { s: PlatformSetting; raw: 
   if (!s.editable || !canEdit)
     return (
       <div className="flex flex-wrap items-center justify-between gap-2 py-1.5">
-        <span className="text-[14px]">{s.labelAr}</span>
+        <span className="text-body">{s.labelAr}</span>
         <span className="flex items-center gap-2">
           <span className="tabular-nums font-semibold" dir={s.type === "text" ? "ltr" : undefined}>{fmt(s.value, s.unit)}</span>
           {!s.editable && <Badge tone="neutral">{t("fixed")}</Badge>}
@@ -192,7 +192,7 @@ export function SettingsView({ role }: { role: string }) {
     <ul className="flex flex-col gap-1">
       {keys.map((k) => (
         <li key={k}>
-          <Link href={ELSEWHERE_PAGE[k] ?? "/"} className="flex items-center justify-between rounded-[12px] p-2 hover:bg-white/60">
+          <Link href={ELSEWHERE_PAGE[k] ?? "/"} className="flex items-center justify-between rounded-md p-2 hover:bg-white/60">
             <span className="font-semibold text-link">{st(`managed.${k}`)}</span>
             <span aria-hidden className="text-muted rtl:rotate-180">›</span>
           </Link>
@@ -202,7 +202,7 @@ export function SettingsView({ role }: { role: string }) {
   );
   const gateway = (
     <Card className="flex flex-wrap items-center gap-3">
-      <span className="grid size-10 place-items-center rounded-[12px] bg-[#FEF3C7] text-[#B45309]"><CreditCard className="size-5" aria-hidden /></span>
+      <span className="grid size-10 place-items-center rounded-md bg-[#FEF3C7] text-[#B45309]"><CreditCard className="size-5" aria-hidden /></span>
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="font-bold">{st("gateway")}</span>
         <span className="text-caption text-muted">{st("gatewayHint")}</span>

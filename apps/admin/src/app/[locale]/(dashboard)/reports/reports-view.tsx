@@ -228,7 +228,7 @@ function ReadyReports({ range }: { range: { from: string; to: string } }) {
   ];
   return (
     <Card className="flex flex-col gap-2.5 !p-4">
-      <h2 className="text-[16px] font-bold">{t("ready")}</h2>
+      <h2 className="text-body-lg font-bold">{t("ready")}</h2>
       <DataTable columns={cols} data={[...READY]} getRowId={(r) => r.key} labels={labels} />
     </Card>
   );

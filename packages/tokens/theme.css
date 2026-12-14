@@ -61,6 +61,8 @@
   --radius-sm: var(--ms-radius-sm);
   --radius-md: var(--ms-radius-md);
   --radius-lg: var(--ms-radius-lg);
+  --radius-card: var(--ms-radius-card);
+  --radius-sheet: var(--ms-radius-sheet);
 
   --shadow-card: var(--ms-shadow-e1);
   --shadow-e1: var(--ms-shadow-e1);

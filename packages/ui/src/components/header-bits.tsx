@@ -19,7 +19,7 @@ export function HeaderSearch({ placeholder, label, defaultValue = "", onSearch }
         placeholder={placeholder}
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        className="ms-glass-flat h-9 w-full rounded-full border-0 ps-9 pe-3 text-[14px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ms-focus)]"
+        className="ms-glass-flat h-9 w-full rounded-full border-0 ps-9 pe-3 text-body outline-none focus-visible:ring-2 focus-visible:ring-[var(--ms-focus)]"
       />
     </form>
   );
@@ -64,7 +64,7 @@ export function AvatarMenu({ initial, label, children }: { initial: string; labe
         {initial}
       </button>
       {open && (
-        <div role="menu" className="ms-glass absolute end-0 top-11 z-40 flex min-w-48 flex-col gap-1 rounded-[16px] p-2 text-label">
+        <div role="menu" className="ms-glass absolute end-0 top-11 z-40 flex min-w-48 flex-col gap-1 rounded-lg p-2 text-label">
           {children}
         </div>
       )}

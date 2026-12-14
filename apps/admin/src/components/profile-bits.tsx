@@ -20,7 +20,7 @@ import type { Ticket } from "@/app/[locale]/(dashboard)/support/support-view";
 
 export function Crumbs({ parent, href, current }: { parent: string; href: string; current: ReactNode }) {
   return (
-    <nav aria-label="breadcrumb" className="flex items-center gap-1 text-[13px] text-muted">
+    <nav aria-label="breadcrumb" className="flex items-center gap-1 text-label text-muted">
       <Link href={href} className="text-link underline underline-offset-4">{parent}</Link>
       <ChevronLeft className="size-3.5 ltr:rotate-180" aria-hidden />
       <span>{current}</span>

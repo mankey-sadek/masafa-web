@@ -37,7 +37,7 @@ export function CustomerWalletCard({ id }: { id: string }) {
       <CardTitle>{t("wallet")}</CardTitle>
       <span className="text-[30px] font-bold tabular-nums">{w.data ? money(w.data.balance) : w.isPending ? "…" : "—"}</span>
       {w.data && w.data.transactions.length > 0 && (
-        <ul className="flex flex-col gap-1.5 text-[13px]">
+        <ul className="flex flex-col gap-1.5 text-label">
           {w.data.transactions.slice(0, 5).map((x) => (
             <li key={x.id} className="flex items-center justify-between gap-2">
               <span className={x.direction === "CREDIT" ? "text-[var(--ms-mint-700)]" : ""}>
@@ -48,7 +48,7 @@ export function CustomerWalletCard({ id }: { id: string }) {
           ))}
         </ul>
       )}
-      {w.data && w.data.transactions.length === 0 && <p className="text-[13px] text-muted">{t("noWalletTx")}</p>}
+      {w.data && w.data.transactions.length === 0 && <p className="text-label text-muted">{t("noWalletTx")}</p>}
     </Card>
   );
 }

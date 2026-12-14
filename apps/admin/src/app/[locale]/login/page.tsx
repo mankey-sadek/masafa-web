@@ -13,7 +13,7 @@ export default async function LoginPage({ params }: { params: Promise<{ locale: 
   return (
     <AuthShell brand={t("common.brand")} title={t("admin.title")} subtitle={t("auth.tagline.admin")}>
       <LoginForm support={support} />
-      <p className="mt-5 text-center text-[13px]">
+      <p className="mt-5 text-center text-label">
         <Link href="/login" locale={locale === "ar" ? "en" : "ar"} className="font-semibold text-muted underline underline-offset-4">{locale === "ar" ? "English" : "العربية"}</Link>
       </p>
     </AuthShell>
