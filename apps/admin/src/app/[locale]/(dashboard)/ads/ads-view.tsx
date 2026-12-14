@@ -149,7 +149,7 @@ export function AdsView() {
   const locale = useLocale() as "ar" | "en";
   const { api, mock } = useApi();
   const labels = useTableLabels();
-  const [status, setStatus] = useState<"" | "PENDING" | "APPROVED" | "ENDED" | "REJECTED">("PENDING");
+  const [status, setStatus] = useState<"" | "PENDING" | "APPROVED" | "ENDED" | "REJECTED">("");
   const nf = new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-EG");
   const df = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-EG", { day: "numeric", month: "short" });
   const placements = useQuery({
@@ -172,15 +172,15 @@ export function AdsView() {
     queryFn: async (): Promise<Banner[]> => (mock ? promoMocks.banners("HOME_TOP") : (unwrap(await api.GET("/admin/banners", { params: { query: { placement: "HOME_TOP" } } })) as unknown as Banner[])),
   });
   const cols: ColumnDef<AdCampaign>[] = [
-    { id: "store", header: t("store"), cell: ({ row }) => <span className="font-semibold">{row.original.storeName ?? row.original.storeId?.slice(0, 8)}</span> },
-    { id: "placement", header: t("placement"), cell: ({ row }) => t(`placements.${row.original.placement}`) },
+    { id: "store", header: t("store"), meta: { wrap: true }, cell: ({ row }) => <span className="font-semibold">{row.original.storeName ?? row.original.storeId?.slice(0, 8)}</span> },
+    { id: "placement", header: t("placement"), meta: { wrap: true }, cell: ({ row }) => t(`placements.${row.original.placement}`) },
     { id: "dates", header: t("dates"), cell: ({ row }) => `${fmtDate(df, row.original.startsAt!)} – ${fmtDate(df, row.original.endsAt!)}` },
-    { id: "spend", header: t("spend"), cell: ({ row }) => <span className="tabular-nums">{formatMoney(row.original.spent ?? 0, locale)} / {formatMoney(row.original.budget ?? 0, locale)}</span> },
+    { id: "spend", header: t("spend"), meta: { wrapHeader: true }, cell: ({ row }) => <span className="tabular-nums">{formatMoney(row.original.spent ?? 0, locale)} / {formatMoney(row.original.budget ?? 0, locale)}</span> },
     { id: "impressions", header: t("impressions"), cell: ({ row }) => nf.format(row.original.impressions ?? 0) },
-    { id: "clicks", header: t("clicks"), cell: ({ row }) => nf.format(row.original.clicks ?? 0) },
-    { id: "orders", header: t("orders"), cell: ({ row }) => nf.format(row.original.orders ?? 0) },
+    { id: "clicks", header: t("clicks"), meta: { xlOnly: true }, cell: ({ row }) => nf.format(row.original.clicks ?? 0) },
+    { id: "orders", header: t("orders"), meta: { xlOnly: true }, cell: ({ row }) => nf.format(row.original.orders ?? 0) },
     { id: "status", header: t("status"), cell: ({ row }) => <Badge tone={campaignTone[row.original.status!]}>{t(`statuses.${row.original.status}`)}</Badge> },
-    { id: "actions", header: "", cell: ({ row }) => <CampaignActions c={row.original} banners={banners.data ?? []} /> },
+    { id: "actions", header: "", meta: { wrap: true }, cell: ({ row }) => <CampaignActions c={row.original} banners={banners.data ?? []} /> },
   ];
   return (
     <div className="flex flex-col gap-6">

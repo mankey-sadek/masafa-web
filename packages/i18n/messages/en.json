@@ -1389,7 +1389,9 @@
         "CARD_PAYMENT": "Card payment",
         "PAYOUT": "Payout",
         "PAYOUT_HOLD": "Payout hold",
-        "PAYOUT_RELEASE": "Payout hold released"
+        "PAYOUT_RELEASE": "Payout hold released",
+        "AD_CHARGE": "Ad fee",
+        "AD_REFUND": "Ad refund"
       },
       "orderRef": "Order MS-{n} due",
       "balanceHint": "Paid out at the next settlement",
