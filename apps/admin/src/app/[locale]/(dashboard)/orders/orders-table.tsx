@@ -133,11 +133,11 @@ export function OrdersTable({ initialQuery = "" }: { initialQuery?: string }) {
       header: "",
       cell: ({ row }) =>
         row.original.kind === "errands" ? (
-          <Link href={`/errands/${row.original.id}`} aria-label={`${t("admin.orders.view")} ${jobRef(row.original)}`} className="text-[13px] font-bold text-link underline underline-offset-4">
+          <Link href={`/errands/${row.original.id}`} aria-label={`${t("admin.orders.view")} ${jobRef(row.original)}`} className="text-label font-bold text-link underline underline-offset-4">
             {t("admin.orders.view")}
           </Link>
         ) : row.original.kind === "orders" ? (
-          <Link href={`/orders/${row.original.number}`} aria-label={`${t("admin.orders.view")} ${jobRef(row.original)}`} className="text-[13px] font-bold text-link underline underline-offset-4">
+          <Link href={`/orders/${row.original.number}`} aria-label={`${t("admin.orders.view")} ${jobRef(row.original)}`} className="text-label font-bold text-link underline underline-offset-4">
             {t("admin.orders.view")}
           </Link>
         ) : (
@@ -165,7 +165,7 @@ export function OrdersTable({ initialQuery = "" }: { initialQuery?: string }) {
           </FilterPill>
         ))}
         {number && (
-          <button type="button" className="ms-glass-flat inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold" aria-label={t("admin.orders.clearSearch")} onClick={() => { setSearch(""); reset(); }}>
+          <button type="button" className="ms-glass-flat inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-label font-semibold" aria-label={t("admin.orders.clearSearch")} onClick={() => { setSearch(""); reset(); }}>
             <span dir="ltr">{orderRef(number)}</span>
             <X className="size-3.5" aria-hidden />
           </button>

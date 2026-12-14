@@ -97,7 +97,7 @@ function TicketPanel({ id, selfId }: { id: string; selfId: string }) {
   return (
     <Card className="flex flex-col gap-3 self-start" role="region" aria-label={t("ticket", { n: tk.number })}>
       <div className="flex items-start justify-between gap-2">
-        <h2 className="text-[16px] font-bold"><span dir="ltr">T-{tk.number}</span> · {tk.subject}</h2>
+        <h2 className="text-body-lg font-bold"><span dir="ltr">T-{tk.number}</span> · {tk.subject}</h2>
         <PriorityBadge p={tk.priority} />
       </div>
       <span className="flex flex-wrap items-center gap-2 text-caption text-muted">
@@ -108,14 +108,14 @@ function TicketPanel({ id, selfId }: { id: string; selfId: string }) {
       </span>
       <ol className="flex max-h-[24rem] flex-col gap-2 overflow-auto" aria-label={t("messages")}>
         {tk.messages.map((m) => (
-          <li key={m.id} className={m.authorRole === "AGENT" ? "max-w-[85%] self-end rounded-[16px] rounded-ee-[4px] bg-[#111] px-3 py-2 text-white" : "max-w-[85%] self-start rounded-[16px] rounded-es-[4px] bg-white/80 px-3 py-2 shadow-e1"}>
-            <p className="whitespace-pre-wrap text-[14px]">{m.body}</p>
+          <li key={m.id} className={m.authorRole === "AGENT" ? "max-w-[85%] self-end rounded-lg rounded-ee-[4px] bg-[#111] px-3 py-2 text-white" : "max-w-[85%] self-start rounded-lg rounded-es-[4px] bg-white/80 px-3 py-2 shadow-e1"}>
+            <p className="whitespace-pre-wrap text-body">{m.body}</p>
             <span className={`text-[11px] ${m.authorRole === "AGENT" ? "text-white/70" : "text-muted"}`}>{m.authorRole === "AGENT" ? t("agent") : t("user")} · {fmtDate(fmt, m.createdAt)}</span>
           </li>
         ))}
       </ol>
       <div className="flex flex-wrap gap-2">
-        {tk.orderNumber != null && <Link href={`/orders?q=${tk.orderNumber}`} className="ms-glass-flat inline-flex h-8 items-center rounded-full px-3.5 text-[13px] font-medium">{t("fullRefund")}</Link>}
+        {tk.orderNumber != null && <Link href={`/orders?q=${tk.orderNumber}`} className="ms-glass-flat inline-flex h-8 items-center rounded-full px-3.5 text-label font-medium">{t("fullRefund")}</Link>}
         {tk.assignedTo !== selfId && <Button size="sm" variant="outline" disabled={assign.isPending} onClick={() => assign.mutate()}>{t("assignMe")}</Button>}
         {tk.status !== "RESOLVED" && !closed && <Button size="sm" variant="outline" disabled={status.isPending} onClick={() => status.mutate("RESOLVED")}>{t("resolve")}</Button>}
         {!closed && <Button size="sm" variant="ghost" disabled={status.isPending} onClick={() => status.mutate("CLOSED")}>{t("close")}</Button>}
@@ -123,7 +123,7 @@ function TicketPanel({ id, selfId }: { id: string; selfId: string }) {
       </div>
       <label className="flex items-center justify-between gap-2 text-label">
         {t("priorityLabel")}
-        <select className="ms-glass-flat h-8 rounded-full px-3 text-[13px]" value={tk.priority ?? "NORMAL"} disabled={priority.isPending} onChange={(e) => priority.mutate(e.target.value as Priority)}>
+        <select className="ms-glass-flat h-8 rounded-full px-3 text-label" value={tk.priority ?? "NORMAL"} disabled={priority.isPending} onChange={(e) => priority.mutate(e.target.value as Priority)}>
           {(["HIGH", "NORMAL", "LOW"] as const).map((p) => <option key={p} value={p}>{t(`priority.${p}`)}</option>)}
         </select>
       </label>

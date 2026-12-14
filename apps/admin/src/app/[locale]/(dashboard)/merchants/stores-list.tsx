@@ -76,7 +76,7 @@ function StorePanel({ s, mode, onClose }: { s: AdminStore; mode: Panel["mode"]; 
   return (
     <Card className="flex flex-col gap-3 self-start" role="region" aria-label={mode === "commission" ? `${t("editCommissionOf")} ${name}` : name}>
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-[16px] font-bold">{mode === "commission" ? `${t("editCommissionOf")} ${name}` : name}</h2>
+        <h2 className="text-body-lg font-bold">{mode === "commission" ? `${t("editCommissionOf")} ${name}` : name}</h2>
         <Button variant="ghost" size="sm" aria-label={c("cancel")} onClick={onClose}><X className="size-4" aria-hidden /></Button>
       </div>
       {mode === "commission" ? (
@@ -145,7 +145,7 @@ export function StoresList({ q = "", onAdd }: { q?: string; onAdd?: ReactNode })
       header: t("admin.merchants.store"),
       cell: ({ row }) => (
         <span className="flex items-center gap-2.5">
-          {row.original.logoUrl ? <img src={row.original.logoUrl} alt="" className="size-9 rounded-[8px] object-cover" /> : <span className="flex size-9 items-center justify-center rounded-[8px] bg-[#D1FAE5] text-[#065F46]" aria-hidden><Store className="size-4" /></span>}
+          {row.original.logoUrl ? <img src={row.original.logoUrl} alt="" className="size-9 rounded-sm object-cover" /> : <span className="flex size-9 items-center justify-center rounded-sm bg-[#D1FAE5] text-[#065F46]" aria-hidden><Store className="size-4" /></span>}
           <span className="font-semibold">{name(row.original)}</span>
         </span>
       ),
@@ -170,7 +170,7 @@ export function StoresList({ q = "", onAdd }: { q?: string; onAdd?: ReactNode })
     <div className="flex flex-col gap-4">
       {q && (
         <div>
-          <Link href="/merchants" className="ms-glass-flat inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold" aria-label={t("admin.orders.clearSearch")}>
+          <Link href="/merchants" className="ms-glass-flat inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-label font-semibold" aria-label={t("admin.orders.clearSearch")}>
             {q} <X className="size-3.5" aria-hidden />
           </Link>
         </div>

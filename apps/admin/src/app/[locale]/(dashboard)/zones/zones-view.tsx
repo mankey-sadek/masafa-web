@@ -67,7 +67,7 @@ function ZoneMap({ zones, selected, draft, drawing, onAdd, label }: { zones: Zon
   };
   const path = (r: Ring) => r.map(([x, y]) => `${px(x)},${py(y)}`).join(" ");
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} onClick={click} className={`h-auto w-full rounded-[16px] bg-[#ECE7E2] ${drawing ? "cursor-crosshair" : ""}`} data-testid="zone-map">
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} onClick={click} className={`h-auto w-full rounded-lg bg-[#ECE7E2] ${drawing ? "cursor-crosshair" : ""}`} data-testid="zone-map">
       <defs>
         <pattern id="zgrid" width="68" height="68" patternUnits="userSpaceOnUse">
           <path d="M 68 0 L 0 0 0 68" fill="none" stroke="#fff" strokeWidth="7" />
@@ -215,14 +215,14 @@ export function ZonesView() {
                 onClick={() => setSelected(z.id)}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[16px] font-bold">{locale === "ar" ? z.nameAr : z.nameEn}</span>
+                  <span className="text-body-lg font-bold">{locale === "ar" ? z.nameAr : z.nameEn}</span>
                   <Badge tone={z.isActive === false ? "neutral" : "success"}>{z.isActive === false ? t("admin.zones.draft") : t("admin.zones.active")}</Badge>
                 </div>
                 <span className="text-caption text-muted">{z.isActive === false ? t("admin.zones.notActive") : t("admin.zones.allServices")}</span>
                 <span className="text-caption text-muted">{t("admin.zones.deliveryBaseFee")}: {formatMoney(z.deliveryBaseFee ?? 0, locale)} · {t("admin.zones.deliveryPerKm")}: {formatMoney(z.deliveryPerKm ?? 0, locale)}</span>
                 <span className="flex gap-3">
                   <Button variant="link" aria-label={`${t("admin.zones.editBounds")} ${z.nameAr}`} onClick={(e) => { e.stopPropagation(); startEdit(z); }}>{t("admin.zones.editBounds")}</Button>
-                  <Link href="/pricing" className="text-[13px] font-bold text-link hover:underline">{t("admin.zones.prices")}</Link>
+                  <Link href="/pricing" className="text-label font-bold text-link hover:underline">{t("admin.zones.prices")}</Link>
                 </span>
               </Card>
             ))}

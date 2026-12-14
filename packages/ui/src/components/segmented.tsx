@@ -76,7 +76,7 @@ export function FilterPill({ selected, children, onClick }: { selected: boolean;
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        "h-8 rounded-full px-3.5 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-focus",
+        "h-8 rounded-full px-3.5 text-label font-medium transition-colors focus-visible:outline-2 focus-visible:outline-focus",
         selected ? "bg-primary text-primary-fg" : "ms-glass-flat text-text hover:bg-white/80",
       )}
     >

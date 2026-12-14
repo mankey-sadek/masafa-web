@@ -32,9 +32,9 @@ export function PendingView({ storeId }: { storeId: string }) {
       <span className="grid size-[72px] place-items-center self-start rounded-full bg-[#FEF3C7] text-[#B45309]"><Clock className="size-7" aria-hidden /></span>
       <div className="flex flex-col gap-2">
         <h1 className="text-[26px] font-bold">{t("title")}</h1>
-        <p className="text-[14px] leading-7 text-muted">{t("body", { store: q.data.nameAr })}</p>
+        <p className="text-body leading-7 text-muted">{t("body", { store: q.data.nameAr })}</p>
       </div>
-      <ol className="ms-glass flex flex-col gap-0 rounded-[18px] p-4" aria-label={t("steps")}>
+      <ol className="ms-glass flex flex-col gap-0 rounded-card p-4" aria-label={t("steps")}>
         {STEPS.map((s, i) => {
           const done = i < current;
           const now = i === current;
@@ -44,7 +44,7 @@ export function PendingView({ storeId }: { storeId: string }) {
               <span aria-hidden className={`grid size-[26px] shrink-0 place-items-center rounded-full border-2 ${done ? "border-[var(--ms-mint-500)] bg-[var(--ms-mint-500)]" : now ? "border-[var(--ms-mint-500)] bg-white" : "border-black/15 bg-white"}`}>
                 {done && <Check className="size-3.5 text-black" />}
               </span>
-              <span className={`flex-1 text-[14px] ${done || now ? "font-semibold" : "text-muted"}`}>{t(`step.${s}`)}</span>
+              <span className={`flex-1 text-body ${done || now ? "font-semibold" : "text-muted"}`}>{t(`step.${s}`)}</span>
               {now && <span className="text-caption text-muted">{t("inProgress")}</span>}
             </li>
           );

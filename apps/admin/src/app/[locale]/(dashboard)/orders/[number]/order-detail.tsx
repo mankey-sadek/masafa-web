@@ -78,7 +78,7 @@ export function OrderDetailView({ number }: { number: string }) {
   const time = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-EG", { timeStyle: "short" });
   const ref = orderRef(Number(number));
   const crumbs = (
-    <nav aria-label={o("crumbs")} className="flex items-center gap-1 text-[13px] text-muted">
+    <nav aria-label={o("crumbs")} className="flex items-center gap-1 text-label text-muted">
       <Link href="/orders" className="text-link underline underline-offset-4">{t("admin.nav.orders")}</Link>
       <ChevronLeft className="size-3.5 ltr:rotate-180" aria-hidden />
       <span dir="ltr">{ref}</span>
@@ -107,7 +107,7 @@ export function OrderDetailView({ number }: { number: string }) {
         actions={
           <>
             {d.customerPhone && (
-              <a href={`tel:${d.customerPhone}`} className="ms-glass inline-flex min-h-9 items-center gap-2 rounded-full px-5 text-[14px] font-semibold">
+              <a href={`tel:${d.customerPhone}`} className="ms-glass inline-flex min-h-9 items-center gap-2 rounded-full px-5 text-body font-semibold">
                 <MessageSquare className="size-[18px]" aria-hidden />{o("contactCustomer")}
               </a>
             )}
@@ -118,7 +118,7 @@ export function OrderDetailView({ number }: { number: string }) {
           </>
         }
       />
-      <div className="flex flex-wrap items-center gap-2 text-[13px]">
+      <div className="flex flex-wrap items-center gap-2 text-label">
         <Badge tone={ORDER_STATUS_TONE[d.status]}>{t(`orders.status.${d.status}`)}</Badge>
         <Badge tone="neutral" dot={false}>{o("service")}</Badge>
         <Badge tone="neutral" dot={false}>{t(`orders.payment.${d.paymentMethod}`)}</Badge>
@@ -134,9 +134,9 @@ export function OrderDetailView({ number }: { number: string }) {
           <RouteMap o={d} />
           <Card className="flex flex-col gap-3" role="region" aria-label={o("items")}>
             <CardTitle>{o("items")}</CardTitle>
-            <div className="ms-glass-flat overflow-x-auto rounded-[18px] px-1.5 py-1">
-              <table className="ms-zebra w-full text-[14px]">
-                <thead className="text-[12px] text-muted">
+            <div className="ms-glass-flat overflow-x-auto rounded-card px-1.5 py-1">
+              <table className="ms-zebra w-full text-body">
+                <thead className="text-caption text-muted">
                   <tr><th className="px-3.5 py-2.5 text-start font-medium">{o("item")}</th><th className="px-3.5 py-2.5 font-medium">{o("qty")}</th><th className="px-3.5 py-2.5 text-start font-medium">{o("price")}</th></tr>
                 </thead>
                 <tbody>
@@ -154,15 +154,15 @@ export function OrderDetailView({ number }: { number: string }) {
                 </tbody>
               </table>
             </div>
-            <dl className="grid grid-cols-[1fr_auto] gap-y-2 px-1 text-[14px]">
+            <dl className="grid grid-cols-[1fr_auto] gap-y-2 px-1 text-body">
               <dt>{o("subtotal")}</dt><dd className="tabular-nums">{money(d.totals.subtotal)}</dd>
               <dt>{o("delivery")}</dt><dd className="tabular-nums">{money(d.totals.deliveryFee)}</dd>
               {d.totals.discount > 0 && (<><dt className="text-[var(--ms-mint-700)]">{o("discount", { code: d.offer?.code ?? "" })}</dt><dd className="tabular-nums text-[var(--ms-mint-700)]">− {money(d.totals.discount)}</dd></>)}
               {commission != null && (<><dt>{o("commission", { pct: bpsToPercent(d.commissionBps!) })}</dt><dd className="tabular-nums">{money(commission)}</dd></>)}
               {d.refundedAmount > 0 && (<><dt className="text-danger">{o("refunded")}</dt><dd className="tabular-nums text-danger">− {money(d.refundedAmount)}</dd></>)}
-              <dt className="text-[16px] font-bold">{o("total")}</dt><dd className="text-[16px] font-bold tabular-nums">{money(d.totals.total)}</dd>
+              <dt className="text-body-lg font-bold">{o("total")}</dt><dd className="text-body-lg font-bold tabular-nums">{money(d.totals.total)}</dd>
             </dl>
-            {d.note && <p className="rounded-[12px] bg-[#FEF9C3] px-3 py-2 text-[13px]">{o("note", { note: d.note })}</p>}
+            {d.note && <p className="rounded-md bg-[#FEF9C3] px-3 py-2 text-label">{o("note", { note: d.note })}</p>}
           </Card>
         </div>
         <div className="flex flex-col gap-5">
@@ -179,7 +179,7 @@ export function OrderDetailView({ number }: { number: string }) {
                     <span aria-hidden className={`grid size-[26px] shrink-0 place-items-center rounded-full border-2 ${bad ? "border-[#DC2626] bg-[#DC2626]" : h ? "border-[var(--ms-mint-500)] bg-[var(--ms-mint-500)]" : now ? "border-[var(--ms-mint-500)] bg-white ring-4 ring-[rgba(52,211,153,.25)]" : "border-black/15 bg-white"}`}>
                       {h && <Check className={`size-3.5 ${bad ? "text-white" : "text-black"}`} />}
                     </span>
-                    <span className={`flex-1 text-[14px] ${h || now ? "font-semibold" : "text-muted"}`}>{t(`orders.status.${s}`)}</span>
+                    <span className={`flex-1 text-body ${h || now ? "font-semibold" : "text-muted"}`}>{t(`orders.status.${s}`)}</span>
                     <span className="text-caption text-muted tabular-nums">{h ? fmtDate(time, h.at) : now ? o("now") : ""}</span>
                   </li>
                 );
@@ -194,7 +194,7 @@ export function OrderDetailView({ number }: { number: string }) {
             {d.driver ? (
               <Party letter="أ" title={d.driver.name ?? d.listed.driverName ?? "—"} sub={[d.driver.vehicle, d.driver.plateNumber, d.driver.phone].filter(Boolean).join(" · ")} href={`/drivers/${d.driver.id}`} />
             ) : (
-              <p className="py-3 text-[13px] text-muted">{o("noDriver")}</p>
+              <p className="py-3 text-label text-muted">{o("noDriver")}</p>
             )}
           </Card>
           <OrderNotes orderId={d.id} />
@@ -208,12 +208,12 @@ function Party({ letter, title, sub, href }: { letter: string; title: React.Reac
   const o = useTranslations("admin.order");
   return (
     <div className="flex items-center gap-3 border-b border-black/5 py-3 last:border-0">
-      <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-[rgba(52,211,153,.18)] text-[16px] font-bold text-[var(--ms-mint-700)]">{letter}</span>
+      <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-[rgba(52,211,153,.18)] text-body-lg font-bold text-[var(--ms-mint-700)]">{letter}</span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="font-bold">{title}</span>
         <span className="truncate text-caption text-muted" dir="auto">{sub}</span>
       </span>
-      {href && <Link href={href} className="text-[13px] text-link underline underline-offset-4">{o("profile")}</Link>}
+      {href && <Link href={href} className="text-label text-link underline underline-offset-4">{o("profile")}</Link>}
     </div>
   );
 }

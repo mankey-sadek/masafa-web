@@ -80,8 +80,8 @@ export function DataTable<T>({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="ms-glass overflow-x-auto rounded-[18px] px-1.5 py-1">
-        <table className="ms-zebra w-full text-[14px]">
+      <div className="ms-glass overflow-x-auto rounded-card px-1.5 py-1">
+        <table className="ms-zebra w-full text-body">
           <thead className="text-muted">
             {table.getHeaderGroups().map((hg) => (
               <tr key={hg.id}>
@@ -93,7 +93,7 @@ export function DataTable<T>({
                       key={header.id}
                       scope="col"
                       aria-sort={dir === "asc" ? "ascending" : dir === "desc" ? "descending" : undefined}
-                      className="px-2.5 py-2.5 text-start text-[12px] font-medium whitespace-nowrap xl:px-3.5"
+                      className="px-2.5 py-2.5 text-start text-caption font-medium whitespace-nowrap xl:px-3.5"
                     >
                       {header.isPlaceholder ? null : sortable ? (
                         <button

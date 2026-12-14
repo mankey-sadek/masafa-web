@@ -136,15 +136,15 @@ export function AlertsBell() {
         {unread.length > 0 && <span aria-hidden className="absolute -end-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-[#DC2626] px-1 text-[10px] font-bold text-white">{unread.length}</span>}
       </button>
       {open && (
-        <div role="dialog" aria-label={t("title")} className="ms-glass absolute end-0 top-11 z-40 flex w-[min(420px,calc(100vw-24px))] flex-col overflow-hidden rounded-[22px] bg-white/90">
+        <div role="dialog" aria-label={t("title")} className="ms-glass absolute end-0 top-11 z-40 flex w-[min(420px,calc(100vw-24px))] flex-col overflow-hidden rounded-card bg-white/90">
           <div className="flex items-center justify-between px-4 pb-2 pt-4">
-            <span className="text-[17px] font-bold">{t("title")}</span>
-            <button type="button" onClick={markAll} className="text-[13px] font-semibold text-link underline underline-offset-4">{t("markAll")}</button>
+            <span className="text-h3 font-bold">{t("title")}</span>
+            <button type="button" onClick={markAll} className="text-label font-semibold text-link underline underline-offset-4">{t("markAll")}</button>
           </div>
           <div className="px-4 pb-2">
             <div role="tablist" className="ms-glass-flat flex rounded-full p-1">
               {(["all", "urgent", "drivers", "support"] as const).map((k) => (
-                <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)} className="flex-1 rounded-full px-2 py-1.5 text-[13px] font-medium aria-selected:bg-white aria-selected:font-semibold aria-selected:shadow-e1">
+                <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)} className="flex-1 rounded-full px-2 py-1.5 text-label font-medium aria-selected:bg-white aria-selected:font-semibold aria-selected:shadow-e1">
                   {k === "all" ? `${t("tab.all")} (${items.length})` : t(`tab.${k}`)}
                 </button>
               ))}
@@ -157,10 +157,10 @@ export function AlertsBell() {
               return (
                 <li key={a.id} className={seen.includes(a.id) ? "" : "bg-[rgba(52,211,153,.08)]"}>
                   <Link href={a.href} onClick={() => setOpen(false)} className="flex items-start gap-3 border-b border-black/5 px-4 py-3 hover:bg-black/[.03]">
-                    <span className={`grid size-10 shrink-0 place-items-center rounded-[12px] ${cls}`}><Icon className="size-[18px]" aria-hidden /></span>
+                    <span className={`grid size-10 shrink-0 place-items-center rounded-md ${cls}`}><Icon className="size-[18px]" aria-hidden /></span>
                     <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="text-[14px] font-bold">{a.title}</span>
-                      <span className="truncate text-[12px] text-muted">{a.sub}</span>
+                      <span className="text-body font-bold">{a.title}</span>
+                      <span className="truncate text-caption text-muted">{a.sub}</span>
                     </span>
                     <span className="shrink-0 text-[11px] text-muted">{ago(a.at)}</span>
                   </Link>
@@ -168,7 +168,7 @@ export function AlertsBell() {
               );
             })}
           </ul>
-          <Link href="/settings" onClick={() => setOpen(false)} className="py-3 text-center text-[14px] font-semibold text-link underline underline-offset-4">{t("settings")}</Link>
+          <Link href="/settings" onClick={() => setOpen(false)} className="py-3 text-center text-body font-semibold text-link underline underline-offset-4">{t("settings")}</Link>
         </div>
       )}
     </div>

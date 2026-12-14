@@ -54,7 +54,7 @@ export const AUDIT_ACTIONS: [RegExp, string][] = [
   [/support/, "support"],
 ];
 const PAGE_SIZE = 50;
-const pill = "ms-glass-flat h-9 rounded-full px-3.5 text-[13px]";
+const pill = "ms-glass-flat h-9 rounded-full px-3.5 text-label";
 
 function csv(rows: (string | number)[][], filename: string) {
   const body = "\uFEFF" + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");

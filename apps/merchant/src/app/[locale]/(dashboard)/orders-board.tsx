@@ -142,7 +142,7 @@ export function OrdersBoard({ storeId, q }: { storeId: string; q?: string }) {
         {columns.map((col) => {
           const list = orders.filter((o) => col.statuses.includes(o.status));
           return (
-            <section key={col.key} className="ms-stagger flex min-h-[24rem] flex-col gap-3 rounded-[20px] bg-black/[0.035] p-3" aria-labelledby={`col-${col.key}`}>
+            <section key={col.key} className="ms-stagger flex min-h-[24rem] flex-col gap-3 rounded-card bg-black/[0.035] p-3" aria-labelledby={`col-${col.key}`}>
               <h2 id={`col-${col.key}`} className="flex items-center gap-2 px-1 text-label font-bold">
                 {t(`merchant.orders.${col.key}`)}
                 <span className={`inline-flex items-center gap-1 rounded-full px-2 text-caption font-semibold tabular-nums ${PILL[col.key]}`}>
@@ -170,7 +170,7 @@ export function OrdersBoard({ storeId, q }: { storeId: string; q?: string }) {
                   <article
                     key={o.id}
                     aria-label={orderRef(o.number)}
-                    className={`flex flex-col gap-2 rounded-[16px] bg-surface p-3 shadow-[0_1px_2px_rgba(0,0,0,.06),0_4px_14px_rgba(0,0,0,.05)] ${isNew ? "ms-new-order ring-2 ring-[var(--ms-mint-500)]" : ""}`}
+                    className={`flex flex-col gap-2 rounded-lg bg-surface p-3 shadow-[0_1px_2px_rgba(0,0,0,.06),0_4px_14px_rgba(0,0,0,.05)] ${isNew ? "ms-new-order ring-2 ring-[var(--ms-mint-500)]" : ""}`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <span className="flex flex-col">
@@ -208,7 +208,7 @@ export function OrdersBoard({ storeId, q }: { storeId: string; q?: string }) {
                         <label className="flex flex-col gap-1 text-caption font-semibold">
                           {t("merchant.orders.prepTime")}
                           <select
-                            className="min-h-10 rounded-[12px] border-0 bg-surface-muted px-3 text-label font-normal"
+                            className="min-h-10 rounded-md border-0 bg-surface-muted px-3 text-label font-normal"
                             value={prep[o.id] ?? 15}
                             onChange={(e) => setPrep((p) => ({ ...p, [o.id]: Number(e.target.value) }))}
                           >
@@ -230,7 +230,7 @@ export function OrdersBoard({ storeId, q }: { storeId: string; q?: string }) {
                         <label className="flex flex-col gap-1 text-caption font-semibold">
                           {t("merchant.orders.rejectReason")}
                           <select
-                            className="min-h-10 rounded-[12px] border-0 bg-surface-muted px-3 text-label font-normal"
+                            className="min-h-10 rounded-md border-0 bg-surface-muted px-3 text-label font-normal"
                             value={reason[o.id] ?? "TOO_BUSY"}
                             onChange={(e) => setReason((r) => ({ ...r, [o.id]: e.target.value as RejectReason }))}
                           >

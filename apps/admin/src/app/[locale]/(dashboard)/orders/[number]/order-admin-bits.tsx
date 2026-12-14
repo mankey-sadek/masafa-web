@@ -38,13 +38,13 @@ export function OrderNotes({ orderId }: { orderId: string }) {
       {notes.data?.items.length ? (
         <ul className="flex max-h-60 flex-col gap-2 overflow-y-auto">
           {notes.data.items.map((n) => (
-            <li key={n.id} className="rounded-[12px] bg-black/[.04] px-3 py-2 text-[13px]">
+            <li key={n.id} className="rounded-md bg-black/[.04] px-3 py-2 text-label">
               <span className="text-muted tabular-nums">{fmtDate(time, n.createdAt)}: </span>{n.text}
             </li>
           ))}
         </ul>
       ) : (
-        <p className="text-[13px] text-muted">{notes.isPending ? "…" : o("noNotes")}</p>
+        <p className="text-label text-muted">{notes.isPending ? "…" : o("noNotes")}</p>
       )}
       <form
         className="flex items-end gap-2"
@@ -84,8 +84,8 @@ export function ReassignAction({ orderId, status, onDone }: { orderId: string; s
         <ArrowUpDown className="size-[18px]" aria-hidden />{o("reassign")}
       </Button>
       {open && (
-        <div role="dialog" aria-label={o("reassign")} className="ms-glass absolute end-0 top-12 z-20 flex w-80 flex-col gap-3 rounded-[18px] p-4 shadow-lg">
-          <p className="text-[13px] text-muted">{o("reassignHint")}</p>
+        <div role="dialog" aria-label={o("reassign")} className="ms-glass absolute end-0 top-12 z-20 flex w-80 flex-col gap-3 rounded-card p-4 shadow-lg">
+          <p className="text-label text-muted">{o("reassignHint")}</p>
           <Input label={o("reason")} value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
           {go.isError && <p className="text-caption text-danger">{go.error instanceof ApiError && go.error.code === "INVALID_ORDER_STATE" ? o("reassignOnlyAssigned") : o("reassignFailed")}</p>}
           <div className="flex gap-2">

@@ -2,7 +2,7 @@ import type { HTMLAttributes } from "react";
 import { cn } from "../lib/cn";
 
 export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("ms-glass rounded-[22px] p-[18px]", className)} {...props} />;
+  return <div className={cn("ms-glass rounded-card p-[18px]", className)} {...props} />;
 }
 
 export function CardTitle({ className, ...props }: HTMLAttributes<HTMLHeadingElement>) {

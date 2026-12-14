@@ -103,7 +103,7 @@ export function SummaryView({ storeId }: { storeId: string }) {
               {q.data.topItems?.length ? (
                 <ol className="flex flex-col">
                   {q.data.topItems.map((it, i) => (
-                    <li key={it.productId ?? i} className="flex items-center justify-between gap-2 border-b border-border py-2.5 text-[14px] last:border-0">
+                    <li key={it.productId ?? i} className="flex items-center justify-between gap-2 border-b border-border py-2.5 text-body last:border-0">
                       <span>{nf.format(i + 1)}. {it.name}</span>
                       <span className="font-bold tabular-nums">{nf.format(it.quantity ?? 0)}</span>
                     </li>
