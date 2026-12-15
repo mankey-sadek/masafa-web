@@ -5,10 +5,10 @@ import { ApiError, unwrap } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
 import { Button, Card, CardTitle, Input, useToast } from "@masafa/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowUpDown } from "lucide-react";
+import { ArrowUpDown, XCircle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import { mockAddOrderNote, mockOrderNotes, mockReassign, type OrderNote } from "../mock-orders";
+import { mockAddOrderNote, mockCancelOrder, mockOrderNotes, mockReassign, type OrderNote } from "../mock-orders";
 
 /** التصميم A19: ملاحظات داخلية على الطلب (الإدارة والدعم بس يشوفوها). */
 export function OrderNotes({ orderId }: { orderId: string }) {
@@ -93,6 +93,51 @@ export function ReassignAction({ orderId, status, onDone }: { orderId: string; s
             <Button variant="ghost" onClick={() => setOpen(false)}>{o("cancel")}</Button>
           </div>
         </div>
+      )}
+    </div>
+  );
+}
+
+const CANCELLABLE = ["AWAITING_PAYMENT", "PENDING", "ACCEPTED", "ITEM_UNAVAILABLE", "READY", "ASSIGNED"];
+
+/** إلغاء الطلب من الأدمن (POST /v1/orders/{id}/cancel): قبل الاستلام بس، بسبب إجباري وتأكيد. */
+export function CancelOrderAction({ orderId, status, onDone }: { orderId: string; status: string; onDone: () => void }) {
+  const o = useTranslations("admin.order");
+  const { api, mock } = useApi();
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const allowed = CANCELLABLE.includes(status);
+  const go = useMutation({
+    mutationFn: async () =>
+      mock ? mockCancelOrder(orderId) : unwrap(await api.POST("/orders/{orderId}/cancel", { params: { path: { orderId } }, body: { reason: reason.trim() } })),
+    onSuccess: () => {
+      setOpen(false);
+      setReason("");
+      toast({ message: o("cancelled") });
+      onDone();
+    },
+  });
+  return (
+    <div className="relative">
+      <Button variant="outline" disabled={!allowed} title={allowed ? undefined : o("cancelNotAllowed")} onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+        <XCircle className="size-[18px]" aria-hidden />{o("cancelOrder")}
+      </Button>
+      {open && (
+        <form
+          role="dialog"
+          aria-label={o("cancelOrder")}
+          onSubmit={(e) => { e.preventDefault(); if (reason.trim() && !go.isPending) go.mutate(); }}
+          className="ms-glass absolute end-0 top-12 z-20 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-card p-4 shadow-lg"
+        >
+          <p className="text-label text-muted">{o("cancelHint")}</p>
+          <Input label={o("cancelReason")} value={reason} maxLength={300} required onChange={(e) => setReason(e.target.value)} />
+          {go.isError && <p role="alert" className="text-caption text-danger">{go.error instanceof ApiError && go.error.code === "ORDER_CANCEL_NOT_ALLOWED" ? o("cancelNotAllowed") : o("cancelFailed")}</p>}
+          <div className="flex gap-2">
+            <Button type="submit" variant="danger" disabled={go.isPending || !reason.trim()}>{o("cancelConfirm")}</Button>
+            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>{o("cancel")}</Button>
+          </div>
+        </form>
       )}
     </div>
   );

@@ -1160,7 +1160,14 @@
       "reassignFailed": "Couldn't reassign",
       "reassigned": "Order is back to searching for a driver",
       "reason": "Reason (optional)",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "cancelOrder": "Cancel order",
+      "cancelHint": "Cancels the order, notifies the customer and store, and refunds per the refund policy. Only before the driver picks it up.",
+      "cancelReason": "Cancellation reason",
+      "cancelConfirm": "Confirm cancellation",
+      "cancelNotAllowed": "Orders can't be cancelled after pickup or completion",
+      "cancelFailed": "Couldn't cancel the order",
+      "cancelled": "Order cancelled"
     },
     "profile": {
       "job": "Job",
