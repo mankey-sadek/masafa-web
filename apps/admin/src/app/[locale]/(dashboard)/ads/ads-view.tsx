@@ -3,7 +3,7 @@
 import { ApiError, unwrap, type AdCampaign, type AdPlacement, type Banner } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
 import { Badge, type BadgeProps, Button, Card, CardTitle, DataTable, FilterPill, Input, Select, useToast , PageHeader } from "@masafa/ui";
-import { formatMoney, parsePounds, fmtDate } from "@masafa/utils";
+import { formatMoney, formatNumber, parsePounds, fmtDate } from "@masafa/utils";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useLocale, useTranslations } from "next-intl";
@@ -62,7 +62,7 @@ function PlacementCard({ p }: { p: AdPlacement }) {
         <div className="h-2 overflow-hidden rounded-full bg-surface-muted" role="meter" aria-valuemin={0} aria-valuemax={cap} aria-valuenow={used} aria-label={t("fill")}>
           <div className="ms-bar-grow h-full rounded-full bg-brand" style={{ width: `${Math.min(100, (used / cap) * 100)}%` }} />
         </div>
-        <span className="text-caption text-muted">{t("used", { used, cap })}</span>
+        <span className="text-caption text-muted">{t("used", { used: formatNumber(used, locale), cap: formatNumber(cap, locale) })}</span>
       </div>
       {editing ? (
         <form className="flex flex-wrap items-end gap-2" onSubmit={submit}>
@@ -194,7 +194,7 @@ export function AdsView() {
           <div role="group" aria-label={t("status")} className="flex flex-wrap gap-2">
             {(["", "PENDING", "APPROVED", "ENDED", "REJECTED"] as const).map((st) => (
               <FilterPill key={st} selected={status === st} onClick={() => setStatus(st)}>
-                {st === "" ? t("allCampaigns") : st === "PENDING" && pending.data?.length ? t("pendingN", { n: pending.data.length }) : st === "APPROVED" ? t("activeTab") : t(`statuses.${st}`)}
+                {st === "" ? t("allCampaigns") : st === "PENDING" && pending.data?.length ? t("pendingN", { n: formatNumber(pending.data.length, locale) }) : st === "APPROVED" ? t("activeTab") : t(`statuses.${st}`)}
               </FilterPill>
             ))}
           </div>

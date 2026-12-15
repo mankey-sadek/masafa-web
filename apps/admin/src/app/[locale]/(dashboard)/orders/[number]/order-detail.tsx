@@ -3,7 +3,7 @@
 import { ORDER_STATUS_TONE, unwrap, type CursorPage, type OrderStatus, type OrderView, itemOptionsText } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
 import { Badge, Button, Card, CardTitle, EmptyState, ErrorState, LoadingState, PageHeader } from "@masafa/ui";
-import { bpsToPercent, formatMoney, orderRef, fmtDate } from "@masafa/utils";
+import { bpsToPercent, formatMoney, formatNumber, orderRef, fmtDate } from "@masafa/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronLeft, MessageSquare, Wallet } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -126,7 +126,7 @@ export function OrderDetailView({ number }: { number: string }) {
           {o("created", { time: fmtDate(time, d.createdAt) })}
           {d.estimatedReadyAt && ` · ${o("eta", { time: fmtDate(time, d.estimatedReadyAt) })}`}
         </span>
-        {late && <Badge tone="danger">{o("late", { min: lateMin })}</Badge>}
+        {late && <Badge tone="danger">{o("late", { min: formatNumber(lateMin, locale) })}</Badge>}
       </div>
       {refund && <RefundPanel job={{ id: d.id, ref, customerId: d.customerId, order: d }} onClose={() => setRefund(false)} />}
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">

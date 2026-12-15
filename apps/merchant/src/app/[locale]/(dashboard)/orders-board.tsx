@@ -3,7 +3,7 @@
 import { unwrap, type CursorPage, type OrderStatus, type OrderView, type RejectReason, itemOptionsText } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
 import { Badge, Button, EmptyState, ErrorState, LoadingState, PageHeader, Switch } from "@masafa/ui";
-import { formatMoney, orderRef, fmtDate } from "@masafa/utils";
+import { formatMoney, formatNumber, orderRef, fmtDate } from "@masafa/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, BellRing, Clock, ReceiptText } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -196,7 +196,7 @@ export function OrdersBoard({ storeId, q }: { storeId: string; q?: string }) {
                       {o.status === "ACCEPTED" && (
                         <span className="flex items-center gap-1 font-medium text-warning">
                           <Clock aria-hidden size={13} />
-                          {t("merchant.orders.since", { n: minutesSince(o.createdAt) })}
+                          {t("merchant.orders.since", { n: formatNumber(minutesSince(o.createdAt), locale) })}
                           {o.estimatedReadyAt && <span className="text-muted"> · {t("orders.readyBy", { time: fmtDate(timeFmt, o.estimatedReadyAt) })}</span>}
                         </span>
                       )}
