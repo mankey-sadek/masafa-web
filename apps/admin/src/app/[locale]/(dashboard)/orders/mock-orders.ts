@@ -156,6 +156,13 @@ export async function mockReassign(id: string): Promise<OrderView> {
   return o;
 }
 
+/** يحاكي POST /v1/orders/{id}/cancel من الأدمن: قبل الاستلام بس. */
+export async function mockCancelOrder(id: string): Promise<void> {
+  const o = all.find((x) => x.id === id);
+  if (!o || ["PICKED_UP", "DELIVERED", "CANCELLED", "REJECTED"].includes(o.status)) throw new ApiError(409, { statusCode: 409, code: "ORDER_CANCEL_NOT_ALLOWED", message: "لا يمكن إلغاء الطلب الآن" });
+  o.status = "CANCELLED";
+}
+
 /** يحاكي GET /v1/parcels/{id} لطلب «اتسوقلي» (الأدمن يشوف الصور وتليفون العميل). */
 export async function fetchMockErrand(id: string): Promise<ErrandDetail> {
   await new Promise((r) => setTimeout(r, 150));

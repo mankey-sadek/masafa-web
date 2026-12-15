@@ -369,6 +369,19 @@ test("order details: internal notes and reassign driver", async ({ page }) => {
   await expect(page.getByRole("button", { name: "إعادة تعيين مندوب" })).toBeDisabled();
 });
 
+test("order details: admin cancels with a reason", async ({ page }) => {
+  await page.goto("/orders/10003");
+  await page.getByRole("button", { name: "إلغاء الطلب" }).click();
+  const dlg = page.getByRole("dialog", { name: "إلغاء الطلب" });
+  await expect(dlg.getByRole("button", { name: "تأكيد الإلغاء" })).toBeDisabled();
+  await dlg.getByLabel("سبب الإلغاء").fill("طلب تجريبي");
+  await expect(dlg.getByRole("button", { name: "تأكيد الإلغاء" })).toBeEnabled();
+  // Enter يرسل النموذج (على الموبايل اللوحة فوق زر الاسترداد فيخطئ Playwright نقطة الضغط).
+  await dlg.getByLabel("سبب الإلغاء").press("Enter");
+  await expect(page.getByText("تم إلغاء الطلب")).toBeVisible();
+  await expect(page.getByRole("button", { name: "إلغاء الطلب" })).toBeDisabled();
+});
+
 test("notification bell lists alerts and marks them read", async ({ page }) => {
   await page.goto("/");
   const bell = page.getByRole("button", { name: /الإشعارات، \d+ جديدة/ });
