@@ -686,7 +686,8 @@
         "MOTORCYCLE": "Motorcycle",
         "CAR": "Car",
         "BICYCLE": "Bicycle"
-      }
+      },
+      "mapNoteLive": "Grey: no location for 30 seconds."
     },
     "team": {
       "hint": "The admin dashboard team. Support can view only; decisions (approvals, commissions, blocking, finance) are for admins.",

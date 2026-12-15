@@ -7,7 +7,8 @@ import { orderRef } from "@masafa/utils";
 import { Phone, Star, User } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { GoogleLiveMap } from "./google-map";
 import { Link } from "@/i18n/navigation";
 import { useNumberFormat } from "@/lib/labels";
 import { adminMocks } from "@/lib/mocks";
@@ -86,7 +87,7 @@ function Plot({ drivers, boundary, now, label, selected, onSelect }: { drivers: 
   );
 }
 
-export function LiveMapView() {
+export function LiveMapView({ mapsKey }: { mapsKey?: string }) {
   const t = useTranslations();
   const locale = useLocale();
   const { num } = useNumberFormat(locale as "ar" | "en");
@@ -109,6 +110,9 @@ export function LiveMapView() {
     [zones.data, zone],
   );
   const [mode, setMode] = useState<"" | DriverMode>("");
+  const [mapsFailed, setMapsFailed] = useState(false);
+  const onMapsFail = useCallback(() => setMapsFailed(true), []);
+  const google = !!mapsKey && !mapsFailed;
   const [picked, setPicked] = useState<string>();
   const active = drivers.filter((d) => now - d.recordedAt <= STALE_MS);
   const shown = mode ? drivers.filter((d) => driverMode(d) === mode) : drivers;
@@ -155,7 +159,11 @@ export function LiveMapView() {
             <EmptyState title={t("admin.liveMap.noDrivers")} />
           ) : (
             <div className="relative">
-              <Plot drivers={shown} boundary={boundary} now={now} label={t("admin.liveMap.mapLabel", { count: active.length })} selected={selected?.id} onSelect={setPicked} />
+              {google ? (
+                <GoogleLiveMap apiKey={mapsKey!} lang={locale} drivers={shown} boundary={boundary} now={now} label={t("admin.liveMap.mapLabel", { count: active.length })} selected={selected?.id} onSelect={setPicked} onFail={onMapsFail} />
+              ) : (
+                <Plot drivers={shown} boundary={boundary} now={now} label={t("admin.liveMap.mapLabel", { count: active.length })} selected={selected?.id} onSelect={setPicked} />
+              )}
               {drivers.length === 0 && (
                 <p role="status" className="ms-glass absolute inset-x-0 top-3 mx-auto w-fit rounded-full px-4 py-1.5 text-label font-semibold">{t("admin.liveMap.noDrivers")}</p>
               )}
@@ -168,7 +176,7 @@ export function LiveMapView() {
                 {t(`admin.liveMap.mode.${m}`)}
               </span>
             ))}
-            <span className="text-tertiary">{t("admin.liveMap.mapNote")}</span>
+            <span className="text-tertiary">{t(google ? "admin.liveMap.mapNoteLive" : "admin.liveMap.mapNote")}</span>
           </div>
         </Card>
         <div className="flex flex-col gap-4">
