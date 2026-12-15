@@ -2,7 +2,7 @@
 
 import { unwrap, type AdminDriversPage, type CursorPage, type OrderView } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
-import { orderRef, thisMonth } from "@masafa/utils";
+import { formatNumber, orderRef, thisMonth } from "@masafa/utils";
 import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, Bell, Bike, FileText, HelpCircle, ShoppingBag } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -29,6 +29,7 @@ interface Store { id: string; nameAr: string; type: string; status: string; crea
  */
 export function useAdminAlerts() {
   const t = useTranslations("admin.alerts");
+  const locale = useLocale();
   const { api, mock } = useApi();
   const late = useQuery({
     queryKey: ["admin", "alerts", "late", mock],
@@ -72,7 +73,7 @@ export function useAdminAlerts() {
   const items: AdminAlert[] = [
     ...(late.data ?? []).map((o) => ({
       id: `late:${o.id}`, kind: "late" as const, urgent: true,
-      title: t("late", { ref: orderRef(o.number), min: Math.round((Date.now() - new Date(o.estimatedReadyAt!).getTime()) / 60_000) }),
+      title: t("late", { ref: orderRef(o.number), min: formatNumber(Math.round((Date.now() - new Date(o.estimatedReadyAt!).getTime()) / 60_000), locale) }),
       sub: t("lateSub"), href: `/orders/${o.number}`, at: o.estimatedReadyAt,
     })),
     ...(nearDebt.length ? [{ id: `debt:${nearDebt.length}`, kind: "debt" as const, urgent: true, title: t("debt", { n: nearDebt.length }), sub: t("debtSub"), href: "/finance", at: null }] : []),

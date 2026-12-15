@@ -943,7 +943,7 @@
       },
       "paused": "Paused",
       "fill": "Fill",
-      "used": "{used, number} of {cap, number} used",
+      "used": "{used} of {cap} used",
       "price": "Price (EGP)",
       "capacity": "Capacity",
       "editPrice": "Edit price and capacity",
@@ -981,7 +981,7 @@
       "full": "Full",
       "available": "Available",
       "allCampaigns": "All campaigns",
-      "pendingN": "Pending approval ({n, number})",
+      "pendingN": "Pending approval ({n})",
       "activeTab": "Active",
       "placementHints": {
         "FEATURED_CARD": "Large card mid home",
