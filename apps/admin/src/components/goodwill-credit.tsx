@@ -4,7 +4,7 @@ import { ApiError, unwrap } from "@masafa/api";
 import { useApi } from "@masafa/api/react";
 import { Button, Input, useToast } from "@masafa/ui";
 import { formatMoney, parsePounds } from "@masafa/utils";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 
@@ -17,6 +17,7 @@ export function GoodwillCredit({ customerId, referenceId, onDone }: { customerId
   const locale = useLocale() as "ar" | "en";
   const { api, mock } = useApi();
   const toast = useToast();
+  const qc = useQueryClient();
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string>();
@@ -34,6 +35,10 @@ export function GoodwillCredit({ customerId, referenceId, onDone }: { customerId
       setAmount("");
       setReason("");
       setError(undefined);
+      // الرصيد وسجل الحركات وإجماليات العميل يتحدثوا فورًا بدل ما يفضلوا على القيمة القديمة
+      void qc.invalidateQueries({ queryKey: ["admin", "customer-wallet", customerId] });
+      void qc.invalidateQueries({ queryKey: ["admin", "customer-summary", customerId] });
+      void qc.invalidateQueries({ queryKey: ["admin", "customer", customerId] });
       toast({ message: t("done", { amount: formatMoney(piasters, locale), balance: formatMoney(res.balance, locale) }) });
       onDone?.();
     },
