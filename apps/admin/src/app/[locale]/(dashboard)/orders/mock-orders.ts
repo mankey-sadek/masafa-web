@@ -55,7 +55,7 @@ export async function fetchMockOrders(q: OrdersQuery): Promise<CursorPage<OrderV
   return { items, nextCursor: start + q.limit < filtered.length ? items[items.length - 1]!.id : null };
 }
 
-export interface MockJob { id: string; number: number; status: string; customerId: string; customerName: string; driverId: string | null; driverName: string | null; total: number; createdAt: string; errand?: { storeName: string | null; totalToPay: number; billStatus: string } }
+export interface MockJob { id: string; number: number; status: string; customerId: string; customerName: string; driverId: string | null; driverName: string | null; total: number; createdAt: string; errand?: { storeName: string | null; totalToPay: number; billStatus: string }; bill?: { provider: string; total: number; settlement: BillDetail["bill"]["settlement"] } }
 const NAMES = ["هالة سمير", "مصطفى كمال", "نور الهدى", "طارق فؤاد", "ريم خالد", "عمرو جمال"];
 const mk = (prefix: string, n0: number, statuses: string[], step: number) =>
   Array.from({ length: 30 }, (_, i): MockJob => ({
@@ -77,15 +77,24 @@ const errands = mk("errand", 40000, ["ASSIGNED", "ASSIGNED", "IN_TRANSIT", "DELI
   errand: { storeName: STORES[i % STORES.length]!, totalToPay: j.total + 9000 + ((i * 731) % 40000), billStatus: i % 5 === 1 ? "PENDING_APPROVAL" : i % 5 >= 2 && i % 5 <= 3 ? "APPROVED" : "NONE" },
 }));
 
+const PROVIDERS = ["شركة الكهرباء", "شركة المياه", "WE"];
+const BILL_SETTLEMENTS = ["NONE", "NONE", "DISPUTED", "AWAITING", "NONE"] as const;
+const bills = mk("bill", 50000, ["CREATED", "ASSIGNED", "DELIVERED", "DELIVERED", "CANCELLED"], 29).map((j, i): MockJob => ({
+  ...j,
+  driverId: i % 5 ? "driver-1" : null,
+  driverName: i % 5 ? "محمود سامي" : null,
+  bill: { provider: PROVIDERS[i % PROVIDERS.length]!, total: 31800, settlement: BILL_SETTLEMENTS[i % 5]! },
+}));
+
 /** يحاكي GET /v1/admin/rides و /v1/admin/parcels. */
-export async function fetchMockJobs(kind: "rides" | "parcels" | "errands", q: { status?: string; q?: string; cursor?: string; limit: number; customerId?: string; driverId?: string }): Promise<{ items: MockJob[]; nextCursor: string | null }> {
+export async function fetchMockJobs(kind: "rides" | "parcels" | "errands" | "bills", q: { status?: string; settlement?: string; q?: string; cursor?: string; limit: number; customerId?: string; driverId?: string }): Promise<{ items: MockJob[]; nextCursor: string | null }> {
   const r = await mockJobsRaw(kind, q);
   // زي الخادم: المشاوير فيها requestedAt مش createdAt
   return kind === "rides" ? { ...r, items: r.items.map(({ createdAt, ...j }) => ({ ...j, requestedAt: createdAt }) as unknown as MockJob) } : r;
 }
-async function mockJobsRaw(kind: "rides" | "parcels" | "errands", q: { status?: string; q?: string; cursor?: string; limit: number; customerId?: string; driverId?: string }): Promise<{ items: MockJob[]; nextCursor: string | null }> {
+async function mockJobsRaw(kind: "rides" | "parcels" | "errands" | "bills", q: { status?: string; settlement?: string; q?: string; cursor?: string; limit: number; customerId?: string; driverId?: string }): Promise<{ items: MockJob[]; nextCursor: string | null }> {
   await new Promise((r) => setTimeout(r, 150));
-  const list = (kind === "rides" ? rides : kind === "errands" ? errands : parcels).filter((o) => (!q.status || o.status === q.status) && (!q.q || String(o.number) === q.q));
+  const list = (kind === "rides" ? rides : kind === "errands" ? errands : kind === "bills" ? bills : parcels).filter((o) => (!q.settlement || o.bill?.settlement === q.settlement) && (!q.status || o.status === q.status) && (!q.q || String(o.number) === q.q));
   if (q.customerId || q.driverId) return { items: list.slice(0, 2), nextCursor: null };
   const start = q.cursor ? list.findIndex((o) => o.id === q.cursor) + 1 : 0;
   const items = list.slice(start, start + q.limit);
@@ -177,7 +186,8 @@ export async function fetchMockErrand(id: string): Promise<ErrandDetail> {
     number: j.number,
     kind: "ERRAND",
     status: j.status,
-    fee: 4500,
+    fee: 5000,
+    serviceFee: 500,
     senderId: j.customerId,
     senderPhone: "+201099000201",
     driverId: j.driverId,
@@ -205,7 +215,7 @@ export async function fetchMockErrand(id: string): Promise<ErrandDetail> {
       goodsActual: billed ? (pending ? 12000 : 9400) : null,
       billStatus: j.errand!.billStatus as ErrandDetail["errand"]["billStatus"],
       billSubmittedAt: billed ? at(25) : null,
-      totalToPay: (billed ? (pending ? 12000 : 9400) : 9000) + 4500,
+      totalToPay: (billed ? (pending ? 12000 : 9400) : 9000) + 5000,
       items: [
         { id: "e1", position: 0, name: "لبن جهينة 1 لتر", quantity: 2, expectedPrice: 2500, notes: "كامل الدسم", hasPhoto: true, status: billed ? "BOUGHT" : "PENDING", actualPrice: billed ? 5200 : null, substitute: null, decidedBy: null },
         { id: "e2", position: 1, name: "عيش فينو", quantity: 1, expectedPrice: 1000, notes: null, hasPhoto: false, status: billed ? "SUBSTITUTED" : "SUBSTITUTE_PROPOSED", actualPrice: billed ? 1200 : null, substitute: { name: "عيش بلدي", price: 1200, note: "الفينو خلص", hasPhoto: true, proposedAt: at(15) }, decidedBy: billed ? "CUSTOMER" : null },
@@ -236,7 +246,9 @@ export interface ErrandDetail {
   number: number;
   kind: "ERRAND";
   status: string;
+  /** كل الرسوم، ومنها serviceFee (رسوم خدمة المنصة). */
   fee: number;
+  serviceFee?: number;
   senderId: string;
   senderPhone?: string | null;
   driverId: string | null;
@@ -262,4 +274,77 @@ export interface ErrandDetail {
     items: ErrandItemView[];
   };
   errandPhotos?: { receiptPhotoUrl: string | null; items: { itemId: string; photoUrl: string | null; substitutePhotoUrl: string | null }[] };
+}
+
+/** شكل GET /v1/parcels/{id} لطلب kind = BILL (apps/parcels billView + billPhotos). */
+export interface BillDetail extends Omit<ErrandDetail, "kind" | "errand" | "errandPhotos"> {
+  kind: "BILL";
+  paymentMethod: "WALLET" | "CASH";
+  bill: {
+    type: "ELECTRICITY" | "WATER" | "GAS" | "INTERNET" | "LANDLINE" | "MOBILE" | "OTHER";
+    provider: string;
+    accountNumber: string;
+    note: string | null;
+    amount: number;
+    amountCap: number;
+    paidAmount: number | null;
+    deliveryFee: number;
+    /** نقدًا قبل الإيصال: التوصيل بالكيلومتر من منفذ السداد، حتى deliveryFeeMax. */
+    deliveryFeeMax?: number;
+    deliveryFeeFinal?: boolean;
+    total: number;
+    approvalStatus: "NONE" | "PENDING_APPROVAL" | "APPROVED" | "REJECTED";
+    requestedAmount: number | null;
+    paidAt: string | null;
+    settlement: "NONE" | "AWAITING" | "DISPUTED" | "PAID" | "REFUNDED";
+    settledAt: string | null;
+    disputeNote: string | null;
+    resolutionNote: string | null;
+    unpayableNote: string | null;
+  };
+  billPhotos?: { billPhotoUrl: string | null; receiptPhotoUrl: string | null };
+}
+export type BillOutcome = "PAY_COURIER" | "REFUND";
+
+const billNotes = new Map<string, string>();
+
+/** يحاكي GET /v1/parcels/{id} لطلب «ادفعلي». */
+export async function fetchMockBill(id: string): Promise<BillDetail> {
+  await new Promise((r) => setTimeout(r, 150));
+  const j = bills.find((x) => x.id === id);
+  if (!j) throw new ApiError(404, { code: "NOT_FOUND", message: "الطلب غير موجود" } as never);
+  const at = (m: number) => new Date(new Date(j.createdAt).getTime() + m * 60_000).toISOString();
+  const paid = j.status === "DELIVERED";
+  const st = j.bill!.settlement;
+  const done = st === "PAID" || st === "REFUNDED";
+  return {
+    id: j.id, number: j.number, kind: "BILL", status: j.status, fee: 1800, serviceFee: 500, paymentMethod: "WALLET",
+    senderId: j.customerId, senderPhone: "+201099000201", driverId: j.driverId,
+    driver: j.driverId ? { id: j.driverId, name: j.driverName, phone: "+201199000101", rating: 4.9, vehicle: "دراجة نارية", plateNumber: "م ن ع 123" } : null,
+    pickup: { location: { lat: 30.0131, lng: 31.4089 } },
+    recipient: { name: j.customerName, phone: "+201099000201", location: { lat: 30.0131, lng: 31.4089 }, address: { area: "التجمع الخامس" } },
+    history: [
+      { status: "CREATED", at: j.createdAt },
+      ...(j.driverId ? [{ status: "ASSIGNED", at: at(2) }] : []),
+      ...(paid ? [{ status: "PICKED_UP", at: at(18) }, { status: "DELIVERED", at: at(18) }] : []),
+      ...(j.status === "CANCELLED" ? [{ status: "CANCELLED", at: at(9) }] : []),
+    ],
+    cancelReason: j.status === "CANCELLED" ? "BILL_WRONG_NUMBER" : null,
+    createdAt: j.createdAt,
+    bill: {
+      type: "ELECTRICITY", provider: j.bill!.provider, accountNumber: "0123456789", note: null, amount: 30000, amountCap: 200000, paidAmount: paid ? 30000 : null, deliveryFee: 0, total: 31800,
+      approvalStatus: "NONE", requestedAmount: null, paidAt: paid ? at(18) : null, settlement: st, settledAt: done ? at(60) : null,
+      disputeNote: st === "DISPUTED" || billNotes.has(id) ? "الإيصال لرقم حساب آخر" : null, resolutionNote: billNotes.get(id) ?? null, unpayableNote: null,
+    },
+    billPhotos: { billPhotoUrl: null, receiptPhotoUrl: null },
+  };
+}
+
+/** يحاكي POST /v1/admin/parcels/{id}/bill-resolution. */
+export async function mockResolveBill(id: string, body: { outcome: BillOutcome; note: string }): Promise<BillDetail> {
+  const j = bills.find((x) => x.id === id);
+  if (j?.bill?.settlement !== "DISPUTED") throw new ApiError(409, { statusCode: 409, code: "NO_OPEN_DISPUTE", message: "لا يوجد بلاغ مفتوح على هذه الفاتورة" });
+  j.bill.settlement = body.outcome === "REFUND" ? "REFUNDED" : "PAID";
+  billNotes.set(id, body.note);
+  return fetchMockBill(id);
 }

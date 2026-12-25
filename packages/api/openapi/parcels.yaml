@@ -13,7 +13,7 @@ paths:
       summary: تقدير رسوم الطرد
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [size, pickup, dropoff], properties: { size: { type: string, enum: [SMALL, MEDIUM, LARGE] }, pickup: { $ref: './_common.yaml#/components/schemas/GeoPoint' }, dropoff: { $ref: './_common.yaml#/components/schemas/GeoPoint' } } } } } }
       responses:
-        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { fee: { $ref: './_common.yaml#/components/schemas/Money' }, distanceM: { type: integer }, quoteId: { type: string, description: صالح 5 دقائق }, expiresInS: { type: integer } } } } } }
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { fee: { description: الإجمالي = deliveryFee + serviceFee, type: integer }, deliveryFee: { type: integer }, serviceFee: { type: integer, description: رسوم خدمة المنصة }, distanceM: { type: integer }, quoteId: { type: string, description: صالح 5 دقائق }, expiresInS: { type: integer } } } } } }
         '400': { description: OUT_OF_SERVICE_AREA }
         '409': { description: NO_PARCEL_RATES }
   /parcels:
@@ -78,11 +78,83 @@ paths:
       description: لو الدفع كان على المستلم، يحصّل المندوب الرسوم من المرسل الآن (cashCollected).
       requestBody: { content: { application/json: { schema: { type: object, properties: { reason: { type: string }, cashCollected: { $ref: './_common.yaml#/components/schemas/Money' } } } } } }
       responses: { '200': { description: OK } }
+  /bills/quote:
+    post:
+      summary: (ادفعلي) رسوم دفع فاتورة
+      description: 'fee = الثابت + النسبة، + رسم توصيل في الكاش. الرد: amount, paymentMethod, fee, total, serviceFee (رسوم خدمة المنصة، جزء من fee), deliveryFee (أقل رسم توصيل), deliveryFeeMax, deliveryFeeFinal (false في الكاش: النهائي بالكيلومتر وقت الإيصال), feeFixed, feeBps, amountCap. 422 BILL_CAP_EXCEEDED.'
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [amount, paymentMethod], properties: { amount: { type: integer, description: قروش }, paymentMethod: { type: string, enum: [WALLET, CASH] } } } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Parcel' } } } }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
+  /bills/photo-upload-url:
+    post:
+      summary: (ادفعلي) رابط رفع صورة الفاتورة
+      description: 'PUT JPEG على uploadUrl وابعت key كـ photoKey.'
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Parcel' } } } }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
+  /bills:
+    post:
+      summary: (ادفعلي) طلب دفع فاتورة
+      description: 'WALLET: المبلغ + الرسوم بيتحجزوا قبل البحث عن مندوب. 409 INSUFFICIENT_BALANCE (details.shortfall) | FEE_CHANGED (details.fee). لو الرد 503 كرر بنفس Idempotency-Key.'
+      parameters: [{ $ref: './_common.yaml#/components/parameters/IdempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [type, provider, accountNumber, amount, paymentMethod, expectedFee, addressId], properties: { type: { type: string, enum: [ELECTRICITY, WATER, GAS, INTERNET, LANDLINE, MOBILE, OTHER] }, provider: { type: string }, accountNumber: { type: string }, amount: { type: integer, description: قروش }, paymentMethod: { type: string, enum: [WALLET, CASH] }, expectedFee: { type: integer }, addressId: { type: string, format: uuid }, note: { type: string }, photoKey: { type: string } } } } } }
+      responses: { '201': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Parcel' } } } }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
+  /bills/{billId}/amount:
+    parameters: [{ name: billId, in: path, required: true, schema: { type: string, format: uuid } }]
+    post:
+      summary: (عميل) قبول أو رفض مبلغ أعلى
+      description: 'خلال 10 دقايق. القبول من المحفظة بيحجز الفرق (409 INSUFFICIENT_BALANCE)، والرفض بيلغي الطلب.'
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [accept], properties: { accept: { type: boolean } } } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Parcel' } } } }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
+  /bills/{billId}/confirm:
+    parameters: [{ name: billId, in: path, required: true, schema: { type: string, format: uuid } }]
+    post:
+      summary: (عميل) تأكيد إن الفاتورة اتدفعت
+      description: 'المحفظة بس. من غير رد خلال 24 ساعة بيتأكد لوحده.'
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Parcel' } } } }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
+  /bills/{billId}/dispute:
+    parameters: [{ name: billId, in: path, required: true, schema: { type: string, format: uuid } }]
+    post:
+      summary: (عميل) بلاغ عن الإيصال
+      description: 'الفلوس تفضل محجوزة لحد قرار الإدارة.'
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [note], properties: { note: { type: string, maxLength: 500 } } } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Parcel' } } } }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
+  /driver/bills/{billId}/photo-upload-url:
+    parameters: [{ name: billId, in: path, required: true, schema: { type: string, format: uuid } }]
+    post:
+      summary: (مندوب) رابط رفع صورة الإيصال
+      description: 'PUT JPEG على uploadUrl.'
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Parcel' } } } }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
+  /driver/bills/{billId}/amount:
+    parameters: [{ name: billId, in: path, required: true, schema: { type: string, format: uuid } }]
+    post:
+      summary: (مندوب) الفاتورة طلعت أعلى
+      description: 'ماتدفعش قبل approvalStatus = APPROVED.'
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [amount], properties: { amount: { type: integer, description: قروش } } } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Parcel' } } } }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
+  /driver/bills/{billId}/receipt:
+    parameters: [{ name: billId, in: path, required: true, schema: { type: string, format: uuid } }]
+    post:
+      summary: (مندوب) رفع إيصال السداد
+      description: 'WALLET: المهمة تخلص (DELIVERED). CASH: IN_TRANSIT، وبعدها /driver/parcels/{id}/deliver برمز العميل.'
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [amount, photoKey], properties: { amount: { type: integer, description: قروش }, photoKey: { type: string }, storeLocation: { type: object, description: 'كاش: مكان المندوب عند المنفذ. رسوم التوصيل بالكيلومتر منه للعميل، بين deliveryFee و deliveryFeeMax. من غيره أقل رسم', required: [lat, lng], properties: { lat: { type: number }, lng: { type: number } } } } } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Parcel' } } } }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
+  /driver/bills/{billId}/unpayable:
+    parameters: [{ name: billId, in: path, required: true, schema: { type: string, format: uuid } }]
+    post:
+      summary: (مندوب) الفاتورة مش هتتدفع
+      description: 'الطلب يتلغي والمحجوز يرجع للعميل.'
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string, enum: [WRONG_NUMBER, ALREADY_PAID, SERVICE_DOWN, OTHER] }, note: { type: string } } } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Parcel' } } } }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
+  /admin/parcels/{billId}/bill-resolution:
+    parameters: [{ name: billId, in: path, required: true, schema: { type: string, format: uuid } }]
+    post:
+      summary: (إدارة) قرار في بلاغ العميل
+      description: 'PAY_COURIER يضيف الفلوس للمندوب، وREFUND يرجّعها للعميل.'
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [outcome, note], properties: { outcome: { type: string, enum: [PAY_COURIER, REFUND] }, note: { type: string, maxLength: 500 } } } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Parcel' } } } }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
   /admin/parcels:
     get:
       summary: (إدارة/دعم) كل الطرود، بنفس شكل /admin/orders (الأحدث أولًا). customerId = المرسل
       security: [{ bearer: [] }]
-      parameters: [{ name: q, in: query, description: الرقم, schema: { type: string, pattern: '^[0-9]{1,12}$' } }, { name: status, in: query, schema: { type: string, enum: [CREATED, ASSIGNED, PICKED_UP, IN_TRANSIT, DELIVERY_FAILED, DELIVERED, RETURNED, CANCELLED] } }, { name: customerId, in: query, schema: { type: string, format: uuid } }, { name: driverId, in: query, schema: { type: string, format: uuid } }, { name: from, in: query, schema: { type: string, format: date } }, { name: to, in: query, description: شامل اليوم كله, schema: { type: string, format: date } }, { $ref: './_common.yaml#/components/parameters/Cursor' }, { $ref: './_common.yaml#/components/parameters/Limit' }]
+      parameters: [{ name: q, in: query, description: الرقم, schema: { type: string, pattern: '^[0-9]{1,12}$' } }, { name: status, in: query, schema: { type: string, enum: [CREATED, ASSIGNED, PICKED_UP, IN_TRANSIT, DELIVERY_FAILED, DELIVERED, RETURNED, CANCELLED] } }, { name: kind, in: query, schema: { type: string, enum: [PARCEL, ERRAND, BILL] } }, { name: settlement, in: query, description: ادفعلي, schema: { type: string, enum: [NONE, AWAITING, DISPUTED, PAID, REFUNDED] } }, { name: customerId, in: query, schema: { type: string, format: uuid } }, { name: driverId, in: query, schema: { type: string, format: uuid } }, { name: from, in: query, schema: { type: string, format: date } }, { name: to, in: query, description: شامل اليوم كله, schema: { type: string, format: date } }, { $ref: './_common.yaml#/components/parameters/Cursor' }, { $ref: './_common.yaml#/components/parameters/Limit' }]
       responses: { '200': { description: OK, content: { application/json: { schema: { type: object, required: [items, nextCursor], properties: { items: { type: array, items: { type: object, description: 'Parcel (زي GET /parcels/{id}) + customerId (= senderId) + total (fee) + customerName + driverName', additionalProperties: true } }, nextCursor: { type: string, nullable: true } } } } } } }
   /admin/parcel-rates:
     get: { summary: (إدارة) أسعار الطرود حسب الحجم, security: [{ bearer: [] }], responses: { '200': { description: OK } } }
@@ -97,7 +169,7 @@ paths:
     get:
       summary: (مندوب) الطرد الجاري (ومنه الراجع للمرسل)، لاسترجاعه بعد إعادة تشغيل التطبيق
       security: [{ bearer: [] }]
-      responses: { '200': { description: "مصفوفة: الطرد + senderPhone (recipient.phone موجود أصلًا)" } }
+      responses: { '200': { description: "مصفوفة: الطرد + senderPhone + customerFirstName (recipient.phone موجود أصلًا)" } }
   /driver/parcels/{parcelId}/customer-rating:
     parameters: [{ $ref: '#/components/parameters/ParcelId' }]
     post:
@@ -144,6 +216,7 @@ components:
         number: { type: integer }
         status: { type: string, enum: [CREATED, ASSIGNED, PICKED_UP, IN_TRANSIT, DELIVERY_FAILED, DELIVERED, RETURNED, CANCELLED] }
         fee: { $ref: './_common.yaml#/components/schemas/Money' }
+        serviceFee: { type: integer, description: 'رسوم خدمة المنصة بالقروش، جزء من fee وكلها للمنصة' }
         deliveryAttempts: { type: integer }
         driverId: { type: string, nullable: true }
         proofPhotoUrl: { type: string, nullable: true, description: رابط مؤقت (10 دقايق) لصورة إثبات التسليم }

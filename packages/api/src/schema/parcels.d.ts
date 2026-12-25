@@ -39,7 +39,11 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            fee?: components["schemas"]["Money"];
+                            /** @description الإجمالي = deliveryFee + serviceFee */
+                            fee?: number;
+                            deliveryFee?: number;
+                            /** @description رسوم خدمة المنصة */
+                            serviceFee?: number;
                             distanceM?: number;
                             /** @description صالح 5 دقائق */
                             quoteId?: string;
@@ -567,6 +571,556 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bills/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * (ادفعلي) رسوم دفع فاتورة
+         * @description fee = الثابت + النسبة، + رسم توصيل في الكاش. الرد: amount, paymentMethod, fee, total, serviceFee (رسوم خدمة المنصة، جزء من fee), deliveryFee (أقل رسم توصيل), deliveryFeeMax, deliveryFeeFinal (false في الكاش: النهائي بالكيلومتر وقت الإيصال), feeFixed, feeBps, amountCap. 422 BILL_CAP_EXCEEDED.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description قروش */
+                        amount: number;
+                        /** @enum {string} */
+                        paymentMethod: "WALLET" | "CASH";
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Parcel"];
+                    };
+                };
+                409: components["responses"]["Conflict"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bills/photo-upload-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * (ادفعلي) رابط رفع صورة الفاتورة
+         * @description PUT JPEG على uploadUrl وابعت key كـ photoKey.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Parcel"];
+                    };
+                };
+                409: components["responses"]["Conflict"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * (ادفعلي) طلب دفع فاتورة
+         * @description WALLET: المبلغ + الرسوم بيتحجزوا قبل البحث عن مندوب. 409 INSUFFICIENT_BALANCE (details.shortfall) | FEE_CHANGED (details.fee). لو الرد 503 كرر بنفس Idempotency-Key.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description مفتاح فريد (UUID) يولّده العميل. تكرار نفس الطلب بنفس المفتاح يعيد نفس النتيجة. */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        type: "ELECTRICITY" | "WATER" | "GAS" | "INTERNET" | "LANDLINE" | "MOBILE" | "OTHER";
+                        provider: string;
+                        accountNumber: string;
+                        /** @description قروش */
+                        amount: number;
+                        /** @enum {string} */
+                        paymentMethod: "WALLET" | "CASH";
+                        expectedFee: number;
+                        /** Format: uuid */
+                        addressId: string;
+                        note?: string;
+                        photoKey?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Parcel"];
+                    };
+                };
+                409: components["responses"]["Conflict"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bills/{billId}/amount": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                billId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * (عميل) قبول أو رفض مبلغ أعلى
+         * @description خلال 10 دقايق. القبول من المحفظة بيحجز الفرق (409 INSUFFICIENT_BALANCE)، والرفض بيلغي الطلب.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    billId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        accept: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Parcel"];
+                    };
+                };
+                409: components["responses"]["Conflict"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bills/{billId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                billId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * (عميل) تأكيد إن الفاتورة اتدفعت
+         * @description المحفظة بس. من غير رد خلال 24 ساعة بيتأكد لوحده.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    billId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Parcel"];
+                    };
+                };
+                409: components["responses"]["Conflict"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bills/{billId}/dispute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                billId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * (عميل) بلاغ عن الإيصال
+         * @description الفلوس تفضل محجوزة لحد قرار الإدارة.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    billId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Parcel"];
+                    };
+                };
+                409: components["responses"]["Conflict"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/driver/bills/{billId}/photo-upload-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                billId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * (مندوب) رابط رفع صورة الإيصال
+         * @description PUT JPEG على uploadUrl.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    billId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Parcel"];
+                    };
+                };
+                409: components["responses"]["Conflict"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/driver/bills/{billId}/amount": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                billId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * (مندوب) الفاتورة طلعت أعلى
+         * @description ماتدفعش قبل approvalStatus = APPROVED.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    billId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description قروش */
+                        amount: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Parcel"];
+                    };
+                };
+                409: components["responses"]["Conflict"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/driver/bills/{billId}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                billId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * (مندوب) رفع إيصال السداد
+         * @description WALLET: المهمة تخلص (DELIVERED). CASH: IN_TRANSIT، وبعدها /driver/parcels/{id}/deliver برمز العميل.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    billId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description قروش */
+                        amount: number;
+                        photoKey: string;
+                        /** @description كاش: مكان المندوب عند المنفذ. رسوم التوصيل بالكيلومتر منه للعميل، بين deliveryFee و deliveryFeeMax. من غيره أقل رسم */
+                        storeLocation?: {
+                            lat: number;
+                            lng: number;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Parcel"];
+                    };
+                };
+                409: components["responses"]["Conflict"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/driver/bills/{billId}/unpayable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                billId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * (مندوب) الفاتورة مش هتتدفع
+         * @description الطلب يتلغي والمحجوز يرجع للعميل.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    billId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        reason: "WRONG_NUMBER" | "ALREADY_PAID" | "SERVICE_DOWN" | "OTHER";
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Parcel"];
+                    };
+                };
+                409: components["responses"]["Conflict"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/parcels/{billId}/bill-resolution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                billId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * (إدارة) قرار في بلاغ العميل
+         * @description PAY_COURIER يضيف الفلوس للمندوب، وREFUND يرجّعها للعميل.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    billId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        outcome: "PAY_COURIER" | "REFUND";
+                        note: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Parcel"];
+                    };
+                };
+                409: components["responses"]["Conflict"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/parcels": {
         parameters: {
             query?: never;
@@ -581,6 +1135,9 @@ export interface paths {
                     /** @description الرقم */
                     q?: string;
                     status?: "CREATED" | "ASSIGNED" | "PICKED_UP" | "IN_TRANSIT" | "DELIVERY_FAILED" | "DELIVERED" | "RETURNED" | "CANCELLED";
+                    kind?: "PARCEL" | "ERRAND" | "BILL";
+                    /** @description ادفعلي */
+                    settlement?: "NONE" | "AWAITING" | "DISPUTED" | "PAID" | "REFUNDED";
                     customerId?: string;
                     driverId?: string;
                     from?: string;
@@ -715,7 +1272,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description مصفوفة: الطرد + senderPhone (recipient.phone موجود أصلًا) */
+                /** @description مصفوفة: الطرد + senderPhone + customerFirstName (recipient.phone موجود أصلًا) */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -825,6 +1382,8 @@ export interface components {
             /** @enum {string} */
             status?: "CREATED" | "ASSIGNED" | "PICKED_UP" | "IN_TRANSIT" | "DELIVERY_FAILED" | "DELIVERED" | "RETURNED" | "CANCELLED";
             fee?: components["schemas"]["Money"];
+            /** @description رسوم خدمة المنصة بالقروش، جزء من fee وكلها للمنصة */
+            serviceFee?: number;
             deliveryAttempts?: number;
             driverId?: string | null;
             /** @description رابط مؤقت (10 دقايق) لصورة إثبات التسليم */

@@ -417,6 +417,27 @@ test("errands (SA01): «اتسوقلي» tab, then items, bill vs expected and f
   await expect(page.getByText("الفاتورة تنتظر موافقة العميل")).toBeVisible();
 });
 
+test("pay for me: «ادفعلي» tab, open reports, then the admin refunds the customer", async ({ page }) => {
+  await page.goto("/orders");
+  await page.getByRole("radio", { name: "ادفعلي" }).press("Enter");
+  await expect(page.getByRole("row").nth(1)).toContainText("ادفعلي");
+  await page.getByRole("button", { name: "بلاغات مفتوحة" }).click();
+  await expect(page.getByRole("row", { name: /MS-50000/ })).toHaveCount(0);
+  await page.getByRole("row", { name: /MS-50002/ }).getByRole("link", { name: /عرض/ }).click();
+  await expect(page.getByRole("heading", { name: /طلب ادفعلي/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "بيانات الفاتورة" }).getByText("0123456789")).toBeVisible();
+  await expect(page.getByRole("region", { name: "المبالغ" }).getByText("رسوم خدمة المنصة")).toBeVisible();
+  const report = page.getByRole("region", { name: "بلاغ العميل" });
+  await report.getByRole("button", { name: "أعد المبلغ للعميل" }).click();
+  await expect(report.getByRole("alert")).toHaveText("اكتب سبب القرار");
+  await report.getByRole("textbox").fill("الإيصال لا يطابق رقم الحساب");
+  await report.getByRole("button", { name: "أعد المبلغ للعميل" }).click();
+  await expect(report.getByText(/318|٣١٨/)).toBeVisible();
+  await report.getByRole("button", { name: "تأكيد القرار" }).click();
+  await expect(report.getByText(/قرار الإدارة/)).toBeVisible();
+  await expect(report.getByRole("button")).toHaveCount(0);
+});
+
 test("header search looks across orders, customers, drivers and stores", async ({ page }) => {
   await page.goto("/finance");
   await page.getByRole("searchbox").first().fill("omar");
