@@ -153,6 +153,7 @@ export function ErrandDetailView({ id }: { id: string }) {
                 </dd>
                 <dt>{e("deliveryFee")}</dt><dd className="tabular-nums">{money(x.deliveryFee)}</dd>
                 <dt>{e("shoppingFee")}</dt><dd className="tabular-nums">{money(x.shoppingFee)}</dd>
+                {!!d.serviceFee && <><dt>{e("platformFee")}</dt><dd className="tabular-nums">{money(d.serviceFee)}</dd></>}
                 <dt className="text-body-lg font-bold">{e("totalToPay")}</dt><dd className="text-body-lg font-bold tabular-nums">{money(x.totalToPay)}</dd>
                 <dt className="text-caption text-muted">{e("rules")}</dt>
                 <dd className="text-caption text-muted">

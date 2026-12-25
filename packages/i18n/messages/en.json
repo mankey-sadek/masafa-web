@@ -1070,14 +1070,16 @@
         "orders": "Delivery",
         "rides": "Ride",
         "parcels": "Parcel",
-        "errands": "Shop for me"
+        "errands": "Shop for me",
+        "bills": "Pay for me"
       },
       "tab": {
         "all": "All",
         "orders": "Delivery",
         "rides": "Rides",
         "parcels": "Parcels",
-        "errands": "Shop for me"
+        "errands": "Shop for me",
+        "bills": "Pay for me"
       },
       "jobStatus": {
         "REQUESTED": "New",
@@ -1179,7 +1181,8 @@
         "orders": "Delivery",
         "rides": "Ride",
         "parcels": "Parcel",
-        "errands": "Shop for me"
+        "errands": "Shop for me",
+        "bills": "Pay for me"
       }
     },
     "customerProfile": {
@@ -1304,7 +1307,8 @@
       "cancel": {
         "BILL_REJECTED": "Cancelled: customer rejected the bill",
         "CUSTOMER_CANCELLED": "Cancelled by customer"
-      }
+      },
+      "platformFee": "Platform service fee"
     },
     "search": {
       "title": "Search",
@@ -1317,6 +1321,80 @@
         "drivers": "Drivers",
         "stores": "Stores"
       }
+    },
+    "bill": {
+      "title": "Pay-for-me order {ref}",
+      "crumbs": "Breadcrumbs",
+      "service": "Pay for me",
+      "details": "Bill details",
+      "type": "Type",
+      "provider": "Company",
+      "account": "Account or meter number",
+      "note": "Customer note",
+      "billPhoto": "Bill photo",
+      "openBillPhoto": "Open bill photo",
+      "types": {
+        "ELECTRICITY": "Electricity",
+        "WATER": "Water",
+        "GAS": "Gas",
+        "INTERNET": "Internet",
+        "LANDLINE": "Landline",
+        "MOBILE": "Mobile",
+        "OTHER": "Other"
+      },
+      "method": {
+        "WALLET": "Wallet",
+        "CASH": "Cash"
+      },
+      "money": "Amounts",
+      "amount": "Agreed amount",
+      "requested": "Higher amount waiting for customer",
+      "paid": "Paid, per the courier",
+      "fee": "Bill payment fee",
+      "deliveryFee": "Receipt delivery",
+      "heldTotal": "Total from wallet",
+      "cashTotal": "Customer pays the courier",
+      "receipt": "Receipt photo",
+      "noReceipt": "No receipt yet",
+      "paidAt": "Paid {time}",
+      "paidStep": "Receipt uploaded",
+      "settledStep": "Customer confirmed",
+      "settlement": {
+        "NONE": "Not settled",
+        "AWAITING": "Waiting for customer",
+        "DISPUTED": "Open report",
+        "PAID": "Courier credited",
+        "REFUNDED": "Customer refunded"
+      },
+      "disputedOnly": "Open reports",
+      "dispute": "Customer report",
+      "disputeHint": "The money is on hold until you decide. Check the receipt and contact both sides first. This can't be undone.",
+      "decisionNote": "Reason (the customer sees it)",
+      "payCourier": "Credit the courier",
+      "refund": "Refund the customer",
+      "confirmPay": "{amount} plus the courier's share of the fee goes to their balance. The customer gets nothing back.",
+      "confirmRefund": "The full {amount} returns to the customer's wallet. The courier gets nothing.",
+      "confirm": "Confirm decision",
+      "back": "Back",
+      "noteRequired": "Write the reason",
+      "donePay": "Courier credited",
+      "doneRefund": "Customer refunded",
+      "resolved": "Admin decision",
+      "outlet": "Nearest payment outlet",
+      "outletHint": "Courier picks the outlet",
+      "cancel": {
+        "BILL_REJECTED": "Cancelled: customer declined the higher amount",
+        "BILL_APPROVAL_TIMEOUT": "Cancelled: no reply on the higher amount in 10 minutes",
+        "BILL_WRONG_NUMBER": "Could not pay: wrong account number",
+        "BILL_ALREADY_PAID": "Could not pay: bill already paid",
+        "BILL_SERVICE_DOWN": "Could not pay: payment service down",
+        "BILL_OTHER": "Could not pay",
+        "FUNDING_TIMEOUT": "The amount was never held",
+        "SENDER_CANCELLED": "Cancelled by customer"
+      },
+      "forbidden": "Only an admin can decide",
+      "deliveryFeeUpTo": "Receipt delivery (up to {max})",
+      "platformFee": "Platform service fee"
     }
   },
   "merchant": {

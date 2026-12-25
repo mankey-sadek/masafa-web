@@ -20,7 +20,7 @@ const PAGE_SIZE = 20;
 /** فلاتر الحالة السريعة كما في التصميم (16). */
 const STATUS_PILLS: (OrderStatus | "")[] = ["", "PENDING", "ACCEPTED", "PICKED_UP", "DELIVERED", "CANCELLED"];
 
-type Service = "all" | "orders" | "rides" | "parcels" | "errands";
+type Service = "all" | "orders" | "rides" | "parcels" | "errands" | "bills";
 type Kind = Exclude<Service, "all">;
 type Tone = "info" | "warning" | "success" | "brand" | "danger" | "neutral";
 
@@ -40,19 +40,21 @@ interface Job {
   total: number;
   createdAt: string;
   order?: OrderView;
+  /** «ادفعلي»: بلاغ مفتوح. */
+  disputed?: boolean;
 }
 
-/** «اتسوقلي» طرد kind = ERRAND: نفس /admin/parcels بفلتر kind. */
-const PARCEL_KIND: Partial<Record<Kind, "PARCEL" | "ERRAND">> = { parcels: "PARCEL", errands: "ERRAND" };
+/** «اتسوقلي» و«ادفعلي» طرود kind = ERRAND / BILL: نفس /admin/parcels بفلتر kind. */
+const PARCEL_KIND: Partial<Record<Kind, "PARCEL" | "ERRAND" | "BILL">> = { parcels: "PARCEL", errands: "ERRAND", bills: "BILL" };
 
 /** كبسولات الحالة واحدة للخدمات الثلاث، وكل خدمة لها حالتها في الـ API. */
-const STATUS_MAP: Record<Exclude<OrderStatus | "", "">, { rides?: string; parcels?: string; errands?: string }> = {
-  PENDING: { rides: "REQUESTED", parcels: "CREATED", errands: "CREATED" },
-  ACCEPTED: { rides: "ASSIGNED", parcels: "ASSIGNED", errands: "ASSIGNED" },
-  PICKED_UP: { rides: "IN_PROGRESS", parcels: "IN_TRANSIT", errands: "IN_TRANSIT" },
-  DELIVERED: { rides: "COMPLETED", parcels: "DELIVERED", errands: "DELIVERED" },
-  CANCELLED: { rides: "CANCELLED", parcels: "CANCELLED", errands: "CANCELLED" },
-} as Record<Exclude<OrderStatus | "", "">, { rides?: string; parcels?: string; errands?: string }>;
+const STATUS_MAP: Record<Exclude<OrderStatus | "", "">, { rides?: string; parcels?: string; errands?: string; bills?: string }> = {
+  PENDING: { rides: "REQUESTED", parcels: "CREATED", errands: "CREATED", bills: "CREATED" },
+  ACCEPTED: { rides: "ASSIGNED", parcels: "ASSIGNED", errands: "ASSIGNED", bills: "ASSIGNED" },
+  PICKED_UP: { rides: "IN_PROGRESS", parcels: "IN_TRANSIT", errands: "IN_TRANSIT", bills: "IN_TRANSIT" },
+  DELIVERED: { rides: "COMPLETED", parcels: "DELIVERED", errands: "DELIVERED", bills: "DELIVERED" },
+  CANCELLED: { rides: "CANCELLED", parcels: "CANCELLED", errands: "CANCELLED", bills: "CANCELLED" },
+} as Record<Exclude<OrderStatus | "", "">, { rides?: string; parcels?: string; errands?: string; bills?: string }>;
 const JOB_TONE: Record<string, Tone> = {
   REQUESTED: "info", CREATED: "info", ASSIGNED: "brand", DRIVER_ARRIVED: "brand", IN_PROGRESS: "brand", PICKED_UP: "brand", IN_TRANSIT: "brand",
   COMPLETED: "success", DELIVERED: "success", CANCELLED: "danger", NO_DRIVER_FOUND: "danger", DELIVERY_FAILED: "warning", RETURNED: "neutral",
@@ -65,6 +67,8 @@ export function OrdersTable({ initialQuery = "" }: { initialQuery?: string }) {
   const { api, mock } = useApi();
   const [service, setService] = useState<Service>("all");
   const [status, setStatus] = useState<OrderStatus | "">("");
+  /** «ادفعلي»: بلاغات العملاء التي تنتظر قرار الإدارة. */
+  const [disputed, setDisputed] = useState(false);
   const [search, setSearch] = useState(initialQuery);
   const [crediting, setCrediting] = useState<Job | null>(null);
   const number = search.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/\D/g, "");
@@ -86,8 +90,8 @@ export function OrdersTable({ initialQuery = "" }: { initialQuery?: string }) {
       };
     }
     const st = status ? STATUS_MAP[status]?.[kind] : undefined;
-    const query = { status: st as never, q: number || undefined, cursor, limit: PAGE_SIZE, ...(PARCEL_KIND[kind] ? { kind: PARCEL_KIND[kind] } : {}) };
-    type Raw = { id: string; number: number; status: string; customerId?: string; senderId?: string; customerName?: string | null; driverId?: string | null; driverName?: string | null; total?: number; createdAt?: string; requestedAt?: string; errand?: { storeName?: string | null; totalToPay?: number } };
+    const query = { status: st as never, q: number || undefined, cursor, limit: PAGE_SIZE, ...(PARCEL_KIND[kind] ? { kind: PARCEL_KIND[kind] } : {}), ...(kind === "bills" && service === "bills" && disputed ? { settlement: "DISPUTED" } : {}) };
+    type Raw = { id: string; number: number; status: string; customerId?: string; senderId?: string; customerName?: string | null; driverId?: string | null; driverName?: string | null; total?: number; createdAt?: string; requestedAt?: string; errand?: { storeName?: string | null; totalToPay?: number }; bill?: { provider?: string; total?: number; settlement?: string } };
     const r = (mock
       ? await fetchMockJobs(kind, query)
       : kind === "rides"
@@ -98,17 +102,17 @@ export function OrdersTable({ initialQuery = "" }: { initialQuery?: string }) {
       items: r.items.map((j) => ({
         key: `${kind}-${j.id}`, id: j.id, kind, number: j.number, status: j.status, customerId: j.customerId ?? j.senderId, customerName: j.customerName, driverId: j.driverId, driverName: j.driverName,
         // اتسوقلي: الإجمالي = الفاتورة (أو المتوقع) + الرسوم، والمتجر من اختيار العميل.
-        total: j.errand?.totalToPay ?? j.total ?? 0, storeName: j.errand ? (j.errand.storeName ?? t("admin.errand.nearestStore")) : undefined, createdAt: j.createdAt ?? j.requestedAt ?? "",
+        total: j.errand?.totalToPay ?? j.bill?.total ?? j.total ?? 0, storeName: j.errand ? (j.errand.storeName ?? t("admin.errand.nearestStore")) : j.bill?.provider, disputed: j.bill?.settlement === "DISPUTED", createdAt: j.createdAt ?? j.requestedAt ?? "",
       })),
     };
   };
 
   const query = useQuery({
-    queryKey: ["admin", "jobs", { service, status, number, cursor, mock }],
+    queryKey: ["admin", "jobs", { service, status, number, cursor, disputed, mock }],
     queryFn: async (): Promise<{ items: Job[]; nextCursor: string | null }> => {
       if (service !== "all") return fetchKind(service);
       // لو خدمة مش متاحة على السيرفر لسه، نكمّل بالباقي.
-      const parts = await Promise.allSettled((["orders", "rides", "parcels", "errands"] as const).map(fetchKind));
+      const parts = await Promise.allSettled((["orders", "rides", "parcels", "errands", "bills"] as const).map(fetchKind));
       const ok = parts.flatMap((p) => (p.status === "fulfilled" ? p.value.items : []));
       if (!ok.length && parts.every((p) => p.status === "rejected")) throw (parts[0] as PromiseRejectedResult).reason;
       return { items: ok.sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? "")).slice(0, PAGE_SIZE), nextCursor: null };
@@ -127,13 +131,13 @@ export function OrdersTable({ initialQuery = "" }: { initialQuery?: string }) {
     { id: "store", header: t("admin.orders.store"), cell: ({ row }) => row.original.storeName ?? (row.original.storeId ? <NameCell kind="store" id={row.original.storeId} /> : <span className="text-muted">—</span>) },
     { id: "driver", header: t("admin.orders.driver"), cell: ({ row }) => row.original.driverName ?? (row.original.driverId ? <NameCell kind="driver" id={row.original.driverId} /> : <span className="text-muted">—</span>) },
     { id: "total", header: t("orders.total"), cell: ({ row }) => <span className="tabular-nums">{formatMoney(row.original.total, locale)}</span> },
-    { id: "status", header: t("orders.status_"), cell: ({ row }) => <Badge tone={tone(row.original)}>{label(row.original)}</Badge> },
+    { id: "status", header: t("orders.status_"), cell: ({ row }) => row.original.disputed ? <Badge tone="danger">{t("admin.bill.settlement.DISPUTED")}</Badge> : <Badge tone={tone(row.original)}>{label(row.original)}</Badge> },
     {
       id: "actions",
       header: "",
       cell: ({ row }) =>
-        row.original.kind === "errands" ? (
-          <Link href={`/errands/${row.original.id}`} aria-label={`${t("admin.orders.view")} ${jobRef(row.original)}`} className="text-label font-bold text-link underline underline-offset-4">
+        row.original.kind === "errands" || row.original.kind === "bills" ? (
+          <Link href={`/${row.original.kind}/${row.original.id}`} aria-label={`${t("admin.orders.view")} ${jobRef(row.original)}`} className="text-label font-bold text-link underline underline-offset-4">
             {t("admin.orders.view")}
           </Link>
         ) : row.original.kind === "orders" ? (
@@ -155,15 +159,20 @@ export function OrdersTable({ initialQuery = "" }: { initialQuery?: string }) {
         className="w-fit"
         label={t("admin.orders.service")}
         value={service}
-        onChange={(v) => { setService(v as Service); reset(); }}
-        options={(["all", "orders", "rides", "parcels", "errands"] as const).map((v) => ({ value: v, label: t(`admin.orders.tab.${v}`) }))}
+        onChange={(v) => { setService(v as Service); setDisputed(false); reset(); }}
+        options={(["all", "orders", "rides", "parcels", "errands", "bills"] as const).map((v) => ({ value: v, label: t(`admin.orders.tab.${v}`) }))}
       />
       <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("orders.filterStatus")}>
         {STATUS_PILLS.map((st) => (
-          <FilterPill key={st || "all"} selected={status === st} onClick={() => { setStatus(st); reset(); }}>
+          <FilterPill key={st || "all"} selected={status === st && !disputed} onClick={() => { setStatus(st); setDisputed(false); reset(); }}>
             {st ? t(`orders.status.${st}`) : t("orders.allStatuses")}
           </FilterPill>
         ))}
+        {service === "bills" && (
+          <FilterPill selected={disputed} onClick={() => { setDisputed(!disputed); setStatus(""); reset(); }}>
+            {t("admin.bill.disputedOnly")}
+          </FilterPill>
+        )}
         {number && (
           <button type="button" className="ms-glass-flat inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-label font-semibold" aria-label={t("admin.orders.clearSearch")} onClick={() => { setSearch(""); reset(); }}>
             <span dir="ltr">{orderRef(number)}</span>
@@ -178,7 +187,7 @@ export function OrdersTable({ initialQuery = "" }: { initialQuery?: string }) {
         isLoading={query.isPending}
         error={query.isError && query.error}
         onRetry={() => query.refetch()}
-        onClearFilters={status || number ? () => { setStatus(""); setSearch(""); reset(); } : undefined}
+        onClearFilters={status || number || disputed ? () => { setStatus(""); setDisputed(false); setSearch(""); reset(); } : undefined}
         pagination={{
           page,
           canPrev: page > 1,

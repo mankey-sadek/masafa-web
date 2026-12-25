@@ -18,6 +18,10 @@ let settings: PlatformSetting[] = [
   { key: "ERRAND_SHOPPING_FEE", group: "ORDERS", type: "int", labelAr: "رسم التسوق في «اتسوقلي»", value: 1500, default: 1500, editable: true, unit: "piasters", min: 0, updatedAt: null, updatedBy: null },
   { key: "ERRAND_GOODS_CAP", group: "ORDERS", type: "int", labelAr: "أقصى مبلغ مشتريات في «اتسوقلي»", value: 200000, default: 200000, editable: true, unit: "piasters", min: 0, hint: "المندوب يدفع المشتريات نقدًا حتى هذا المبلغ.", updatedAt: null, updatedBy: null },
   { key: "ERRAND_BILL_APPROVAL_BPS", group: "ORDERS", type: "int", labelAr: "زيادة الفاتورة التي تحتاج موافقة العميل", value: 2000, default: 2000, editable: true, unit: "bps", min: 0, max: 10000, updatedAt: null, updatedBy: null },
+  { key: "SERVICE_FEE", group: "ORDERS", type: "int", labelAr: "رسوم خدمة المنصة على كل طلب", value: 500, default: 500, editable: true, unit: "piasters", min: 0, hint: "كلها للمنصة، ولا يأخذ المندوب منها.", updatedAt: null, updatedBy: null },
+  { key: "BILL_FEE_FIXED", group: "ORDERS", type: "int", labelAr: "الرسم الثابت في «ادفعلي»", value: 1000, default: 1000, editable: true, unit: "piasters", min: 0, updatedAt: null, updatedBy: null },
+  { key: "BILL_FEE_BPS", group: "ORDERS", type: "int", labelAr: "نسبة الرسم من الفاتورة في «ادفعلي»", value: 100, default: 100, editable: true, unit: "bps", min: 0, max: 10000, updatedAt: null, updatedBy: null },
+  { key: "BILL_AMOUNT_CAP", group: "ORDERS", type: "int", labelAr: "أقصى مبلغ فاتورة في «ادفعلي»", value: 200000, default: 200000, editable: true, unit: "piasters", min: 0, hint: "المندوب يدفع الفاتورة من ماله حتى هذا المبلغ.", updatedAt: null, updatedBy: null },
   { key: "ACCOUNT_PURGE_AFTER", group: "ACCOUNTS", type: "int", labelAr: "مسح الحساب المحذوف بعد", value: 30, default: 30, editable: false, unit: "days", owner: "auth", updatedAt: null, updatedBy: null },
 ];
 
