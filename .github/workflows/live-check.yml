@@ -4,6 +4,11 @@ name: live-check
 
 on:
   workflow_dispatch:
+    inputs:
+      bills:
+        description: 'تجربة «ادفعلي» كاملة بحسابات QA (تعمل طلبات تجريبية) بدل زيارة الصفحات'
+        type: boolean
+        default: false
   workflow_run:
     workflows: [dashboards]
     types: [completed]
@@ -15,6 +20,7 @@ permissions:
 
 jobs:
   admin:
+    if: ${{ !inputs.bills }}
     runs-on: [self-hosted, vps]
     timeout-minutes: 15
     steps:
@@ -31,3 +37,13 @@ jobs:
           name: live-check-admin
           path: tools/live-check/live-check-out
           retention-days: 7
+
+  bills:
+    if: ${{ inputs.bills }}
+    runs-on: [self-hosted, vps]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tools/live-check/bills.mjs
