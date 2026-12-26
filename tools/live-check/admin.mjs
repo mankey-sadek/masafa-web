@@ -10,7 +10,7 @@ const OTP = process.env.ADMIN_OTP ?? "424242";
 const OUT = process.env.OUT ?? "live-check-out";
 mkdirSync(OUT, { recursive: true });
 
-const PAGES = ["/", "/live-map", "/orders", "/customers", "/drivers", "/merchants", "/pricing", "/zones", "/marketing", "/banners", "/ads", "/offers", "/finance", "/support", "/reports", "/roles", "/audit", "/settings"];
+const PAGES = ["/", "/live-map", "/orders", "/dispatch", "/customers", "/drivers", "/merchants", "/pricing", "/zones", "/marketing", "/banners", "/ads", "/offers", "/finance", "/support", "/reports", "/roles", "/audit", "/settings"];
 const DETAIL_FROM = { "/orders": /^\/(ar\/)?(orders|errands)\/[^/]+$/, "/customers": /^\/(ar\/)?customers\/[^/]+$/, "/drivers": /^\/(ar\/)?drivers\/[^/]+$/ };
 
 const browser = await chromium.launch({ args: ["--no-sandbox"] });
