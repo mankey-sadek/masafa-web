@@ -605,6 +605,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/merchant/orders/{orderId}/almost-ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * (تاجر) أوشك على الجاهزية، يبدأ البحث عن المندوب
+         * @description بعد القبول وقبل «جاهز». تكرارها مالوش تأثير. المحل اللي مواعيده ثابتة الطلب بيتبعت له لوحده.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    orderId: components["parameters"]["OrderId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                409: components["responses"]["Conflict"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/merchant/orders/{orderId}/ready": {
         parameters: {
             query?: never;
@@ -655,7 +697,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** (مندوب) تم الاستلام من المتجر */
+        /**
+         * (مندوب) تم الاستلام من المتجر
+         * @description المكان بيتحفظ مع الوقت، ويتحذف بعد 30 يوم.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -665,7 +710,13 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        location?: components["schemas"]["GeoPoint"];
+                    };
+                };
+            };
             responses: {
                 /** @description OK */
                 200: {
@@ -851,6 +902,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/orders/prep-times": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** (إدارة) متوسط وقت التحضير الحقيقي لكل محل وطريقة إرسال طلباته */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description { items: [{ storeId, storeName, samples, avgMinutes, stddevMinutes, policy: TIMED|ON_SIGNAL, enoughSamples }] } */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/orders/{orderId}/notes": {
         parameters: {
             query?: never;
@@ -995,7 +1080,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description مصفوفة (عادة عنصر واحد أو فاضية): الطلب + store { name, nameEn, phone, address } + customerPhone */
+                /** @description مصفوفة (عادة عنصر واحد أو فاضية): الطلب + store { name, nameEn, phone, address } + customerPhone + customerFirstName (null لو العميل ما سجلش اسم) */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -1214,6 +1299,20 @@ export interface components {
                 by?: string;
                 reason?: string | null;
             }[];
+            /**
+             * Format: date-time
+             * @description وقت الوصول المتوقع للعميل. قبل الاستلام = جاهزية المحل (estimatedReadyAt، أو 15 دقيقة لو لسه ما اتقبلش) + المشوار من المحل، بعد الاستلام = وقت الاستلام + المشوار. null بعد التسليم/الإلغاء
+             */
+            estimatedArrivalAt?: string | null;
+            /** @description نفس الوقت بالدقايق من لحظة الطلب ('يصل خلال X دقيقة'). الحي من مكان المندوب في eta_s على driver.location */
+            etaMinutes?: number | null;
+            /** @description عدّى أكتر من 10 دقايق على الوصول المتوقع الأصلي (التطبيق يعرض «متأخر» بدل العدّاد) */
+            delayed?: boolean;
+            /**
+             * Format: date-time
+             * @description PENDING بس: عدّاد قبول التاجر = وصول الطلب للتاجر + دقيقتين (نفس مهلة SMS التنبيه). معلوماتي، مفيش إلغاء تلقائي. decisionDeadline ده لقرار العميل في نقص الأصناف
+             */
+            acceptBy?: string | null;
             /** @description قناة WebSocket للتتبع، مثل order:{id} */
             trackingChannel?: string;
             /** Format: date-time */

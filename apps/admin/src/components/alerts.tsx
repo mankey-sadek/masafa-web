@@ -12,12 +12,14 @@ import { driverMocks } from "@/app/[locale]/(dashboard)/drivers/mock-drivers";
 import { DEBT_LIMIT, financeMocks } from "@/app/[locale]/(dashboard)/finance/mock-finance";
 import type { Settlement } from "@/app/[locale]/(dashboard)/finance/settlements";
 import { storeMocks } from "@/app/[locale]/(dashboard)/merchants/mock-stores";
+import { dispatchMocks, type DispatchAlert } from "@/app/[locale]/(dashboard)/dispatch/mock-dispatch";
+import { useAlertSound } from "@/lib/use-alert-sound";
 import { fetchMockOrders } from "@/app/[locale]/(dashboard)/orders/mock-orders";
 import { supportMocks } from "@/app/[locale]/(dashboard)/support/mock-support";
 
 const LATE_MS = 15 * 60_000;
 const NEAR_LIMIT = 0.9;
-export type AlertKind = "late" | "debt" | "review" | "ticket" | "store";
+export type AlertKind = "stalled" | "late" | "debt" | "review" | "ticket" | "store";
 export interface AdminAlert { id: string; kind: AlertKind; urgent: boolean; title: string; sub: string; href: string; at: string | null }
 
 interface Ticket { id: string; subject: string; priority?: string; status: string; createdAt: string; userName?: string | null }
@@ -31,6 +33,14 @@ export function useAdminAlerts() {
   const t = useTranslations("admin.alerts");
   const locale = useLocale();
   const { api, mock } = useApi();
+  // طلب عدّى 3 دقايق من غير سائق: محتاج تصرف سريع، فالاستطلاع كل 15 ثانية حتى والتبويب في الخلفية.
+  const stalled = useQuery({
+    queryKey: ["admin", "alerts", "stalled", mock],
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: true,
+    queryFn: async (): Promise<DispatchAlert[]> =>
+      (mock ? await dispatchMocks.alerts() : (unwrap(await api.GET("/admin/dispatch/alerts")) as unknown as { items: DispatchAlert[] })).items,
+  });
   const late = useQuery({
     queryKey: ["admin", "alerts", "late", mock],
     refetchInterval: 60_000,
@@ -71,6 +81,12 @@ export function useAdminAlerts() {
   const urgentTickets = (tickets.data ?? []).filter((x) => x.priority === "HIGH");
   const oldestReview = (review.data ?? []).map((d) => (d as { createdAt?: string }).createdAt).filter(Boolean).sort()[0] ?? null;
   const items: AdminAlert[] = [
+    ...(stalled.data ?? []).map((s) => ({
+      id: `stalled:${s.jobId}`, kind: "stalled" as const, urgent: true,
+      title: t("stalled", { ref: s.number == null ? "" : orderRef(s.number) }),
+      sub: t("stalledSub", { store: s.storeName ?? "—", n: formatNumber(s.refusals, locale) }),
+      href: s.number == null ? "/dispatch" : `/orders/${s.number}`, at: s.waitingSince,
+    })),
     ...(late.data ?? []).map((o) => ({
       id: `late:${o.id}`, kind: "late" as const, urgent: true,
       title: t("late", { ref: orderRef(o.number), min: formatNumber(Math.round((Date.now() - new Date(o.estimatedReadyAt!).getTime()) / 60_000), locale) }),
@@ -85,6 +101,7 @@ export function useAdminAlerts() {
 }
 
 const ICON: Record<AlertKind, { Icon: typeof Bell; cls: string }> = {
+  stalled: { Icon: Bike, cls: "bg-danger-bg text-danger" },
   late: { Icon: AlertCircle, cls: "bg-[#FEE2E2] text-[#B91C1C]" },
   debt: { Icon: Bike, cls: "bg-[#FEF3C7] text-[#B45309]" },
   review: { Icon: FileText, cls: "bg-[#DBEAFE] text-[#1D4ED8]" },
@@ -111,6 +128,15 @@ export function AlertsBell() {
     document.addEventListener("keydown", close);
     return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", close); };
   }, [open]);
+  const play = useAlertSound();
+  const rung = useRef<Set<string>>(new Set());
+  const stalledIds = items.filter((i) => i.kind === "stalled").map((i) => i.id).join(",");
+  useEffect(() => {
+    const fresh = stalledIds.split(",").filter((id) => id && !rung.current.has(id));
+    if (!fresh.length) return;
+    fresh.forEach((id) => rung.current.add(id));
+    play();
+  }, [stalledIds, play]);
   const unread = items.filter((i) => !seen.includes(i.id));
   const markAll = () => { const ids = items.map((i) => i.id); setSeen(ids); localStorage.setItem(SEEN_KEY, JSON.stringify(ids)); };
   const shown = items.filter((i) => tab === "all" || (tab === "urgent" ? i.urgent : tab === "drivers" ? i.kind === "debt" || i.kind === "review" : i.kind === "ticket"));

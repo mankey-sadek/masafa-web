@@ -38,6 +38,53 @@ paths:
       summary: تسجيل/تعديل بيانات المندوب
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [fullName, nationalId, serviceTypes], properties: { fullName: { type: string }, nationalId: { type: string, pattern: '^\d{14}$' }, serviceTypes: { type: array, items: { type: string, enum: [ORDERS, RIDES, PARCELS] } } } } } } }
       responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Driver' } } } } }
+  /drivers/me/ratings:
+    get:
+      summary: (مندوب) آخر تقييمات العملاء
+      description: "الأحدث أولًا، من غير اسم العميل. تعليق الطلب بيظهر بس لو العميل ما قيّمش المحل (غير كده غالبًا عن المحل). average = null لو مفيش تقييمات. التقييمات من قبل النشر مش موجودة في القايمة بس محسوبة في average و count."
+      parameters: [{ name: limit, in: query, schema: { type: integer, default: 10, maximum: 50 } }]
+      responses:
+        '200': { description: "{ average, count, items: [{ jobType: order|ride|parcel, jobId, rating 1-5, comment, createdAt }] }" }
+  /drivers/me/shifts:
+    get:
+      summary: (مندوب دليفري) مناوبات الأسبوعين الجايين
+      responses:
+        '200': { description: "{ items: [{ id, startsAt, endsAt, capacity, placesLeft, booked, started }] }" }
+  /drivers/me/shifts/{id}/book:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+    post:
+      summary: حجز مكان في مناوبة (يرجّع نفس القايمة)
+      responses: { '200': { description: OK }, '403': { description: DRIVER_NOT_APPROVED | NOT_A_COURIER }, '409': { description: SHIFT_FULL | SHIFT_OVERLAP | SHIFT_ENDED } }
+  /drivers/me/shifts/{id}/cancel:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+    post:
+      summary: إلغاء الحجز قبل بداية المناوبة (يرجّع نفس القايمة)
+      responses: { '200': { description: OK }, '409': { description: SHIFT_STARTED } }
+  /admin/shifts:
+    get:
+      summary: (إدارة) المناوبات والمحجوز منها
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: days, in: query, schema: { type: integer, minimum: 1, maximum: 62, default: 14 } }
+      responses: { '200': { description: "{ items: [{ id, startsAt, endsAt, capacity, booked }] }" } }
+    post:
+      summary: فتح مناوبة، مع تكرارها أيام ورا بعض
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [startsAt, endsAt, capacity], properties: { startsAt: { type: string, format: date-time }, endsAt: { type: string, format: date-time }, capacity: { type: integer, minimum: 1, maximum: 1000 }, days: { type: integer, minimum: 1, maximum: 30, default: 1 } } } } } }
+      responses: { '201': { description: "{ created }" }, '400': { description: INVALID_SHIFT } }
+  /admin/shifts/{id}:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+    patch:
+      summary: تغيير العدد المطلوب (مش أقل من المحجوز)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [capacity], properties: { capacity: { type: integer, minimum: 1, maximum: 1000 } } } } } }
+      responses: { '200': { description: OK }, '409': { description: BELOW_BOOKED } }
+    delete:
+      summary: إلغاء المناوبة
+      responses: { '204': { description: No Content } }
+  /admin/shifts/{id}/bookings:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+    get:
+      summary: المناديب اللي حجزوا
+      responses: { '200': { description: "{ items: [{ driverId, name, phone, bookedAt }] }" } }
   /drivers/me/vehicles:
     post:
       summary: إضافة مركبة
@@ -145,4 +192,7 @@ components:
         status: { $ref: '#/components/schemas/DriverStatus' }
         serviceTypes: { type: array, items: { type: string } }
         rating: { type: number }
+        ratingCount: { type: integer, description: عدد التقييمات (rating = 5 لو صفر) }
+        createdAt: { type: string, format: date-time, description: تاريخ الانضمام }
+        documents: { type: array, description: أحدث مستند من كل نوع, items: { type: object, properties: { id: { type: string, format: uuid }, type: { $ref: '#/components/schemas/DocumentType' }, status: { type: string, enum: [PENDING, APPROVED, REJECTED] }, reviewNote: { type: string, nullable: true }, expiresAt: { type: string, format: date, nullable: true, description: من expiresOn وقت الرفع } } } }
         missingDocuments: { type: array, items: { $ref: '#/components/schemas/DocumentType' } }

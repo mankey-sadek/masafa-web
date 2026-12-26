@@ -18,6 +18,9 @@ import { mockStoreOrders } from "./mock-store-orders";
 
 type ColumnKey = "new" | "preparing" | "ready" | "pickedUp";
 
+/** المندوب بيتحدد قبل ما الأكل يجهز: الطلب يفضل في التحضير لحد «جاهز». */
+const isCooking = (o: OrderView) => o.status === "ACCEPTED" || (o.status === "ASSIGNED" && !o.readyAt);
+
 const columns: { key: ColumnKey; statuses: OrderStatus[] }[] = [
   { key: "new", statuses: ["PENDING"] },
   { key: "preparing", statuses: ["ACCEPTED", "ITEM_UNAVAILABLE"] },
@@ -93,17 +96,19 @@ export function OrdersBoard({ storeId, q }: { storeId: string; q?: string }) {
   }, [prefs.repeat, hasPending, alertsOn, alert]);
 
   const action = useMutation({
-    mutationFn: async (a: { type: "accept"; id: string; prepMinutes: number } | { type: "reject"; id: string; reason: RejectReason } | { type: "ready"; id: string } | { type: "unavailable"; id: string; itemIds: string[] }) => {
+    mutationFn: async (a: { type: "accept"; id: string; prepMinutes: number } | { type: "reject"; id: string; reason: RejectReason } | { type: "ready" | "almostReady"; id: string } | { type: "unavailable"; id: string; itemIds: string[] }) => {
       if (mock) {
         if (a.type === "unavailable") return mockStoreOrders.unavailable(a.id, a.itemIds);
         if (a.type === "accept") return mockStoreOrders.accept(a.id, a.prepMinutes);
         if (a.type === "reject") return mockStoreOrders.reject(a.id, a.reason);
+        if (a.type === "almostReady") return mockStoreOrders.almostReady(a.id);
         return mockStoreOrders.ready(a.id);
       }
       const path = { params: { path: { orderId: a.id } } };
       if (a.type === "unavailable") return unwrap(await api.POST("/merchant/orders/{orderId}/unavailable-items", { ...path, body: { itemIds: a.itemIds } }));
       if (a.type === "accept") return unwrap(await api.POST("/merchant/orders/{orderId}/accept", { ...path, body: { prepMinutes: a.prepMinutes } }));
       if (a.type === "reject") return unwrap(await api.POST("/merchant/orders/{orderId}/reject", { ...path, body: { reason: a.reason } }));
+      if (a.type === "almostReady") return unwrap(await api.POST("/merchant/orders/{orderId}/almost-ready", path));
       return unwrap(await api.POST("/merchant/orders/{orderId}/ready", path));
     },
     onSettled: () => qc.invalidateQueries({ queryKey: key }),
@@ -141,7 +146,7 @@ export function OrdersBoard({ storeId, q }: { storeId: string; q?: string }) {
       {action.isError && <span role="alert" className="text-label text-danger">{t("common.error")}</span>}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
         {columns.map((col) => {
-          const list = orders.filter((o) => col.statuses.includes(o.status));
+          const list = orders.filter((o) => (isCooking(o) ? col.key === "preparing" : col.statuses.includes(o.status)));
           return (
             <section key={col.key} className="ms-stagger flex min-h-[24rem] flex-col gap-3 rounded-card bg-black/[0.035] p-3" aria-labelledby={`col-${col.key}`}>
               <h2 id={`col-${col.key}`} className="flex items-center gap-2 px-1 text-label font-bold">
@@ -193,13 +198,14 @@ export function OrdersBoard({ storeId, q }: { storeId: string; q?: string }) {
                     <div className="flex flex-wrap items-center gap-1.5 text-caption">
                       <Badge>{t(`orders.payment.${o.paymentMethod}`)}</Badge>
                       {o.status === "ITEM_UNAVAILABLE" && <Badge tone="danger">{t("orders.status.ITEM_UNAVAILABLE")}</Badge>}
-                      {o.status === "ACCEPTED" && (
+                      {isCooking(o) && (
                         <span className="flex items-center gap-1 font-medium text-warning">
                           <Clock aria-hidden size={13} />
                           {t("merchant.orders.since", { n: formatNumber(minutesSince(o.createdAt), locale) })}
                           {o.estimatedReadyAt && <span className="text-muted"> · {t("orders.readyBy", { time: fmtDate(timeFmt, o.estimatedReadyAt) })}</span>}
                         </span>
                       )}
+                      {o.status === "ACCEPTED" && o.almostReadyAt && <span className="text-muted">{t("merchant.orders.findingDriver")}</span>}
                       {o.status === "READY" && <span className="text-muted">{t("merchant.orders.waitingDriver")}</span>}
                       {(o.status === "ASSIGNED" || o.status === "PICKED_UP") && <span className="text-muted">{t(o.status === "ASSIGNED" ? "merchant.orders.assigned" : "orders.status.PICKED_UP")}</span>}
                     </div>
@@ -246,7 +252,12 @@ export function OrdersBoard({ storeId, q }: { storeId: string; q?: string }) {
                         </div>
                       </>
                     )}
-                    {o.status === "ACCEPTED" && (
+                    {o.status === "ACCEPTED" && !o.almostReadyAt && !o.driverId && (
+                      <Button size="sm" variant="outline" disabled={busy} onClick={() => action.mutate({ type: "almostReady", id: o.id })}>
+                        {t("merchant.orders.almostReadyBtn")}
+                      </Button>
+                    )}
+                    {isCooking(o) && (
                       <Button size="sm" variant="brand" disabled={busy} onClick={() => action.mutate({ type: "ready", id: o.id })}>
                         {t("merchant.orders.readyBtn")}
                       </Button>

@@ -450,3 +450,26 @@ test("header search looks across orders, customers, drivers and stores", async (
   await page.goto("/search?q=" + encodeURIComponent("محمد"));
   await expect(page.getByRole("region", { name: "المناديب" }).getByRole("link", { name: /محمد علي/ })).toBeVisible();
 });
+
+test("dispatch: waiting orders, decline reasons, prep times, add a shift", async ({ page }) => {
+  await page.goto("/dispatch");
+  await expect(page.getByRole("region", { name: /تنتظر مندوبًا/ }).getByRole("link", { name: "MS-20431" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "أسباب الرفض" }).getByText("المتجر يتأخر")).toBeVisible();
+  await page.getByRole("radio", { name: "أوقات التحضير" }).press("Enter");
+  await expect(page.getByText("تلقائي حسب المتوسط")).toBeVisible();
+  await page.getByRole("radio", { name: "المناوبات" }).press("Enter");
+  await expect(page.getByRole("button", { name: "من حجز؟" })).toHaveCount(2);
+  await page.getByLabel("كرر لعدد أيام").fill("3");
+  await page.getByRole("button", { name: "إضافة المناوبة" }).click();
+  await expect(page.getByRole("button", { name: "من حجز؟" })).toHaveCount(5);
+  await page.getByRole("button", { name: "إلغاء المناوبة" }).first().click();
+  await page.getByRole("button", { name: "تأكيد الإلغاء" }).click();
+  await expect(page.getByRole("button", { name: "من حجز؟" })).toHaveCount(4);
+});
+
+test("order details: the offers log shows who declined and why", async ({ page }) => {
+  await page.goto("/orders/10001");
+  const log = page.getByRole("region", { name: "سجل العروض" });
+  await expect(log.getByText(/المتجر يتأخر/)).toBeVisible();
+  await expect(log.getByText("قبل", { exact: true })).toBeVisible();
+});

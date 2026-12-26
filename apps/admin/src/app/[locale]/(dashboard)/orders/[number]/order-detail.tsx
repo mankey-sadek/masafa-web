@@ -12,6 +12,7 @@ import { RefundPanel } from "@/components/refund-panel";
 import { Link } from "@/i18n/navigation";
 import { NameCell } from "../../reports/reports-view";
 import { CancelOrderAction, OrderNotes, ReassignAction } from "./order-admin-bits";
+import { OrderOffers } from "./order-offers";
 import { fetchMockOrderDetail, fetchMockOrders, type OrderDetail } from "../mock-orders";
 
 const FLOW: OrderStatus[] = ["PENDING", "ACCEPTED", "READY", "PICKED_UP", "DELIVERED"];
@@ -198,6 +199,7 @@ export function OrderDetailView({ number }: { number: string }) {
               <p className="py-3 text-label text-muted">{o("noDriver")}</p>
             )}
           </Card>
+          <OrderOffers orderId={d.id} live={!d.driverId && !cancelled} />
           <OrderNotes orderId={d.id} />
         </div>
       </div>

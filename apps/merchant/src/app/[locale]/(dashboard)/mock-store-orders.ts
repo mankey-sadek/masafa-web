@@ -67,6 +67,10 @@ export const mockStoreOrders = {
     await wait();
     set(id, { status: "ITEM_UNAVAILABLE" });
   },
+  async almostReady(id: string) {
+    await wait();
+    set(id, { almostReadyAt: new Date().toISOString() });
+  },
   async ready(id: string) {
     await wait();
     set(id, { status: "READY" });

@@ -169,6 +169,12 @@ paths:
       summary: (تاجر) الإبلاغ عن صنف ناقص، والطلب ينتقل إلى ITEM_UNAVAILABLE ويُشعَر العميل
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [itemIds], properties: { itemIds: { type: array, minItems: 1, items: { type: string, format: uuid } }, note: { type: string } } } } } }
       responses: { '200': { description: OK }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
+  /merchant/orders/{orderId}/almost-ready:
+    parameters: [{ $ref: '#/components/parameters/OrderId' }]
+    post:
+      summary: (تاجر) أوشك على الجاهزية، يبدأ البحث عن المندوب
+      description: "بعد القبول وقبل «جاهز». تكرارها مالوش تأثير. المحل اللي مواعيده ثابتة الطلب بيتبعت له لوحده."
+      responses: { '200': { description: OK }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
   /merchant/orders/{orderId}/ready:
     parameters: [{ $ref: '#/components/parameters/OrderId' }]
     post:
@@ -178,6 +184,8 @@ paths:
     parameters: [{ $ref: '#/components/parameters/OrderId' }]
     post:
       summary: (مندوب) تم الاستلام من المتجر
+      description: "المكان بيتحفظ مع الوقت، ويتحذف بعد 30 يوم."
+      requestBody: { content: { application/json: { schema: { type: object, properties: { location: { $ref: './_common.yaml#/components/schemas/GeoPoint' } } } } } }
       responses: { '200': { description: OK }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } }
   /driver/orders/{orderId}/proof-upload-url:
     parameters: [{ $ref: '#/components/parameters/OrderId' }]
@@ -201,6 +209,11 @@ paths:
       description: 'كل عنصر = Order + customerName و driverName (من users، null لو مش متاح) و storeName (لقطة الطلب).'
       parameters: [{ name: q, in: query, description: رقم الطلب, schema: { type: string, pattern: '^[0-9]{1,12}$' } }, { name: status, in: query, schema: { $ref: '#/components/schemas/OrderStatus' } }, { name: storeId, in: query, schema: { type: string, format: uuid } }, { name: customerId, in: query, schema: { type: string, format: uuid } }, { name: driverId, in: query, description: طلبات مندوب معين, schema: { type: string, format: uuid } }, { name: from, in: query, schema: { type: string, format: date } }, { name: to, in: query, description: شامل اليوم كله, schema: { type: string, format: date } }, { $ref: './_common.yaml#/components/parameters/Cursor' }, { $ref: './_common.yaml#/components/parameters/Limit' }]
       responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/OrderPage' } } } } }
+  /admin/orders/prep-times:
+    get:
+      summary: (إدارة) متوسط وقت التحضير الحقيقي لكل محل وطريقة إرسال طلباته
+      responses:
+        '200': { description: "{ items: [{ storeId, storeName, samples, avgMinutes, stddevMinutes, policy: TIMED|ON_SIGNAL, enoughSamples }] }" }
   /admin/orders/{orderId}/notes:
     parameters: [{ $ref: '#/components/parameters/OrderId' }]
     get:
@@ -233,7 +246,7 @@ paths:
     get:
       summary: (مندوب) الطلب الجاري المسند لي، لاسترجاعه بعد إعادة تشغيل التطبيق
       security: [{ bearer: [] }]
-      responses: { '200': { description: "مصفوفة (عادة عنصر واحد أو فاضية): الطلب + store { name, nameEn, phone, address } + customerPhone" } }
+      responses: { '200': { description: "مصفوفة (عادة عنصر واحد أو فاضية): الطلب + store { name, nameEn, phone, address } + customerPhone + customerFirstName (null لو العميل ما سجلش اسم)" } }
   /driver/orders/{orderId}/customer-rating:
     parameters: [{ $ref: '#/components/parameters/OrderId' }]
     post:
@@ -341,6 +354,10 @@ components:
         cancelReason: { type: string, nullable: true }
         cancelledBy: { type: string, nullable: true }
         history: { type: array, description: في التفاصيل فقط, items: { type: object, properties: { status: { $ref: '#/components/schemas/OrderStatus' }, at: { type: string, format: date-time }, by: { type: string }, reason: { type: string, nullable: true } } } }
+        estimatedArrivalAt: { type: string, format: date-time, nullable: true, description: "وقت الوصول المتوقع للعميل. قبل الاستلام = جاهزية المحل (estimatedReadyAt، أو 15 دقيقة لو لسه ما اتقبلش) + المشوار من المحل، بعد الاستلام = وقت الاستلام + المشوار. null بعد التسليم/الإلغاء" }
+        etaMinutes: { type: integer, nullable: true, minimum: 1, description: "نفس الوقت بالدقايق من لحظة الطلب ('يصل خلال X دقيقة'). الحي من مكان المندوب في eta_s على driver.location" }
+        delayed: { type: boolean, description: "عدّى أكتر من 10 دقايق على الوصول المتوقع الأصلي (التطبيق يعرض «متأخر» بدل العدّاد)" }
+        acceptBy: { type: string, format: date-time, nullable: true, description: "PENDING بس: عدّاد قبول التاجر = وصول الطلب للتاجر + دقيقتين (نفس مهلة SMS التنبيه). معلوماتي، مفيش إلغاء تلقائي. decisionDeadline ده لقرار العميل في نقص الأصناف" }
         trackingChannel: { type: string, description: "قناة WebSocket للتتبع، مثل order:{id}" }
         createdAt: { type: string, format: date-time }
         deliveredAt: { type: string, format: date-time, nullable: true }

@@ -519,6 +519,115 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/dispatch/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** سجل عروض التوزيع (آخر 30 يوم)، صف لكل سائق في كل عرض */
+        get: {
+            parameters: {
+                query?: {
+                    jobId?: string;
+                    driverId?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description { items: [{ offerId, jobType, jobId, storeId, driverId, driverName, mode: BEST|BROADCAST, sentAt, expiresAt, distanceM, arrivalS, cost, delayMin, waitMin, travelMin, fairness, stack, withJobId, outcome: PENDING|ACCEPTED|REJECTED|EXPIRED|TAKEN|CANCELLED, reason, closedAt }] } */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/dispatch/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** طلبات عدّى عليها 3 دقايق من غير سائق (المفتوحة بس) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description { items: [{ jobId, jobType, number, storeId, storeName, refusals, raisedAt, waitingSince }] } */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/dispatch/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** نتيجة العروض وأسباب الرفض لطلبات المحلات في فترة */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description { outcomes, rejectReasons, acceptedByMode, retentionDays } */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/audit-log": {
         parameters: {
             query?: never;
@@ -596,9 +705,14 @@ export interface components {
         DriverJob: {
             /** @enum {string} */
             jobType?: "order" | "ride" | "parcel";
+            /**
+             * @description نوع الخدمة للعرض: ERRAND = اتسوقلي وBILL = ادفعلي (jobType = parcel)
+             * @enum {string}
+             */
+            serviceKind?: "ORDER" | "RIDE" | "PARCEL" | "ERRAND" | "BILL";
             /** Format: uuid */
             jobId?: string;
-            /** @description للطلبات */
+            /** @description رقم MS فريد على مستوى المنصة (الطلبات والمشاوير والطرود). null للمشاوير والطرود القديمة */
             number?: number | null;
             /** @enum {string} */
             status?: "DELIVERED" | "COMPLETED" | "RETURNED" | "CANCELLED";

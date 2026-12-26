@@ -1148,7 +1148,12 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            storeTypes?: components["schemas"]["StoreType"][];
+                            /** @description زي /store-types ومعاها imageUrl = غلاف أقرب متجر من النوع (null لو مفيش) */
+                            storeTypes?: (components["schemas"]["StoreType"] & {
+                                imageUrl?: string | null;
+                            })[];
+                            /** @description «أطباق من حواليك»: صنف بصورة من كل متجر أكل مفتوح قريب (الأعلى تقييمًا)، لحد 8 */
+                            dishes?: components["schemas"]["HomeDish"][];
                             banners?: components["schemas"]["PublicBanner"][];
                             deals?: components["schemas"]["Deal"][];
                             featured?: components["schemas"]["FeaturedCard"];
@@ -2582,6 +2587,8 @@ export interface components {
             /** @description حسب Accept-Language */
             name?: string;
             logoUrl?: string;
+            /** @description غلاف المتجر (للكروت بالصور) */
+            coverUrl?: string | null;
             rating?: number;
             isOpen?: boolean;
             distanceM?: number;
@@ -2754,6 +2761,21 @@ export interface components {
             /** @enum {string} */
             contentType: "image/jpeg" | "image/png" | "image/webp";
         };
+        HomeDish: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            storeId?: string;
+            storeName?: string;
+            /** Format: uuid */
+            categoryId?: string;
+            name?: string;
+            imageUrl?: string | null;
+            /** @description السعر الحالي بالقروش */
+            price?: number;
+            /** @description السعر قبل الخصم لو فيه خصم ساري */
+            oldPrice?: number | null;
+        };
         StoreType: {
             /** @example GROCERY */
             key?: string;
@@ -2910,8 +2932,10 @@ export interface components {
             /** @description قروش لكل وحدة */
             price?: number;
             capacity?: number;
-            /** @description الحملات الشغالة دلوقتي */
+            /** @description الحملات الموافق عليها اللي لسه ما خلصتش (شغالة أو جاية) */
             used?: number;
+            /** @description الحملات الشغالة دلوقتي */
+            live?: number;
             isActive?: boolean;
         };
         AdCampaign: {

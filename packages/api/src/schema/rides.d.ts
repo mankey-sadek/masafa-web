@@ -376,7 +376,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** (سائق) بدء الرحلة */
+        /**
+         * (سائق) بدء الرحلة بكود العميل
+         * @description المشاوير الجديدة ليها كود 4 أرقام بيظهر للعميل (startPin). الكود الغلط 422 INVALID_RIDE_PIN، ومن غيره 422 RIDE_PIN_REQUIRED، وبعد 5 محاولات غلط 429 RIDE_PIN_LOCKED.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -386,7 +389,13 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        pin?: string;
+                    };
+                };
+            };
             responses: {
                 /** @description OK */
                 200: {
@@ -396,6 +405,20 @@ export interface paths {
                     content?: never;
                 };
                 409: components["responses"]["Conflict"];
+                /** @description الكود غلط أو ناقص */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description الكود اتقفل */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
             };
         };
         delete?: never;
@@ -708,7 +731,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description مصفوفة: المشوار + customerPhone */
+                /** @description مصفوفة: المشوار + customerPhone + customerFirstName */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -852,6 +875,28 @@ export interface components {
                 plateNumber?: string | null;
             } | null;
             trackingChannel?: string;
+            /** @description GET /rides/{id} بس. تفاصيل الأجرة (قروش): الفعلية لو final، والتقديرية قبل الانتهاء. total = baseFare + distance + time + minimumTopUp + surge + bookingFee */
+            fareBreakdown?: {
+                baseFare?: number;
+                distance?: number;
+                time?: number;
+                minimumTopUp?: number;
+                surge?: number;
+                surgeMultiplierBps?: number;
+                bookingFee?: number;
+                total?: number;
+                final?: boolean;
+                distanceM?: number;
+                durationS?: number;
+            } | null;
+            /** @description للعميل بس، من الإسناد لحد بدء الرحلة: كود يقوله للسائق */
+            startPin?: string | null;
+            /** @description للسائق: المشوار محتاج كود العميل عشان يبدأ */
+            startPinRequired?: boolean;
+            /** @description للسائق: عمولة المنصة من الأجرة (قروش) */
+            commission?: number;
+            /** @description للسائق: صافيه من الأجرة (قروش) */
+            driverNet?: number;
         };
         FareRule: {
             vehicleType: components["schemas"]["VehicleType"];

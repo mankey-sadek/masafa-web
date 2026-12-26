@@ -95,6 +95,7 @@
       "dashboard": "Overview",
       "liveMap": "Live map",
       "orders": "Orders",
+      "dispatch": "Dispatch",
       "customers": "Customers",
       "drivers": "Drivers",
       "merchants": "Merchants",
@@ -146,6 +147,7 @@
       "byDay": "Orders by day",
       "alerts": "Needs attention",
       "noAlerts": "Nothing needs attention right now",
+      "alertStalled": "No driver",
       "alertLate": "Late",
       "alertLateText": "Order {ref} is 15 min past its ready time",
       "alertReview": "Review",
@@ -817,7 +819,8 @@
         "seconds": "{n} s",
         "minutes": "{n} min",
         "days": "{n} days",
-        "meters": "{n} m"
+        "meters": "{n} m",
+        "drivers": "{n} drivers"
       },
       "managed": {
         "zonesAndDeliveryFees": "Zones and delivery fees",
@@ -1118,7 +1121,9 @@
       "reviewSub": "Review documents and approve accounts",
       "ticket": "High-priority support ticket",
       "store": "New store asked to join",
-      "settings": "Alert settings"
+      "settings": "Alert settings",
+      "stalled": "Order {ref} has no driver",
+      "stalledSub": "{store} · refusals: {n}"
     },
     "order": {
       "title": "Order {ref}",
@@ -1395,6 +1400,85 @@
       "forbidden": "Only an admin can decide",
       "deliveryFeeUpTo": "Receipt delivery (up to {max})",
       "platformFee": "Platform service fee"
+    },
+    "dispatch": {
+      "title": "Order dispatch",
+      "subtitle": "Store orders: best-fit driver and offers",
+      "waiting": "Orders waiting for a driver for over 3 minutes",
+      "noWaiting": "No orders are stuck in dispatch",
+      "waitingSince": "Waiting since {time}",
+      "refusals": "Refusals: {n}",
+      "tab": {
+        "offers": "Offers",
+        "prep": "Prep times",
+        "shifts": "Shifts"
+      },
+      "accepted": "Accepted offers",
+      "acceptRate": "Acceptance rate",
+      "rejected": "Declined offers",
+      "expired": "No answer",
+      "reasons": "Decline reasons",
+      "noRejects": "No declines in this period",
+      "how": "How orders were accepted",
+      "noAccepted": "No accepted offers in this period",
+      "reason": {
+        "FAR": "Too far",
+        "STORE_LATE": "Store runs late",
+        "LOW_PAY": "Low pay",
+        "OTHER": "Other",
+        "NONE": "No reason"
+      },
+      "mode": {
+        "BEST": "Best-fit driver",
+        "BROADCAST": "Nearest 10 drivers"
+      },
+      "stack": {
+        "SAME_STORE": "With an order from the same store",
+        "NEXT": "After the current delivery"
+      },
+      "outcome": {
+        "PENDING": "Waiting",
+        "ACCEPTED": "Accepted",
+        "REJECTED": "Declined",
+        "EXPIRED": "No answer",
+        "TAKEN": "Taken by another",
+        "CANCELLED": "Cancelled"
+      },
+      "retention": "The offers log is deleted after {n} days.",
+      "store": "Store",
+      "avg": "Average prep",
+      "spread": "Spread",
+      "samples": "Orders",
+      "policy": "When we look for a driver",
+      "min": "{n} min",
+      "plusMinus": "± {n} min",
+      "timed": "Automatic, from the average",
+      "onSignal": "On \"almost ready\"",
+      "learning": "Collecting data; on \"almost ready\" for now",
+      "prepHint": "Real time from accepting the order to pressing \"ready\". For steady stores we look for a driver automatically, the travel time before the food is ready.",
+      "offers": "Offers log",
+      "noOffers": "Not offered to any driver yet",
+      "offersFailed": "Couldn't load the offers",
+      "km": "{n} km",
+      "cost": "Cost {total} min (delay {delay}, wait {wait}, travel {travel}, fairness {fair})",
+      "day": "Day",
+      "time": "Time",
+      "booked": "Booked",
+      "bookedOf": "{n} of {total}",
+      "whoBooked": "Who booked?",
+      "cancelShift": "Cancel shift",
+      "confirmCancel": "Confirm cancel",
+      "shiftCancelled": "Shift cancelled",
+      "noShifts": "No upcoming shifts",
+      "newShift": "New shift",
+      "from": "From",
+      "to": "To",
+      "capacity": "Drivers needed",
+      "repeatDays": "Repeat for days",
+      "addShift": "Add shift",
+      "shiftAdded": "Shift added",
+      "invalidShift": "A shift must be in the future and up to 12 hours",
+      "noBookings": "Nobody has booked yet"
     }
   },
   "merchant": {
@@ -1433,7 +1517,9 @@
       "waitingDriver": "Waiting for the driver",
       "emptyColumn": "No orders here",
       "confirmReject": "Confirm reject",
-      "readyBtn": "Ready for pickup"
+      "readyBtn": "Ready for pickup",
+      "almostReadyBtn": "Almost ready",
+      "findingDriver": "Finding a driver"
     },
     "reports": {
       "summary": "Sales summary",
