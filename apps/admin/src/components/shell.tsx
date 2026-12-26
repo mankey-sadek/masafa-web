@@ -1,7 +1,7 @@
 "use client";
 
 import { AppShell, AvatarMenu, Badge, HeaderSearch, type NavItem } from "@masafa/ui";
-import { BarChart3, Bike, FileText, Flag, Gift, Globe, HelpCircle, Home, Image as ImageIcon, MapPin, Megaphone, Percent, ReceiptText, Shield, ShoppingBag, Tag, User, Wallet } from "lucide-react";
+import { BarChart3, Bike, FileText, Flag, Gift, Globe, HelpCircle, Home, Image as ImageIcon, MapPin, Megaphone, Percent, ReceiptText, Route, Shield, ShoppingBag, Tag, User, Wallet } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
@@ -10,7 +10,7 @@ import { AlertsBell } from "./alerts";
 import { LogoutButton } from "./logout-button";
 
 const ICONS: Record<AdminSectionKey, typeof Home> = {
-  dashboard: Home, liveMap: MapPin, orders: ReceiptText, customers: User, drivers: Bike, merchants: ShoppingBag, pricing: Tag, zones: Globe,
+  dashboard: Home, liveMap: MapPin, orders: ReceiptText, dispatch: Route, customers: User, drivers: Bike, merchants: ShoppingBag, pricing: Tag, zones: Globe,
   marketing: Gift, banners: ImageIcon, ads: Megaphone, offers: Percent, finance: Wallet, support: HelpCircle, reports: BarChart3, roles: Shield, audit: FileText, settings: Flag,
 };
 

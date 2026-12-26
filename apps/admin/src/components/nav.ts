@@ -5,6 +5,7 @@ export const adminSections = [
   { key: "dashboard", href: "/", permission: "dashboard:read" },
   { key: "liveMap", href: "/live-map", permission: "tracking:read" },
   { key: "orders", href: "/orders", permission: "orders:read" },
+  { key: "dispatch", href: "/dispatch", permission: "orders:read" },
   { key: "customers", href: "/customers", permission: "customers:read" },
   { key: "drivers", href: "/drivers", permission: "drivers:read" },
   { key: "merchants", href: "/merchants", permission: "merchants:read" },

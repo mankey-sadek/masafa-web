@@ -57,3 +57,17 @@ export function fmtDate(fmt: Intl.DateTimeFormat, value: string | number | Date 
   const d = value instanceof Date ? value : new Date(value);
   return Number.isNaN(d.getTime()) ? fallback : fmt.format(d);
 }
+
+/** ميعاد بتوقيت القاهرة ("2026-12-27", "17:00") إلى ISO، أيًا كان توقيت المتصفح. */
+export function cairoIso(day: string, time: string): string {
+  const wall = Date.parse(`${day}T${time}:00Z`);
+  const offset = (at: number) => {
+    const p = Object.fromEntries(
+      new Intl.DateTimeFormat("en-US", { timeZone: CAIRO_TZ, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" })
+        .formatToParts(new Date(at))
+        .map((x) => [x.type, Number(x.value)]),
+    );
+    return Date.UTC(p.year!, p.month! - 1, p.day!, p.hour!, p.minute!) - at;
+  };
+  return new Date(wall - offset(wall - offset(wall))).toISOString();
+}

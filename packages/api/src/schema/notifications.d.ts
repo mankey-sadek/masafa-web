@@ -93,7 +93,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** صندوق إشعاراتي داخل التطبيق */
+        /**
+         * صندوق إشعاراتي داخل التطبيق
+         * @description إشعارات تطبيق المندوب فيها data.kind: JOB (مهمة: type order|ride|parcel)، PAYOUT (payout.approved/paid/rejected.driver، payoutId)، DEBT (debt.blocked/cleared.driver: وقف/رجوع مهام الكاش)، DOCUMENT (profile.approved/rejected/suspended.driver، status)، RATING (rating.received.driver، jobType, jobId, rating)، وPEAK أو غيره من حملات الإدارة (type campaign). نفس الحقول في data الـ FCM.
+         */
         get: {
             parameters: {
                 query?: {
@@ -428,7 +431,7 @@ export interface paths {
         put?: never;
         /**
          * (إدارة) إشعار جماعي فوري أو مجدول
-         * @description الاستهداف الآن بالتطبيق فقط (audience.app مطلوب). area وinactiveDays يرجعان 400 AUDIENCE_FILTER_NOT_AVAILABLE لحين التقارير.
+         * @description الاستهداف الآن بالتطبيق فقط (audience.app مطلوب). area وinactiveDays يرجعان 400 AUDIENCE_FILTER_NOT_AVAILABLE لحين التقارير. kind = PEAK مثلًا لإعلان ساعات الذروة للمناديب.
          */
         post: {
             parameters: {
@@ -450,6 +453,11 @@ export interface paths {
                         };
                         /** Format: date-time */
                         scheduledAt?: string;
+                        /**
+                         * @description data.kind في الإشعار (تطبيق المندوب)
+                         * @enum {string}
+                         */
+                        kind?: "PEAK" | "DEBT" | "PAYOUT" | "DOCUMENT" | "RATING";
                     };
                 };
             };

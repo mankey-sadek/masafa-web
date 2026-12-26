@@ -84,6 +84,9 @@ export interface OrderView {
   cancelReason: string | null;
   createdAt: string;
   deliveredAt: string | null;
+  /** المتجر داس «أوشك على الجاهزية» ثم «جاهز». المندوب بيتحدد قبل الجاهزية، فالطلب ممكن يبقى ASSIGNED ولسه بيتحضّر. */
+  almostReadyAt?: string | null;
+  readyAt?: string | null;
   /** آخر وقت لقرار العميل لما صنف يبقى غير متوفر (ITEM_UNAVAILABLE). */
   decisionDeadline?: string | null;
   /** المتجر المفروض يقبل قبل الوقت ده (PENDING فقط، وصول الطلب + دقيقتين). مفيش إلغاء تلقائي عند الصفر. */

@@ -69,7 +69,11 @@ paths:
     post: { summary: (سائق) وصلت لنقطة الانطلاق, responses: { '200': { description: OK }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } } }
   /driver/rides/{rideId}/start:
     parameters: [{ $ref: '#/components/parameters/RideId' }]
-    post: { summary: (سائق) بدء الرحلة, responses: { '200': { description: OK }, '409': { $ref: './_common.yaml#/components/responses/Conflict' } } }
+    post:
+      summary: (سائق) بدء الرحلة بكود العميل
+      description: المشاوير الجديدة ليها كود 4 أرقام بيظهر للعميل (startPin). الكود الغلط 422 INVALID_RIDE_PIN، ومن غيره 422 RIDE_PIN_REQUIRED، وبعد 5 محاولات غلط 429 RIDE_PIN_LOCKED.
+      requestBody: { required: false, content: { application/json: { schema: { type: object, properties: { pin: { type: string, pattern: '^\\d{4}$' } } } } } }
+      responses: { '200': { description: OK }, '409': { $ref: './_common.yaml#/components/responses/Conflict' }, '422': { description: الكود غلط أو ناقص }, '429': { description: الكود اتقفل } }
   /driver/rides/{rideId}/complete:
     parameters: [{ $ref: '#/components/parameters/RideId' }]
     post:
@@ -113,7 +117,7 @@ paths:
     get:
       summary: (مندوب) المشوار الجاري، لاسترجاعه بعد إعادة تشغيل التطبيق
       security: [{ bearer: [] }]
-      responses: { '200': { description: "مصفوفة: المشوار + customerPhone" } }
+      responses: { '200': { description: "مصفوفة: المشوار + customerPhone + customerFirstName" } }
   /driver/rides/{rideId}/customer-rating:
     parameters: [{ $ref: '#/components/parameters/RideId' }]
     post:
@@ -180,6 +184,15 @@ components:
         cancellationFee: { $ref: './_common.yaml#/components/schemas/Money' }
         driver: { type: object, nullable: true, description: "null قبل الإسناد. البطاقة بتتجاب من users أول ما حد يقرا المشوار بعد الإسناد، ولو users مش متاح الحقول تفضل null وتتملى في القراءة الجاية", properties: { id: { type: string }, name: { type: string, nullable: true }, phone: { type: string, nullable: true }, rating: { type: number, nullable: true }, vehicle: { type: string, nullable: true, example: Toyota Corolla أبيض }, vehicleColor: { type: string, nullable: true }, plateNumber: { type: string, nullable: true } } }
         trackingChannel: { type: string }
+        fareBreakdown:
+          type: object
+          nullable: true
+          description: "GET /rides/{id} بس. تفاصيل الأجرة (قروش): الفعلية لو final، والتقديرية قبل الانتهاء. total = baseFare + distance + time + minimumTopUp + surge + bookingFee"
+          properties: { baseFare: { type: integer }, distance: { type: integer }, time: { type: integer }, minimumTopUp: { type: integer }, surge: { type: integer }, surgeMultiplierBps: { type: integer }, bookingFee: { type: integer }, total: { type: integer }, final: { type: boolean }, distanceM: { type: integer }, durationS: { type: integer } }
+        startPin: { type: string, nullable: true, description: "للعميل بس، من الإسناد لحد بدء الرحلة: كود يقوله للسائق" }
+        startPinRequired: { type: boolean, description: "للسائق: المشوار محتاج كود العميل عشان يبدأ" }
+        commission: { type: integer, description: "للسائق: عمولة المنصة من الأجرة (قروش)" }
+        driverNet: { type: integer, description: "للسائق: صافيه من الأجرة (قروش)" }
     FareRule:
       type: object
       required: [vehicleType, zoneId, baseFare, perKm, perMinute, minimumFare, commissionBps, validFrom]

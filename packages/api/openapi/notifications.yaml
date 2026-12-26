@@ -16,6 +16,7 @@ paths:
   /notifications:
     get:
       summary: صندوق إشعاراتي داخل التطبيق
+      description: "إشعارات تطبيق المندوب فيها data.kind: JOB (مهمة: type order|ride|parcel)، PAYOUT (payout.approved/paid/rejected.driver، payoutId)، DEBT (debt.blocked/cleared.driver: وقف/رجوع مهام الكاش)، DOCUMENT (profile.approved/rejected/suspended.driver، status)، RATING (rating.received.driver، jobType, jobId, rating)، وPEAK أو غيره من حملات الإدارة (type campaign). نفس الحقول في data الـ FCM."
       parameters:
         - { name: app, in: query, schema: { type: string, enum: [CUSTOMER, DRIVER, MERCHANT] }, description: إشعارات تطبيق واحد }
         - { name: category, in: query, schema: { type: string, enum: [ORDERS, OFFERS, ACCOUNT] }, description: 'ORDERS = طلبات/مشاوير/طرود، OFFERS = الحملات، ACCOUNT = الباقي (الدعم...). unread بيتحسب على نفس الفلتر' }
@@ -81,8 +82,8 @@ paths:
       responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Campaign' } } } } } }
     post:
       summary: (إدارة) إشعار جماعي فوري أو مجدول
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [title, body, audience], properties: { title: { type: string }, body: { type: string }, audience: { type: object, properties: { app: { type: string, enum: [CUSTOMER, DRIVER, MERCHANT] }, area: { type: string }, inactiveDays: { type: integer } } }, scheduledAt: { type: string, format: date-time } } } } } }
-      description: "الاستهداف الآن بالتطبيق فقط (audience.app مطلوب). area وinactiveDays يرجعان 400 AUDIENCE_FILTER_NOT_AVAILABLE لحين التقارير."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [title, body, audience], properties: { title: { type: string }, body: { type: string }, audience: { type: object, properties: { app: { type: string, enum: [CUSTOMER, DRIVER, MERCHANT] }, area: { type: string }, inactiveDays: { type: integer } } }, scheduledAt: { type: string, format: date-time }, kind: { type: string, enum: [PEAK, DEBT, PAYOUT, DOCUMENT, RATING], description: 'data.kind في الإشعار (تطبيق المندوب)' } } } } } }
+      description: "الاستهداف الآن بالتطبيق فقط (audience.app مطلوب). area وinactiveDays يرجعان 400 AUDIENCE_FILTER_NOT_AVAILABLE لحين التقارير. kind = PEAK مثلًا لإعلان ساعات الذروة للمناديب."
       responses: { '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Campaign' } } } }, '403': { $ref: './_common.yaml#/components/responses/Forbidden' } }
   /admin/templates:
     get:

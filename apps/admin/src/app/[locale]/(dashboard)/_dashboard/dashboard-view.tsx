@@ -121,8 +121,8 @@ function twoHourly(hours: HourPoint[]) {
 function Alerts() {
   const t = useTranslations("admin.kpi");
   const { items, loading } = useAdminAlerts();
-  const tone = { late: "danger", debt: "warning", review: "warning", ticket: "info", store: "neutral" } as const;
-  const tag = { late: t("alertLate"), debt: t("alertDebt"), review: t("alertReview"), ticket: t("alertSupport"), store: t("alertStore") };
+  const tone = { stalled: "danger", late: "danger", debt: "warning", review: "warning", ticket: "info", store: "neutral" } as const;
+  const tag = { stalled: t("alertStalled"), late: t("alertLate"), debt: t("alertDebt"), review: t("alertReview"), ticket: t("alertSupport"), store: t("alertStore") };
   return (
     <Card id="alerts" className="flex flex-col gap-2" role="region" aria-label={t("alerts")}>
       <CardTitle>{t("alerts")}</CardTitle>

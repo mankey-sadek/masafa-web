@@ -9,6 +9,16 @@ test("merchant accepts a new order with a prep time", async ({ page }) => {
   await expect(page.getByRole("region", { name: /قيد التحضير/ }).getByText("MS-20431")).toBeVisible();
 });
 
+test("merchant signals almost ready once, then ready", async ({ page }) => {
+  await page.goto("/");
+  const card = page.getByRole("article", { name: "MS-20428" });
+  await card.getByRole("button", { name: "أوشك على الجاهزية" }).click();
+  await expect(card.getByText("نبحث عن مندوب")).toBeVisible();
+  await expect(card.getByRole("button", { name: "أوشك على الجاهزية" })).toHaveCount(0);
+  await card.getByRole("button", { name: "جاهز للاستلام" }).click();
+  await expect(page.getByRole("region", { name: /جاهز/ }).getByText("MS-20428")).toBeVisible();
+});
+
 test("merchant sees the sales summary", async ({ page }) => {
   await page.goto("/reports");
   await expect(page.getByText("متوسط قيمة الطلب")).toBeVisible();

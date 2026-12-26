@@ -218,7 +218,8 @@ paths:
               schema:
                 type: object
                 properties:
-                  storeTypes: { type: array, items: { $ref: '#/components/schemas/StoreType' } }
+                  storeTypes: { type: array, description: "زي /store-types ومعاها imageUrl = غلاف أقرب متجر من النوع (null لو مفيش)", items: { allOf: [{ $ref: '#/components/schemas/StoreType' }, { type: object, properties: { imageUrl: { type: string, nullable: true } } }] } }
+                  dishes: { type: array, description: "«أطباق من حواليك»: صنف بصورة من كل متجر أكل مفتوح قريب (الأعلى تقييمًا)، لحد 8", items: { $ref: '#/components/schemas/HomeDish' } }
                   banners: { type: array, items: { $ref: '#/components/schemas/PublicBanner' } }
                   deals: { type: array, items: { $ref: '#/components/schemas/Deal' } }
                   featured: { $ref: '#/components/schemas/FeaturedCard' }
@@ -448,6 +449,7 @@ components:
         id: { type: string, format: uuid }
         name: { type: string, description: حسب Accept-Language }
         logoUrl: { type: string }
+        coverUrl: { type: string, nullable: true, description: غلاف المتجر (للكروت بالصور) }
         rating: { type: number }
         isOpen: { type: boolean }
         distanceM: { type: integer }
@@ -560,6 +562,17 @@ components:
             createdAt: { type: string, format: date-time }
     Reason: { type: object, required: [reason], properties: { reason: { type: string, maxLength: 300 } } }
     ImageUpload: { type: object, required: [contentType], properties: { contentType: { type: string, enum: [image/jpeg, image/png, image/webp] } } }
+    HomeDish:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        storeId: { type: string, format: uuid }
+        storeName: { type: string }
+        categoryId: { type: string, format: uuid }
+        name: { type: string }
+        imageUrl: { type: string, nullable: true }
+        price: { type: integer, description: السعر الحالي بالقروش }
+        oldPrice: { type: integer, nullable: true, description: السعر قبل الخصم لو فيه خصم ساري }
     StoreType: { type: object, properties: { key: { type: string, example: GROCERY }, name: { type: string } } }
     StoreCard:
       type: object
@@ -654,7 +667,7 @@ components:
     AdPlacementKey: { type: string, enum: [FEATURED_CARD, SEARCH_TOP, BANNER_SLOT, STORE_LIST_TOP], description: 'مميز لك / أول البحث / البنر رقم 3 / أول قائمة المتاجر' }
     AdPlacement:
       type: object
-      properties: { key: { $ref: '#/components/schemas/AdPlacementKey' }, pricing: { type: string, enum: [PER_DAY, PER_CLICK, PER_WEEK] }, price: { type: integer, description: قروش لكل وحدة }, capacity: { type: integer }, used: { type: integer, description: الحملات الشغالة دلوقتي }, isActive: { type: boolean } }
+      properties: { key: { $ref: '#/components/schemas/AdPlacementKey' }, pricing: { type: string, enum: [PER_DAY, PER_CLICK, PER_WEEK] }, price: { type: integer, description: قروش لكل وحدة }, capacity: { type: integer }, used: { type: integer, description: الحملات الموافق عليها اللي لسه ما خلصتش (شغالة أو جاية) }, live: { type: integer, description: الحملات الشغالة دلوقتي }, isActive: { type: boolean } }
     AdCampaign:
       type: object
       properties:

@@ -119,6 +119,28 @@ paths:
       responses:
         '200': { description: ملف xlsx, content: { application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } } } }
         '409': { description: لم يكتمل بعد }
+  /admin/dispatch/offers:
+    get:
+      summary: سجل عروض التوزيع (آخر 30 يوم)، صف لكل سائق في كل عرض
+      parameters:
+        - { name: jobId, in: query, schema: { type: string, format: uuid } }
+        - { name: driverId, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
+      responses:
+        '200': { description: "{ items: [{ offerId, jobType, jobId, storeId, driverId, driverName, mode: BEST|BROADCAST, sentAt, expiresAt, distanceM, arrivalS, cost, delayMin, waitMin, travelMin, fairness, stack, withJobId, outcome: PENDING|ACCEPTED|REJECTED|EXPIRED|TAKEN|CANCELLED, reason, closedAt }] }" }
+  /admin/dispatch/alerts:
+    get:
+      summary: طلبات عدّى عليها 3 دقايق من غير سائق (المفتوحة بس)
+      responses:
+        '200': { description: "{ items: [{ jobId, jobType, number, storeId, storeName, refusals, raisedAt, waitingSince }] }" }
+  /admin/dispatch/summary:
+    get:
+      summary: نتيجة العروض وأسباب الرفض لطلبات المحلات في فترة
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200': { description: "{ outcomes, rejectReasons, acceptedByMode, retentionDays }" }
   /admin/audit-log:
     get:
       summary: سجل التدقيق لإجراءات الإدارة في كل الخدمات (الأحدث أولًا)
@@ -166,8 +188,9 @@ components:
       type: object
       properties:
         jobType: { type: string, enum: [order, ride, parcel] }
+        serviceKind: { type: string, enum: [ORDER, RIDE, PARCEL, ERRAND, BILL], description: 'نوع الخدمة للعرض: ERRAND = اتسوقلي وBILL = ادفعلي (jobType = parcel)' }
         jobId: { type: string, format: uuid }
-        number: { type: integer, nullable: true, description: للطلبات }
+        number: { type: integer, nullable: true, description: 'رقم MS فريد على مستوى المنصة (الطلبات والمشاوير والطرود). null للمشاوير والطرود القديمة' }
         status: { type: string, enum: [DELIVERED, COMPLETED, RETURNED, CANCELLED] }
         completedAt: { type: string, format: date-time, nullable: true }
         pickupLabel: { type: string, nullable: true, description: اسم المتجر، أو منطقة الاستلام للمشاوير والطرود }

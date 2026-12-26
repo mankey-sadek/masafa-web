@@ -20,7 +20,7 @@ export interface PlatformSetting {
   value: Value;
   default: Value;
   editable: boolean;
-  unit?: "bps" | "piasters" | "seconds" | "minutes" | "days" | "meters";
+  unit?: "bps" | "piasters" | "seconds" | "minutes" | "days" | "meters" | "drivers";
   min?: number;
   max?: number;
   hint?: string;
