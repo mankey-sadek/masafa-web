@@ -148,6 +148,14 @@ try {
     check("log has the refusal with its reason, and the timeout", rejected?.reason === "FAR" && rows.some((x) => x.outcome === "EXPIRED"), rows.map((x) => `${x.outcome} ${x.reason ?? ""} cost ${x.cost} travel ${x.travelMin}`).join("; "));
     const alert = await until("supervisor alert", async () => (await call("GET", "/v1/admin/dispatch/alerts", { token: admin })).items.find((x) => x.jobId === id), 240_000);
     check("supervisor alert after 3 minutes", Date.now() - asked > 170_000, `${Math.round((Date.now() - asked) / 1000)}s, refusals ${alert.refusals}`);
+    // الطلب يفضل مفتوح لحد ما مندوب يقبل (محمود 2026-12-29): اللي رفضوا يتعرض عليهم تاني بعد 5 دقايق، ومفيش إلغاء بعد 10.
+    await call("POST", `/v1/merchant/orders/${id}/ready`, { token: admin });
+    const ready = Date.now();
+    const again = await until("offered again to a driver who refused", () => [...a.offers, ...b.offers].find((o) => o.job_id === id && ![o1.offer_id, o2.offer_id].includes(o.offer_id)), 240_000);
+    check("drivers who refused are asked again after 5 minutes", again.at - asked > 290_000, `${Math.round((again.at - asked) / 1000)}s`);
+    await sleep(Math.max(0, ready + 11 * 60_000 - Date.now()));
+    const still = await get(id);
+    check("order is still open 11 minutes after the food is ready", still.status === "READY", still.status);
     await call("POST", `/v1/orders/${id}/cancel`, { token: admin, body: { reason: "فحص آلي" } });
     open.delete(id);
     await until("alert clears", async () => !(await call("GET", "/v1/admin/dispatch/alerts", { token: admin })).items.some((x) => x.jobId === id));
