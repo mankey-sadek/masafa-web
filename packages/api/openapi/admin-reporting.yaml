@@ -127,7 +127,7 @@ paths:
         - { name: driverId, in: query, schema: { type: string, format: uuid } }
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
       responses:
-        '200': { description: "{ items: [{ offerId, jobType, jobId, storeId, driverId, driverName, mode: BEST|BROADCAST, sentAt, expiresAt, distanceM, arrivalS, cost, delayMin, waitMin, travelMin, fairness, stack, withJobId, outcome: PENDING|ACCEPTED|REJECTED|EXPIRED|TAKEN|CANCELLED, reason, closedAt }] }" }
+        '200': { description: "{ items: [{ offerId, jobType, jobId, storeId, driverId, driverName, mode: BEST|BROADCAST|MANUAL, sentAt, expiresAt, distanceM, arrivalS, cost, delayMin, waitMin, travelMin, fairness, stack, withJobId, outcome: PENDING|ACCEPTED|REJECTED|EXPIRED|TAKEN|CANCELLED, reason, closedAt }] }" }
   /admin/dispatch/alerts:
     get:
       summary: طلبات عدّى عليها 3 دقايق من غير سائق (المفتوحة بس)

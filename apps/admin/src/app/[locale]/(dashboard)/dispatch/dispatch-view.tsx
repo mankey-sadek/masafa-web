@@ -11,6 +11,7 @@ import { useState } from "react";
 import { PeriodFilter } from "@/components/period-filter";
 import { Link } from "@/i18n/navigation";
 import { useNumberFormat, useTableLabels } from "@/lib/labels";
+import { AssignDriverAction } from "../orders/assign-driver";
 import { dispatchMocks, type DispatchAlert, type DispatchSummary, type OfferReason, type PrepTime } from "./mock-dispatch";
 import { Shifts } from "./shifts";
 
@@ -57,6 +58,7 @@ function Waiting() {
               <span className="flex-1">{a.storeName ?? "—"}</span>
               <span className="text-label text-muted">{t("waitingSince", { time: fmtDate(time, a.waitingSince) })}</span>
               <Badge tone="danger">{t("refusals", { n: formatNumber(a.refusals, locale) })}</Badge>
+              {a.jobType === "order" && <AssignDriverAction orderId={a.jobId} />}
             </li>
           ))}
         </ul>
@@ -99,7 +101,7 @@ function Offers() {
         <Card role="region" aria-label={t("how")} className="flex flex-col gap-3">
           <CardTitle>{t("how")}</CardTitle>
           {accepted === 0 ? <p className="text-label text-muted">{t("noAccepted")}</p> : (
-            <BarList items={(["BEST", "BROADCAST"] as const).map((k) => ({ label: t(`mode.${k}`), value: m[k] ?? 0 }))} format={num} />
+            <BarList items={(["BEST", "BROADCAST", "MANUAL"] as const).map((k) => ({ label: t(`mode.${k}`), value: m[k] ?? 0 }))} format={num} />
           )}
         </Card>
       </div>

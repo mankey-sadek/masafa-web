@@ -1012,6 +1012,111 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/orders/{orderId}/drivers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * (إدارة/دعم) المناديب اللي ينفع يتعينوا لطلب لسه من غير مندوب، الأقرب الأول
+         * @description أونلاين ومسموح لهم بالطلب ومعاهم مكان ليه، لحد 30 كم. refused = رفضه أو سابه يعدي. stack = معاه طلب تاني (SAME_STORE من نفس المحل، NEXT بعد اللي معاه). 409: INVALID_ORDER_STATE (مش ACCEPTED أو READY، أو معاه مندوب) | ORDER_NOT_WAITING (البحث لسه مابدأش).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    orderId: components["parameters"]["OrderId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["AssignableDriver"][];
+                        };
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/orders/{orderId}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * (إدارة/دعم) تعيين مندوب بالاسم لطلب لسه من غير مندوب
+         * @description المندوب بياخد الطلب من غير ما يتسأل (offer.won + إشعار)، والعرض المفتوح لغيره بيتقفل. الطلب بيبقى ASSIGNED خلال ثواني. 409: INVALID_ORDER_STATE | ORDER_NOT_WAITING | DRIVER_UNAVAILABLE.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    orderId: components["parameters"]["OrderId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        driverId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            orderId?: string;
+                            /** Format: uuid */
+                            driverId?: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/orders/{orderId}/reassign": {
         parameters: {
             query?: never;
@@ -1151,6 +1256,16 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AssignableDriver: {
+            /** Format: uuid */
+            driverId: string;
+            driverName: string | null;
+            distanceM: number;
+            arrivalS: number;
+            /** @enum {string} */
+            stack?: "SAME_STORE" | "NEXT";
+            refused: boolean;
+        };
         OrderNote: {
             /** Format: uuid */
             id?: string;

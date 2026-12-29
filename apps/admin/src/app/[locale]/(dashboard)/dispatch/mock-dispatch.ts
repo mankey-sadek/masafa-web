@@ -1,18 +1,21 @@
+import { mockAssign } from "../orders/mock-orders";
+
 export type OfferOutcome = "PENDING" | "ACCEPTED" | "REJECTED" | "EXPIRED" | "TAKEN" | "CANCELLED";
 export type OfferReason = "FAR" | "STORE_LATE" | "LOW_PAY" | "OTHER" | "NONE";
 
 export interface DispatchAlert { jobId: string; jobType: string; number: number | null; storeId: string | null; storeName: string | null; refusals: number; raisedAt: string; waitingSince: string }
 export interface DispatchOffer {
-  offerId: string; driverId: string; driverName: string | null; mode: "BEST" | "BROADCAST" | null; sentAt: string; distanceM: number | null;
+  offerId: string; driverId: string; driverName: string | null; mode: "BEST" | "BROADCAST" | "MANUAL" | null; sentAt: string; distanceM: number | null;
   cost: number | null; delayMin: number | null; waitMin: number | null; travelMin: number | null; fairness: number | null;
   stack: "SAME_STORE" | "NEXT" | null; outcome: OfferOutcome; reason: OfferReason | null;
 }
 export interface DispatchSummary {
   outcomes: Partial<Record<OfferOutcome, number>>;
   rejectReasons: Partial<Record<OfferReason, number>>;
-  acceptedByMode: Partial<Record<"BEST" | "BROADCAST" | "UNKNOWN", number>>;
+  acceptedByMode: Partial<Record<"BEST" | "BROADCAST" | "MANUAL" | "UNKNOWN", number>>;
   retentionDays: number;
 }
+export interface AssignableDriver { driverId: string; driverName: string | null; distanceM: number; arrivalS: number; stack?: "SAME_STORE" | "NEXT"; refused: boolean }
 export interface PrepTime { storeId: string; storeName: string | null; samples: number; avgMinutes: number; stddevMinutes: number; policy: "TIMED" | "ON_SIGNAL"; enoughSamples: boolean }
 export interface Shift { id: string; startsAt: string; endsAt: string; capacity: number; booked: number }
 export interface ShiftBooking { driverId: string; name: string | null; phone: string; bookedAt: string }
@@ -25,10 +28,26 @@ const startOf = (days: number, hour: number) => { const d = new Date(); d.setUTC
 let shifts: Shift[] = [1, 2].map((d) => ({ id: `shift-${d}`, startsAt: new Date(startOf(d, 16)).toISOString(), endsAt: new Date(startOf(d, 21)).toISOString(), capacity: 75, booked: 41 + d }));
 
 /** وضع NEXT_PUBLIC_USE_MOCKS=1 (في ذاكرة المتصفح). */
+const assigned = new Set<string>();
+
 export const dispatchMocks = {
+  async assignable(): Promise<{ items: AssignableDriver[] }> {
+    await wait();
+    return {
+      items: [
+        { driverId: "driver-1", driverName: "أحمد حسن", distanceM: 900, arrivalS: 240, refused: true },
+        { driverId: "driver-2", driverName: "محمود سامي", distanceM: 4200, arrivalS: 780, stack: "NEXT", refused: false },
+      ],
+    };
+  },
+  async assign(orderId: string, driverId: string): Promise<void> {
+    await wait();
+    assigned.add(orderId);
+    mockAssign(orderId, driverId);
+  },
   async alerts(): Promise<{ items: DispatchAlert[] }> {
     await wait();
-    return { items: [{ jobId: "mock-stalled", jobType: "order", number: 20431, storeId: "mock-store", storeName: "مشويات السكة", refusals: 2, raisedAt: ago(1), waitingSince: ago(4) }] };
+    return { items: assigned.has("mock-stalled") ? [] : [{ jobId: "mock-stalled", jobType: "order", number: 20431, storeId: "mock-store", storeName: "مشويات السكة", refusals: 2, raisedAt: ago(1), waitingSince: ago(4) }] };
   },
   async offers(): Promise<{ items: DispatchOffer[] }> {
     await wait();
@@ -42,7 +61,7 @@ export const dispatchMocks = {
   },
   async summary(): Promise<DispatchSummary> {
     await wait();
-    return { outcomes: { ACCEPTED: 182, REJECTED: 31, EXPIRED: 14, TAKEN: 40, CANCELLED: 3 }, rejectReasons: { FAR: 12, STORE_LATE: 9, LOW_PAY: 4, OTHER: 1, NONE: 5 }, acceptedByMode: { BEST: 171, BROADCAST: 11 }, retentionDays: 30 };
+    return { outcomes: { ACCEPTED: 182, REJECTED: 31, EXPIRED: 14, TAKEN: 40, CANCELLED: 3 }, rejectReasons: { FAR: 12, STORE_LATE: 9, LOW_PAY: 4, OTHER: 1, NONE: 5 }, acceptedByMode: { BEST: 171, BROADCAST: 11, MANUAL: 4 }, retentionDays: 30 };
   },
   async prepTimes(): Promise<{ items: PrepTime[] }> {
     await wait();
