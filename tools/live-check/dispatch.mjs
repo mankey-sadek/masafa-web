@@ -67,6 +67,7 @@ async function courier(name, token, at) {
   const locate = () => send("location.update", { ...at, accuracy: 10, recorded_at: Date.now() });
   c.available = () => { send("driver.status", { status: "available", app: "DELIVERY" }, "status"); locate(); };
   c.respond = (offer, decision, reason) => send("offer.respond", { offer_id: offer.offer_id, decision, ...(reason ? { reason } : {}) }, decision);
+  c.reauth = (t) => send("auth", { token: t }, "auth");
   c.available();
   const beat = setInterval(locate, 4000);
   c.stop = async () => {
@@ -79,10 +80,14 @@ async function courier(name, token, at) {
   return c;
 }
 
-const customer = await login(PHONES.customer, "CUSTOMER");
-const admin = await login(PHONES.admin, "ADMIN");
-const tokenA = await login(PHONES.a, "DRIVER");
-const tokenB = await login(PHONES.b, "DRIVER");
+let customer, admin, tokenA, tokenB;
+async function loginAll() {
+  customer = await login(PHONES.customer, "CUSTOMER");
+  admin = await login(PHONES.admin, "ADMIN");
+  tokenA = await login(PHONES.a, "DRIVER");
+  tokenB = await login(PHONES.b, "DRIVER");
+}
+await loginAll();
 const get = (id) => call("GET", `/v1/orders/${id}`, { token: admin });
 const log = async (id) => (await call("GET", `/v1/admin/dispatch/offers?jobId=${id}`, { token: admin })).items;
 
@@ -153,6 +158,9 @@ try {
     const ready = Date.now();
     const again = await until("offered again to a driver who refused", () => [...a.offers, ...b.offers].find((o) => o.job_id === id && ![o1.offer_id, o2.offer_id].includes(o.offer_id)), 240_000);
     check("drivers who refused are asked again after 5 minutes", again.at - asked > 290_000, `${Math.round((again.at - asked) / 1000)}s`);
+    await loginAll(); // الدخول بيخلص بعد 15 دقيقة، والتجربة أطول من كده
+    a.reauth(tokenA);
+    b.reauth(tokenB);
     await sleep(Math.max(0, ready + 11 * 60_000 - Date.now()));
     const still = await get(id);
     check("order is still open 11 minutes after the food is ready", still.status === "READY", still.status);
