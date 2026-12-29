@@ -13,6 +13,10 @@ on:
         description: 'تجربة توزيع طلبات المحلات بحسابات QA (تعمل طلبات تجريبية) بدل زيارة الصفحات'
         type: boolean
         default: false
+      waiting:
+        description: 'قراءة بس: كل طلب جاهز من غير مندوب لازم يكون في تنبيهات الأدمن'
+        type: boolean
+        default: false
   workflow_run:
     workflows: [dashboards]
     types: [completed]
@@ -24,7 +28,7 @@ permissions:
 
 jobs:
   admin:
-    if: ${{ !inputs.bills && !inputs.dispatch }}
+    if: ${{ !inputs.bills && !inputs.dispatch && !inputs.waiting }}
     runs-on: [self-hosted, vps]
     timeout-minutes: 15
     steps:
@@ -61,3 +65,13 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: node tools/live-check/dispatch.mjs
+
+  waiting:
+    if: ${{ inputs.waiting }}
+    runs-on: [self-hosted, vps]
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tools/live-check/waiting.mjs
