@@ -7,13 +7,14 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, Bell, Bike, FileText, HelpCircle, ShoppingBag } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { driverMocks } from "@/app/[locale]/(dashboard)/drivers/mock-drivers";
 import { DEBT_LIMIT, financeMocks } from "@/app/[locale]/(dashboard)/finance/mock-finance";
 import type { Settlement } from "@/app/[locale]/(dashboard)/finance/settlements";
 import { storeMocks } from "@/app/[locale]/(dashboard)/merchants/mock-stores";
 import { dispatchMocks, type DispatchAlert } from "@/app/[locale]/(dashboard)/dispatch/mock-dispatch";
 import { useAlertSound } from "@/lib/use-alert-sound";
+import { useDesktopNotice } from "@/lib/use-desktop-notice";
 import { fetchMockOrders } from "@/app/[locale]/(dashboard)/orders/mock-orders";
 import { supportMocks } from "@/app/[locale]/(dashboard)/support/mock-support";
 
@@ -129,14 +130,19 @@ export function AlertsBell() {
     return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", close); };
   }, [open]);
   const play = useAlertSound();
+  const router = useRouter();
+  const notice = useDesktopNotice();
+  const { show } = notice;
   const rung = useRef<Set<string>>(new Set());
-  const stalledIds = items.filter((i) => i.kind === "stalled").map((i) => i.id).join(",");
   useEffect(() => {
-    const fresh = stalledIds.split(",").filter((id) => id && !rung.current.has(id));
+    const fresh = items.filter((i) => i.kind === "stalled" && !rung.current.has(i.id));
     if (!fresh.length) return;
-    fresh.forEach((id) => rung.current.add(id));
+    fresh.forEach((i) => {
+      rung.current.add(i.id);
+      show({ id: i.id, title: i.title, body: t("stalledNotice", { sub: i.sub }), onClick: () => router.push(i.href) });
+    });
     play();
-  }, [stalledIds, play]);
+  }, [items, play, show, router, t]);
   const unread = items.filter((i) => !seen.includes(i.id));
   const markAll = () => { const ids = items.map((i) => i.id); setSeen(ids); localStorage.setItem(SEEN_KEY, JSON.stringify(ids)); };
   const shown = items.filter((i) => tab === "all" || (tab === "urgent" ? i.urgent : tab === "drivers" ? i.kind === "debt" || i.kind === "review" : i.kind === "ticket"));
@@ -177,6 +183,10 @@ export function AlertsBell() {
               ))}
             </div>
           </div>
+          {notice.permission === "default" && (
+            <button type="button" onClick={() => void notice.ask()} className="mx-4 mb-2 rounded-md bg-danger-bg px-3 py-2 text-start text-label font-semibold text-danger">{t("enableNotice")}</button>
+          )}
+          {notice.permission === "denied" && <p className="px-4 pb-2 text-caption text-muted">{t("noticeDenied")}</p>}
           <ul className="max-h-[60vh] overflow-y-auto">
             {shown.length === 0 && <li className="px-4 py-8 text-center text-label text-muted">{t("empty")}</li>}
             {shown.map((a) => {

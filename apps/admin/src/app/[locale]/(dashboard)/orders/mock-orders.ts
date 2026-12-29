@@ -165,6 +165,12 @@ export async function mockReassign(id: string): Promise<OrderView> {
   return o;
 }
 
+/** يحاكي POST /v1/admin/orders/{id}/assign. */
+export function mockAssign(id: string, driverId: string) {
+  const o = all.find((x) => x.id === id);
+  if (o) Object.assign(o, { status: "ASSIGNED", driverId });
+}
+
 /** يحاكي POST /v1/orders/{id}/cancel من الأدمن: قبل الاستلام بس. */
 export async function mockCancelOrder(id: string): Promise<void> {
   const o = all.find((x) => x.id === id);

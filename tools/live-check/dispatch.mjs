@@ -49,7 +49,7 @@ async function until(what, fn, timeoutMs = 90_000) {
 
 /** مندوب متصل: يبعت مكانه كل 4 ثواني ويجمع العروض. multi=1 = التطبيق الجديد اللي بيشيل طلبين. */
 async function courier(name, token, at) {
-  const c = { name, token, offers: [], cancelled: [] };
+  const c = { name, token, offers: [], cancelled: [], won: [] };
   const ws = new WebSocket(`${WS}?as=driver&app=DELIVERY&multi=1`);
   const send = (type, data, id) => ws.send(JSON.stringify({ v: 1, type, id, ts: Date.now(), data }));
   await new Promise((resolve, reject) => {
@@ -61,6 +61,7 @@ async function courier(name, token, at) {
       if (msg.type === "welcome") resolve();
       if (msg.type === "offer.new") c.offers.push({ ...msg.data, at: Date.now() });
       if (msg.type === "offer.cancelled") c.cancelled.push({ ...msg.data, at: Date.now() });
+      if (msg.type === "offer.won") c.won.push(msg.data);
       if (msg.type === "error") console.log(`${name} socket error: ${JSON.stringify(msg.data)}`);
     };
   });
@@ -164,10 +165,22 @@ try {
     await sleep(Math.max(0, ready + 11 * 60_000 - Date.now()));
     const still = await get(id);
     check("order is still open 11 minutes after the food is ready", still.status === "READY", still.status);
+    // محدش قبل: الأدمن يعيّن مندوب بإيده، ولو كان رفض
+    const free = (await call("GET", `/v1/admin/orders/${id}/drivers`, { token: admin })).items;
+    const pick = free.find((x) => x.refused);
+    check("admin sees who can take the order, and who refused it", free.length >= 2 && !!pick && free.every((x) => x.driverName), free.map((x) => `${x.driverName} ${x.distanceM}m refused=${x.refused}`).join("; "));
+    await call("POST", `/v1/admin/orders/${id}/assign`, { token: admin, body: { driverId: pick.driverId } });
+    const won = await until("the order opens on the chosen driver's app", () => [...a.won, ...b.won].find((o) => o.job_id === id), 20_000);
+    const mine = await until("order assigned", async () => { const o = await get(id); return o.status === "ASSIGNED" && o; }, 30_000);
+    check("admin's choice gets the order", mine.driverId === pick.driverId && !!won.offer_id);
+    const twice = await call("POST", `/v1/admin/orders/${id}/assign`, { token: admin, body: { driverId: free.find((x) => x !== pick).driverId } }).then(() => 202, (e) => e.status);
+    check("a second assignment is refused", twice === 409, twice);
+    const manual = await until("manual assignment in the log", async () => (await log(id)).find((x) => x.mode === "MANUAL"), 30_000);
+    check("log shows the admin's assignment", manual.outcome === "ACCEPTED" && manual.driverId === pick.driverId, manual.outcome);
+    await until("alert clears", async () => !(await call("GET", "/v1/admin/dispatch/alerts", { token: admin })).items.some((x) => x.jobId === id));
+    check("alert clears when a driver is assigned", true);
     await call("POST", `/v1/orders/${id}/cancel`, { token: admin, body: { reason: "فحص آلي" } });
     open.delete(id);
-    await until("alert clears", async () => !(await call("GET", "/v1/admin/dispatch/alerts", { token: admin })).items.some((x) => x.jobId === id));
-    check("alert clears when the order is cancelled", true);
   }
 
   console.log("\n# طلبين مع بعض لمندوب واحد، لحد التسليم");

@@ -540,7 +540,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description { items: [{ offerId, jobType, jobId, storeId, driverId, driverName, mode: BEST|BROADCAST, sentAt, expiresAt, distanceM, arrivalS, cost, delayMin, waitMin, travelMin, fairness, stack, withJobId, outcome: PENDING|ACCEPTED|REJECTED|EXPIRED|TAKEN|CANCELLED, reason, closedAt }] } */
+                /** @description { items: [{ offerId, jobType, jobId, storeId, driverId, driverName, mode: BEST|BROADCAST|MANUAL, sentAt, expiresAt, distanceM, arrivalS, cost, delayMin, waitMin, travelMin, fairness, stack, withJobId, outcome: PENDING|ACCEPTED|REJECTED|EXPIRED|TAKEN|CANCELLED, reason, closedAt }] } */
                 200: {
                     headers: {
                         [name: string]: unknown;

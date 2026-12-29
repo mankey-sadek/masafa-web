@@ -1123,7 +1123,10 @@
       "store": "New store asked to join",
       "settings": "Alert settings",
       "stalled": "Order {ref} has no driver",
-      "stalledSub": "{store} · refusals: {n}"
+      "stalledSub": "{store} · refusals: {n}",
+      "stalledNotice": "{sub}. Click to assign a driver",
+      "enableNotice": "Turn on browser notifications for orders without a driver",
+      "noticeDenied": "Browser notifications are blocked for this site. Allow them in the browser settings."
     },
     "order": {
       "title": "Order {ref}",
@@ -1430,7 +1433,8 @@
       },
       "mode": {
         "BEST": "Best-fit driver",
-        "BROADCAST": "Nearest 10 drivers"
+        "BROADCAST": "Nearest 10 drivers",
+        "MANUAL": "Assigned by admin"
       },
       "stack": {
         "SAME_STORE": "With an order from the same store",
@@ -1479,6 +1483,25 @@
       "shiftAdded": "Shift added",
       "invalidShift": "A shift must be in the future and up to 12 hours",
       "noBookings": "Nobody has booked yet"
+    },
+    "assign": {
+      "action": "Assign driver",
+      "close": "Close",
+      "hint": "Online drivers within 30 km, nearest first. The order goes straight to the driver, without asking them.",
+      "empty": "No online driver can take this order right now",
+      "pick": "Assign",
+      "pickName": "Assign {name}",
+      "refused": "Declined",
+      "away": "{km} km · {min} min away",
+      "stack": {
+        "SAME_STORE": "Has an order from the same store",
+        "NEXT": "After their current delivery"
+      },
+      "done": "Driver assigned to the order",
+      "driverUnavailable": "This driver is no longer available. Pick another one.",
+      "notSearching": "The search for a driver has not started for this order yet",
+      "alreadyTaken": "The order is no longer waiting for a driver",
+      "failed": "Could not assign the driver"
     }
   },
   "merchant": {

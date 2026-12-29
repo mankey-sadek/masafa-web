@@ -13,6 +13,7 @@ import { Link } from "@/i18n/navigation";
 import { NameCell } from "../../reports/reports-view";
 import { CancelOrderAction, OrderNotes, ReassignAction } from "./order-admin-bits";
 import { OrderOffers } from "./order-offers";
+import { AssignDriverAction, waitsForDriver } from "../assign-driver";
 import { fetchMockOrderDetail, fetchMockOrders, type OrderDetail } from "../mock-orders";
 
 const FLOW: OrderStatus[] = ["PENDING", "ACCEPTED", "READY", "PICKED_UP", "DELIVERED"];
@@ -112,7 +113,9 @@ export function OrderDetailView({ number }: { number: string }) {
                 <MessageSquare className="size-[18px]" aria-hidden />{o("contactCustomer")}
               </a>
             )}
-            <ReassignAction orderId={d.id} status={d.status} onDone={() => void q.refetch()} />
+            {waitsForDriver(d)
+              ? <AssignDriverAction orderId={d.id} onDone={() => void q.refetch()} />
+              : <ReassignAction orderId={d.id} status={d.status} onDone={() => void q.refetch()} />}
             <CancelOrderAction orderId={d.id} status={d.status} onDone={() => void q.refetch()} />
             <Button variant="danger" onClick={() => setRefund((v) => !v)} aria-expanded={refund}>
               <Wallet className="size-[18px]" aria-hidden />{o("refund")}

@@ -366,7 +366,13 @@ test("order details: internal notes and reassign driver", async ({ page }) => {
   await page.getByRole("button", { name: "إعادة تعيين مندوب" }).click();
   await page.getByRole("dialog", { name: "إعادة تعيين مندوب" }).getByRole("button", { name: "إعادة التعيين" }).click();
   await expect(page.getByText("أُعيد الطلب للبحث عن مندوب")).toBeVisible();
-  await expect(page.getByRole("button", { name: "إعادة تعيين مندوب" })).toBeDisabled();
+  // من غير مندوب: الأدمن يعيّن واحد بإيده، ولو كان رفض
+  await page.getByRole("button", { name: "تعيين مندوب", exact: true }).click();
+  const pick = page.getByRole("dialog", { name: "تعيين مندوب", exact: true });
+  await expect(pick.getByText("رفض الطلب")).toBeVisible();
+  await pick.getByRole("button", { name: "تعيين أحمد حسن" }).click();
+  await expect(page.getByText("عُيّن المندوب للطلب")).toBeVisible();
+  await expect(page.getByRole("button", { name: "إعادة تعيين مندوب" })).toBeEnabled();
 });
 
 test("order details: admin cancels with a reason", async ({ page }) => {
@@ -465,6 +471,23 @@ test("dispatch: waiting orders, decline reasons, prep times, add a shift", async
   await page.getByRole("button", { name: "إلغاء المناوبة" }).first().click();
   await page.getByRole("button", { name: "تأكيد الإلغاء" }).click();
   await expect(page.getByRole("button", { name: "من حجز؟" })).toHaveCount(4);
+});
+
+test("an order nobody took: system notification, then assign a driver from the waiting list", async ({ page, context }) => {
+  await context.grantPermissions(["notifications"]);
+  await page.addInitScript(() => {
+    const sent: string[] = [];
+    class Fake { static permission = "granted"; static requestPermission = async () => "granted"; onclick = null; constructor(title: string) { sent.push(title); } close() {} }
+    Object.assign(window, { Notification: Fake, sentNotices: sent });
+    document.hasFocus = () => false;
+  });
+  await page.goto("/dispatch");
+  await expect.poll(() => page.evaluate(() => (window as unknown as { sentNotices: string[] }).sentNotices)).toEqual([expect.stringContaining("20431")]);
+  const waiting = page.getByRole("region", { name: /تنتظر مندوبًا/ });
+  await waiting.getByRole("button", { name: "تعيين مندوب", exact: true }).click();
+  await waiting.getByRole("button", { name: "تعيين محمود سامي" }).click();
+  await expect(page.getByText("عُيّن المندوب للطلب")).toBeVisible();
+  await expect(waiting.getByRole("link", { name: "MS-20431" })).toHaveCount(0);
 });
 
 test("order details: the offers log shows who declined and why", async ({ page }) => {

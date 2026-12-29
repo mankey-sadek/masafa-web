@@ -12,8 +12,8 @@ info:
     PICKED_UP → DELIVERED
     قواعد العمل: العميل لا يلغي بعد قبول التاجر. التاجر بعد القبول لا يلغي بل يبلغ بنقص صنف.
     الإدارة تلغي في أي حالة قبل الاستلام. عمولة التاجر تُحسب على subtotal قبل الخصم.
-    الإسناد: بث لكل المناديب القريبين، وإعادة البث كل 60 ثانية بنطاق أوسع، وبعد 10 دقائق بدون مندوب
-    يُلغى الطلب تلقائيًا (cancelledBy=SYSTEM, reason=NO_DRIVER_FOUND) مع استرداد كامل.
+    الإسناد: عرض محجوز للمندوب الأنسب، وبعد رفضين لأقرب 10. الطلب بيفضل مفتوح لحد ما يتعين له مندوب
+    (مفيش إلغاء تلقائي). بعد 3 دقايق من غير مندوب الإدارة بيوصلها تنبيه وتقدر تعيّن مندوب بإيدها.
     كل انتقال يُسجَّل في order_status_history ويُنشر كحدث order.* عبر Outbox.
 servers: [{ url: /v1 }]
 security: [{ bearer: [] }]
@@ -231,6 +231,28 @@ paths:
         '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/OrderNote' } } } }
         '400': { $ref: './_common.yaml#/components/responses/BadRequest' }
         '404': { $ref: './_common.yaml#/components/responses/NotFound' }
+  /admin/orders/{orderId}/drivers:
+    parameters: [{ $ref: '#/components/parameters/OrderId' }]
+    get:
+      summary: (إدارة/دعم) المناديب اللي ينفع يتعينوا لطلب لسه من غير مندوب، الأقرب الأول
+      description: "أونلاين ومسموح لهم بالطلب ومعاهم مكان ليه، لحد 30 كم. refused = رفضه أو سابه يعدي. stack = معاه طلب تاني (SAME_STORE من نفس المحل، NEXT بعد اللي معاه). 409: INVALID_ORDER_STATE (مش ACCEPTED أو READY، أو معاه مندوب) | ORDER_NOT_WAITING (البحث لسه مابدأش)."
+      security: [{ bearer: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: '#/components/schemas/AssignableDriver' } } } } } } }
+        '404': { $ref: './_common.yaml#/components/responses/NotFound' }
+        '409': { $ref: './_common.yaml#/components/responses/Conflict' }
+  /admin/orders/{orderId}/assign:
+    parameters: [{ $ref: '#/components/parameters/OrderId' }]
+    post:
+      summary: (إدارة/دعم) تعيين مندوب بالاسم لطلب لسه من غير مندوب
+      description: "المندوب بياخد الطلب من غير ما يتسأل (offer.won + إشعار)، والعرض المفتوح لغيره بيتقفل. الطلب بيبقى ASSIGNED خلال ثواني. 409: INVALID_ORDER_STATE | ORDER_NOT_WAITING | DRIVER_UNAVAILABLE."
+      security: [{ bearer: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [driverId], properties: { driverId: { type: string, format: uuid } } } } } }
+      responses:
+        '202': { description: Accepted, content: { application/json: { schema: { type: object, properties: { orderId: { type: string, format: uuid }, driverId: { type: string, format: uuid } } } } } }
+        '400': { $ref: './_common.yaml#/components/responses/BadRequest' }
+        '404': { $ref: './_common.yaml#/components/responses/NotFound' }
+        '409': { $ref: './_common.yaml#/components/responses/Conflict' }
   /admin/orders/{orderId}/reassign:
     parameters: [{ $ref: '#/components/parameters/OrderId' }]
     post:
@@ -264,6 +286,10 @@ components:
   parameters:
     OrderId: { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
   schemas:
+    AssignableDriver:
+      type: object
+      required: [driverId, driverName, distanceM, arrivalS, refused]
+      properties: { driverId: { type: string, format: uuid }, driverName: { type: string, nullable: true }, distanceM: { type: integer }, arrivalS: { type: integer }, stack: { type: string, enum: [SAME_STORE, NEXT] }, refused: { type: boolean } }
     OrderNote:
       type: object
       properties: { id: { type: string, format: uuid }, authorId: { type: string, format: uuid }, text: { type: string }, createdAt: { type: string, format: date-time } }
