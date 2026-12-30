@@ -6,7 +6,8 @@
     "./motion.css": "./motion.css",
     "./tokens.css": "./tokens.css",
     "./theme.css": "./theme.css",
-    "./glass.css": "./glass.css"
+    "./glass.css": "./glass.css",
+    "./map-theme.json": "./map-theme.json"
   },
   "scripts": {
     "gen": "node scripts/gen.mjs",

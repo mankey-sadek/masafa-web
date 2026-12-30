@@ -1,7 +1,8 @@
 "use client";
 
 import "maplibre-gl/dist/maplibre-gl.css";
-import type { GeoJSONSource, Map as MapLibreMap, Marker, StyleSpecification } from "maplibre-gl";
+import theme from "@masafa/tokens/map-theme.json";
+import type { GeoJSONSource, LayerSpecification, Map as MapLibreMap, Marker, StyleSpecification } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import { driverMode, STALE_MS, type DriverMode, type DriverPoint } from "./use-zone-drivers";
 
@@ -25,11 +26,19 @@ async function loadMapLibre(): Promise<MapLibre> {
   return lib;
 }
 
-/** أسماء الشوارع بلغة اللوحة بدل «لاتيني + محلي». أرقام الطرق (ref) زي ما هي. */
-function localized(style: StyleSpecification, lang: string): StyleSpecification {
+type Rule = { match: string; type?: string; minzoom?: number; paint?: Record<string, unknown>; layout?: Record<string, unknown> };
+
+/**
+ * ألوان الخريطة «نعناعي» (map-theme.json، نفس ملف التطبيقات: masafa_core/assets/map/theme.json)،
+ * وأسماء الشوارع بلغة اللوحة بدل «لاتيني + محلي». أرقام الطرق (ref) زي ما هي.
+ */
+function branded(style: StyleSpecification, lang: string): StyleSpecification {
   return {
     ...style,
-    layers: style.layers.map((l) => {
+    layers: style.layers.map((layer) => {
+      const l = (theme as Rule[])
+        .filter((r) => new RegExp(r.match).test(layer.id) && (!r.type || r.type === layer.type))
+        .reduce((acc, r) => ({ ...acc, ...(r.minzoom != null && { minzoom: r.minzoom }), paint: { ...acc.paint, ...r.paint }, layout: { ...acc.layout, ...r.layout } }) as LayerSpecification, layer);
       if (l.type !== "symbol") return l;
       const text = l.layout?.["text-field"];
       if (!text || !JSON.stringify(text).includes("name")) return l;
@@ -68,7 +77,7 @@ export function StreetMap({ lang, drivers, boundary, now, label, hints, selected
     (async () => {
       const [lib, res] = await Promise.all([loadMapLibre(), fetch(STYLE_URL)]);
       if (!res.ok) throw new Error(`map style ${res.status}`);
-      const style = localized((await res.json()) as StyleSpecification, lang);
+      const style = branded((await res.json()) as StyleSpecification, lang);
       if (!alive || !box.current) return;
       map = new lib.Map({
         container: box.current,
@@ -130,7 +139,7 @@ export function StreetMap({ lang, drivers, boundary, now, label, hints, selected
         el.type = "button";
         el.title = d.id;
         el.dataset.testid = "driver-dot";
-        el.className = "cursor-pointer rounded-full border-2 border-white shadow-md";
+        el.className = "cursor-pointer rounded-full border-2 border-white shadow-md outline-1 outline-[var(--ms-neutral-900)]";
         el.addEventListener("click", () => onSelect(d.id));
         m = new lib.Marker({ element: el }).setLngLat([d.lng, d.lat]).addTo(map);
         markers.current.set(d.id, m);

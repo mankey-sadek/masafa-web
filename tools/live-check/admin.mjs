@@ -75,6 +75,13 @@ async function check(label) {
 
 for (const p of PAGES) {
   await page.goto(`${BASE}${p}`, { waitUntil: "domcontentloaded" }).catch((e) => errors.push(`goto: ${e.message}`));
+  // خريطة الشوارع بتيجي من OpenFreeMap: لو ما اتحملتش الصفحة بترجع للرسم المبسّط من غير خطأ، فنسأل عنها بالاسم.
+  if (p === "/live-map") {
+    const ok = await page.locator('[data-testid="street-map"][data-ready="true"]').waitFor({ timeout: 25_000 }).then(() => true, () => false);
+    console.log(`street map: ${ok ? "loaded" : "NOT loaded"}`);
+    if (!ok) errors.push("pageerror: street map did not load");
+    await page.waitForTimeout(4000);
+  }
   await check(p);
   // كل تبويب (Segmented = radiogroup)
   const groups = page.getByRole("radiogroup");
