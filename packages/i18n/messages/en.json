@@ -663,7 +663,7 @@
       "unconfigured": "Tracking service URL is not set for this environment (NEXT_PUBLIC_TRACKING_WS_URL)",
       "noDrivers": "No drivers connected in this zone right now",
       "mapLabel": "Zone map with {count} active drivers",
-      "mapNote": "Simplified view without street tiles until a Google Maps web key is available. Grey: no location for 30 seconds.",
+      "mapNote": "The street map did not load, so this is a simplified view. Refresh the page to try again. Grey: no location for 30 seconds.",
       "activeNow": "Active drivers now",
       "list": "Drivers on the map",
       "secondsAgo": "{s}s ago",
@@ -689,6 +689,9 @@
         "CAR": "Car",
         "BICYCLE": "Bicycle"
       },
+      "zoomCtrl": "Hold Ctrl and scroll to zoom the map",
+      "zoomCmd": "Hold ⌘ and scroll to zoom the map",
+      "zoomTouch": "Use two fingers to move the map",
       "mapNoteLive": "Grey: no location for 30 seconds."
     },
     "team": {

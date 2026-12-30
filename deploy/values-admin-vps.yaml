@@ -1,6 +1,6 @@
 # Helm values for the admin dashboard on the dev VPS (chart: oci://ghcr.io/mankey-sadek/charts/service)
 containerPort: 3000
-envFromSecrets: [admin-web-env]   # GOOGLE_MAPS_BROWSER_KEY (live map, read at runtime); no DB/Kafka secrets
+envFromSecrets: []   # the dashboard needs no secrets (the live map uses OpenFreeMap, no key)
 env:
   API_ORIGIN: https://api-dev.coditvision.com:8443
 probes:
