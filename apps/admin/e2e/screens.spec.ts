@@ -232,9 +232,22 @@ test("drivers: document history", async ({ page }) => {
   await expect(page.getByText("الصورة غير واضحة")).toBeVisible();
 });
 
+/** الاختبار ما بيلمسش سيرفر الخرائط: ستايل صغير بلا بلاطات. */
+const MAP_HOST = "https://tiles.openfreemap.org/**";
+
+test("live map falls back to the plain plot when the street map is down", async ({ page }) => {
+  await page.route(MAP_HOST, (r) => r.abort());
+  await page.goto("/live-map");
+  await expect(page.getByText("خريطة الشوارع لم تُحمَّل")).toBeVisible();
+  await expect(page.getByTestId("street-map")).toHaveCount(0);
+  await expect(page.getByTestId("driver-dot")).toHaveCount(6);
+});
+
 test("live map shows moving drivers (mock tracking)", async ({ page }) => {
+  await page.route(MAP_HOST, (r) => r.fulfill({ json: { version: 8, sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": "white" } }] } }));
   await page.goto("/live-map");
   await expect(page.getByText("متصل")).toBeVisible();
+  await expect(page.getByTestId("street-map")).toHaveAttribute("data-ready", "true");
   await expect(page.getByTestId("driver-dot")).toHaveCount(6);
   await expect(page.getByTestId("active-count")).toHaveText(/^(6|٦)$/);
   const card = page.getByRole("region", { name: "بطاقة المندوب" });

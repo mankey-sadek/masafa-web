@@ -8,7 +8,7 @@ import { Phone, Star, User } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { GoogleLiveMap } from "./google-map";
+import { StreetMap } from "./street-map";
 import { Link } from "@/i18n/navigation";
 import { useNumberFormat } from "@/lib/labels";
 import { adminMocks } from "@/lib/mocks";
@@ -35,7 +35,7 @@ function rings(boundary: ZoneSummary["boundary"]): Ring[] {
 
 /**
  * رسم بسيط بلا خرائط خارجية: حدود المنطقة ومواقع المناديب بإسقاط خطي داخل إطار.
- * يكفي لمتابعة التوزيع والحركة إلى أن يتوفر مفتاح Google Maps للويب.
+ * يظهر بدل خريطة الشوارع لو ما اتحملتش.
  */
 function Plot({ drivers, boundary, now, label, selected, onSelect }: { drivers: DriverPoint[]; boundary: Ring[]; now: number; label: string; selected?: string; onSelect: (id: string) => void }) {
   const pts = [...boundary.flat(), ...drivers.map((d) => [d.lng, d.lat] as [number, number])];
@@ -87,7 +87,7 @@ function Plot({ drivers, boundary, now, label, selected, onSelect }: { drivers: 
   );
 }
 
-export function LiveMapView({ mapsKey }: { mapsKey?: string }) {
+export function LiveMapView() {
   const t = useTranslations();
   const locale = useLocale();
   const { num } = useNumberFormat(locale as "ar" | "en");
@@ -112,7 +112,7 @@ export function LiveMapView({ mapsKey }: { mapsKey?: string }) {
   const [mode, setMode] = useState<"" | DriverMode>("");
   const [mapsFailed, setMapsFailed] = useState(false);
   const onMapsFail = useCallback(() => setMapsFailed(true), []);
-  const google = !!mapsKey && !mapsFailed;
+  const hints = useMemo(() => ({ ctrl: t("admin.liveMap.zoomCtrl"), cmd: t("admin.liveMap.zoomCmd"), touch: t("admin.liveMap.zoomTouch") }), [t]);
   const [picked, setPicked] = useState<string>();
   const active = drivers.filter((d) => now - d.recordedAt <= STALE_MS);
   const shown = mode ? drivers.filter((d) => driverMode(d) === mode) : drivers;
@@ -159,8 +159,8 @@ export function LiveMapView({ mapsKey }: { mapsKey?: string }) {
             <EmptyState title={t("admin.liveMap.noDrivers")} />
           ) : (
             <div className="relative">
-              {google ? (
-                <GoogleLiveMap apiKey={mapsKey!} lang={locale} drivers={shown} boundary={boundary} now={now} label={t("admin.liveMap.mapLabel", { count: active.length })} selected={selected?.id} onSelect={setPicked} onFail={onMapsFail} />
+              {!mapsFailed ? (
+                <StreetMap lang={locale} hints={hints} drivers={shown} boundary={boundary} now={now} label={t("admin.liveMap.mapLabel", { count: active.length })} selected={selected?.id} onSelect={setPicked} onFail={onMapsFail} />
               ) : (
                 <Plot drivers={shown} boundary={boundary} now={now} label={t("admin.liveMap.mapLabel", { count: active.length })} selected={selected?.id} onSelect={setPicked} />
               )}
@@ -176,7 +176,7 @@ export function LiveMapView({ mapsKey }: { mapsKey?: string }) {
                 {t(`admin.liveMap.mode.${m}`)}
               </span>
             ))}
-            <span className="text-tertiary">{t(google ? "admin.liveMap.mapNoteLive" : "admin.liveMap.mapNote")}</span>
+            <span className="text-tertiary">{t(mapsFailed ? "admin.liveMap.mapNote" : "admin.liveMap.mapNoteLive")}</span>
           </div>
         </Card>
         <div className="flex flex-col gap-4">
